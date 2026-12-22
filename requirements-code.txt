@@ -1,0 +1,3 @@
+# Only for TARA_CLOUD_ROUTE=tinfoil. The client checks the enclave before any code is sent.
+-r requirements.txt
+tinfoil[openai]==0.16.1

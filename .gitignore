@@ -35,3 +35,7 @@ portal/dist/
 launch/renders/
 launch/.waveform-cache/
 launch/.thumbnails/
+hub/dist/
+widget/dist/
+secret.key
+*.pem

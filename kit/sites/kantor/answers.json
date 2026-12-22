@@ -1,0 +1,29 @@
+[
+  {
+    "id": "kantor-sejahtera-bukti",
+    "find": "approver = PEOPLE[person[\"approver\"]][\"role\"]",
+    "select": ["cuti/receipt.py", "cuti/people.py", "cuti/requests.py", "server.py"],
+    "diagnosis": {
+      "verdict": "fix",
+      "summary": "Bukti cuti kepala kantor gagal ditampilkan karena cuti/receipt.py selalu mencari atasan, padahal kepala kantor tidak punya atasan di daftar. Pengajuannya sendiri sudah tersimpan.",
+      "reason": "Di cuti/people.py, approver untuk Kepala kantor berisi None. write() memakainya sebagai kunci PEOPLE, jadi muncul KeyError dan permintaan bukti dijawab dengan status 500. Penyimpanan berjalan lebih dulu di cuti/requests.py, sehingga datanya aman. Perubahan ini menulis Pengurus yayasan kalau tidak ada atasan. Bukti pegawai lain tidak berubah.",
+      "confidence": "high",
+      "citations": [
+        {"path": "cuti/receipt.py", "line": 7, "snippet": "approver = PEOPLE[person[\"approver\"]][\"role\"]", "signal": "request-1"},
+        {"path": "cuti/people.py", "line": 3, "snippet": "\"Ratna Dewi\": {\"role\": \"Kepala kantor\", \"approver\": None},", "signal": "request-1"}
+      ],
+      "edits": [
+        {
+          "path": "cuti/receipt.py",
+          "find": "approver = PEOPLE[person[\"approver\"]][\"role\"]",
+          "replace": "approver = PEOPLE[person[\"approver\"]][\"role\"] if person[\"approver\"] else \"Pengurus yayasan\""
+        }
+      ],
+      "tests": [
+        "Ajukan cuti sebagai Ratna Dewi. Bukti pengajuan tampil dan menyebut pengurus yayasan.",
+        "Ajukan cuti sebagai Dimas Putra. Buktinya tetap menyebut kepala kantor.",
+        "Kosongkan alasan lalu kirim. Halaman tetap menolak dan tidak ada data yang tersimpan."
+      ]
+    }
+  }
+]

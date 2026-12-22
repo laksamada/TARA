@@ -1,0 +1,8 @@
+body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #2f2a24; background: #fbf8f3; }
+main { max-width: 32rem; margin: 0 auto; padding: 2rem 1.25rem; }
+#products { display: grid; gap: 0.5rem; }
+ul { padding: 0; list-style: none; }
+li { padding: 0.5rem 0; border-bottom: 1px solid #ece4d8; }
+label { display: block; }
+button, input { min-height: 44px; padding: 0 1rem; font: inherit; }
+#pay { display: block; width: 100%; margin-top: 1rem; color: #fff; background: #7a3b1d; border: 0; border-radius: 4px; }
