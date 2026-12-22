@@ -6,14 +6,15 @@ import json
 import re
 from typing import Annotated
 
-from pydantic import StringConstraints
+from pydantic import BeforeValidator, StringConstraints
 
+from tara.ai.signature import signature
 from tara.core import flow
 from tara.core.db import pack
 from tara.core.text import mask, only_masks, tidy
 from tara.core.web import Input, Refused, TOKEN, digest, limit, new_id, read_frame, read_identity, throttle
 
-from .signals import Signals, clean
+from .signals import Signals, clean, lenient
 
 DAY = 86400
 HOSTED = "hosted"
@@ -47,7 +48,7 @@ class Report(Input):
     message: Annotated[str, StringConstraints(max_length=8000)]
     contact: Annotated[str, StringConstraints(max_length=120)] | None = None
     name: Annotated[str, StringConstraints(max_length=80)] | None = None
-    signals: Signals | None = None
+    signals: Annotated[Signals | None, BeforeValidator(lenient)] = None
     identity: Annotated[str, StringConstraints(max_length=8192)] | None = None
     test: bool = False
 
@@ -67,7 +68,7 @@ class Answer(Read):
 
 class Confirm(Read):
     works: bool
-    detail: Annotated[str, StringConstraints(max_length=2000)] | None = None
+    detail: Annotated[str, StringConstraints(max_length=8000)] | None = None
 
 
 class Reply(Read):
@@ -185,8 +186,9 @@ def submit(ctx, key, site_key, data, address):
                     verified if sub else typed, contact, int(data.test), now, now))
         if data.signals:
             stored = clean(data.signals, technical=bool(site["capture_errors"]))
-            db.execute("INSERT INTO signals(ticket_id,page,data) VALUES(?,?,?)",
-                       (ticket, stored["page"] or None, pack(stored)))
+            # Known from the start, because staff may decide before triage has read the report.
+            db.execute("INSERT INTO signals(ticket_id,page,data,signature) VALUES(?,?,?,?)",
+                       (ticket, stored["page"] or None, pack(stored), signature(stored)))
         facts = {} if origin == HOSTED else {"report_at": now}
         if sub:
             facts["identity_at"] = now
@@ -201,8 +203,12 @@ def submit(ctx, key, site_key, data, address):
 
 def _view(db, row):
     """The only place that decides what a reporter may see."""
+    replies = db.execute("""SELECT author,body,created FROM events WHERE ticket_id=? AND public=1
+        AND author IN ('you','team') AND kind<>'confirmed' ORDER BY id""", (row["id"],)).fetchall()
     text = {"note": row["answer"] or row["note"], "staff": row["answer"]}.get(row["answer_kind"])
-    if not text:
+    if not text and row["status"] == "it" and replies and replies[-1]["author"] == "team":
+        text = "Petugas sudah membalas. Lihat percakapan di bawah."
+    elif not text:
         text = flow.ANSWERS.get(row["answer_kind"]) or flow.ANSWERS.get(row["status"]) or flow.ANSWERS["received"]
         text = text.replace("{contact}", row["contact_name"])
     question = None
@@ -210,8 +216,6 @@ def _view(db, row):
         title, options = QUESTIONS[row["question"]]
         question = {"key": row["question"], "text": title,
                     "options": [{"value": v, "label": label} for v, label in options.items()]}
-    replies = db.execute("""SELECT author,body,created FROM events WHERE ticket_id=? AND public=1
-        AND author IN ('you','team') AND kind<>'confirmed' ORDER BY id""", (row["id"],)).fetchall()
     return {"id": row["id"], "site": row["site"], "message": row["message"], "masked": json.loads(row["masked"]),
             "status": row["status"], "label": flow.LABELS[row["status"]], "answer": text,
             "contact_name": row["contact_name"], "question": question,
@@ -325,7 +329,5 @@ def reply(body):
     text = words(body, 1, 2000, "Tulis pesannya antara 1 dan 2.000 karakter.")[0]
 
     def act(db, now, held):
-        _say(db, now, held, "reply", text)
-        # Staff see the ticket as unread when this time moves past their last visit.
-        db.execute("UPDATE tickets SET updated=? WHERE id=?", (now, held["id"]))
+        flow.wrote(db, now, held, text)
     return act

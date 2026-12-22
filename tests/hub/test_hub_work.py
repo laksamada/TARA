@@ -1,10 +1,18 @@
 """Projects, tickets, problems and proposals through the API."""
+import random
 import subprocess
+from dataclasses import replace
+from types import SimpleNamespace
 
 import pytest
 
-from tara.core import flow
+from tara.ai import triage
+from tara.ai.base import ModelError
+from tara.core import flow, jobs
 from tara.core.db import pack
+from tara.core.web import Refused, sign_frame
+from tara.hub import alerts
+from tara.intake import reports
 
 from .test_hub_helpers import SECRET, World, shop, world  # noqa: F401
 
@@ -194,6 +202,106 @@ def test_routing(shop):
     assert shop.it.no(409, "POST", "/tickets/TK-3/route", {"to": "it"})["code"] == "state"
 
 
+def written(shop, key, text="Masih tidak bisa"):
+    """The holder of the receipt writes a message."""
+    with shop.db.write() as db:
+        flow.wrote(db, shop.now, db.execute("SELECT * FROM tickets WHERE id=?", (key,)).fetchone(), text)
+
+
+def lists(shop):
+    return {status: [t["id"] for t in shop.it.ok("GET", "/tickets?status=" + status)["items"]] for status in ("todo", "waiting", "done")}
+
+
+@pytest.fixture
+def sent(shop, monkeypatch):
+    """Alerts are on and every message is kept here."""
+    texts = []
+    monkeypatch.setattr(alerts, "send", lambda ctx, project, text: texts.append(text))
+    shop.run("UPDATE projects SET alert_url='https://hooks.slack.com/services/T0/B0/abcdefghij'")
+    return texts
+
+
+def announce(shop):
+    while alerts.pending(shop.ctx):
+        pass
+
+
+@pytest.mark.parametrize("status", ["explained", "closed"])
+def test_a_reply_to_an_answer_returns_to_the_queue(shop, sent, status):
+    shop.ticket("A", shop.p, "TK-2", status=status, answer_kind="staff", answer="Coba muat ulang.")
+    announce(shop)
+    sent.clear()
+    assert "TK-2" in lists(shop)["done"]
+    shop.now += 5
+    written(shop, "TK-2")
+    detail = shop.it.ok("GET", "/tickets/TK-2")
+    assert detail["status"] == "it" and detail["outcome_note"] == "Coba muat ulang." and "TK-2" in lists(shop)["todo"]
+    announce(shop)
+    assert len(sent) == 1 and "TK-2 menunggu diperiksa petugas" in sent[0]
+
+
+@pytest.mark.parametrize("days,status", [(0, "released"), (14, "unconfirmed")])
+def test_a_reply_after_a_release_waits_for_an_answer(shop, sent, days, status):
+    shop.dev.ok("POST", f"/problems/{shop.pb}/release")
+    written(shop, "TK-1", "Tombolnya di mana?")
+    with shop.db.write() as db:
+        flow.expire(db, shop.now + days * 86400)
+    row = shop.it.ok("GET", "/tickets?status=todo")["items"][0]
+    assert (row["id"], row["status"], row["unread"]) == ("TK-1", status, True)
+    assert lists(shop) == {"todo": ["TK-1"], "waiting": [], "done": []}
+    assert shop.it.ok("GET", "/projects/" + shop.p)["open"] == 1
+    written(shop, "TK-1", "Halo?")
+    announce(shop)
+    assert len(sent) == 1 and "menunggu balasan petugas" in sent[0]
+    shop.it.ok("POST", "/tickets/TK-1/reply", {"body": "Di pojok kanan atas"})
+    assert lists(shop)["todo"] == []
+
+
+def test_an_alert_when_a_released_fix_fails(shop, sent):
+    shop.ticket("A", shop.p, "TK-2")
+    shop.dev.ok("POST", "/tickets/TK-2/link", {"problem_id": shop.pb})
+    announce(shop)
+    assert len(sent) == 2
+    shop.dev.ok("POST", f"/problems/{shop.pb}/release")
+    with shop.db.write() as db:
+        flow.confirm(db, shop.now, db.execute("SELECT * FROM tickets WHERE id='TK-2'").fetchone(), False)
+    announce(shop)
+    # One failed fix is one message, however many reports it covers.
+    assert len(sent) == 3 and "TK-2 perlu perbaikan kode" in sent[2]
+
+
+@pytest.mark.parametrize("released", [True, False])
+def test_reports_that_came_during_the_repair_are_not_announced_again(shop, sent, released):
+    announce(shop)
+    shop.dev.ok("POST", "/proposals/PR-1/approve", shop.exact)
+    for key in ("TK-2", "TK-3"):
+        shop.ticket("A", shop.p, key)
+        shop.dev.ok("POST", f"/tickets/{key}/link", {"problem_id": shop.pb})
+    announce(shop)
+    assert len(sent) == 1
+    if released:
+        shop.dev.ok("POST", f"/problems/{shop.pb}/release")
+        with shop.db.write() as db:
+            flow.confirm(db, shop.now, db.execute("SELECT * FROM tickets WHERE id='TK-2'").fetchone(), False)
+    else:
+        shop.dev.ok("POST", f"/problems/{shop.pb}/reopen", {"reason": "Uji otomatis gagal"})
+    announce(shop)
+    assert [text.split()[3] for text in sent[1:]] == (["TK-2"] if released else [])
+    assert {t["status"] for t in shop.it.ok("GET", "/tickets")["items"]} == {"code"}
+
+
+def test_the_history_keeps_what_the_reporter_was_told(shop):
+    shop.ticket("A", shop.p, "TK-2")
+    shop.it.ok("POST", "/tickets/TK-2/route", {"to": "explained", "body": "Tekan Ctrl dan tanda tambah."})
+    again = shop.it.ok("POST", "/tickets/TK-2/route", {"to": "it"})
+    assert [e["public"] for e in again["timeline"] if "Tekan Ctrl dan tanda tambah." in e["text"]] == [False]
+
+
+def test_installation_tests_wait_for_nobody(shop):
+    shop.ticket("A", shop.p, "TK-UJI", status="received", test=1)
+    assert lists(shop) == {"todo": ["TK-1"], "waiting": [], "done": ["TK-UJI"]}
+
+
 def test_close_and_link(shop):
     shop.ticket("A", shop.p, "TK-2")
     linked = shop.dev.ok("POST", "/tickets/TK-2/link", {"problem_id": shop.pb})
@@ -241,7 +349,7 @@ def test_triage_cannot_be_cancelled(shop):
 
 
 @pytest.mark.parametrize("change,word", [
-    ("UPDATE projects SET code_access='off'", "Akses kode"), ("DELETE FROM repos", "repository"), ("STOP", "dihentikan"),
+    ("UPDATE projects SET code_access='off'", "Akses kode"), ("DELETE FROM repos", "belum terhubung"), ("STOP", "dihentikan"),
     ("ROUTE", "model cloud"), ("THREE", "3 usulan")])
 def test_analyse_says_why_not(tmp_path, change, word):
     shop = World(tmp_path, cloud_route="off" if change == "ROUTE" else "scripted")
@@ -294,6 +402,106 @@ def test_release_and_verify(shop):
     assert shop.it.ok("GET", "/tickets/TK-1")["status"] == "verified"
     other = fresh(shop)
     assert shop.dev.ok("POST", f"/problems/{other}/take")["status"] == "fixing"
+
+
+def test_reopen_after_an_approval_that_failed(shop):
+    path = f"/problems/{shop.pb}/reopen"
+    assert shop.dev.no(409, "POST", path, {"reason": "Belum apa-apa"})["code"] == "state"
+    shop.dev.ok("POST", "/proposals/PR-1/approve", shop.exact)
+    shop.dev.no(422, "POST", path, {"reason": "x"})
+    back = shop.dev.ok("POST", path, {"reason": "Uji otomatis gagal"})
+    assert (back["status"], back["regressions"], back["proposal"], back["closed"]) == ("open", 0, None, None)
+    assert back["history"][0]["state"] == "stale" and back["tickets"][0]["status"] == "code" and back["can_analyse"]["ok"]
+    assert back["timeline"][-1]["text"] == "Dikembalikan ke daftar: Uji otomatis gagal" and back["timeline"][-1]["actor"] == "Budi"
+    assert "Uji otomatis gagal" in shop.dev.ok("GET", "/proposals/PR-1")["decided"]["reason"]
+    assert shop.dev.no(409, "GET", "/proposals/PR-1/patch")["code"] == "state"
+    assert "Uji otomatis" not in str(shop.it.ok("GET", "/tickets/TK-1")["timeline"])
+    assert tuple(shop.one("SELECT action,target FROM audit ORDER BY id DESC LIMIT 1")) == ("problem.reopen", shop.pb)
+    # Work without a proposal must not show the patch that failed.
+    assert shop.dev.ok("POST", f"/problems/{shop.pb}/take")["proposal"] is None
+
+
+@pytest.mark.parametrize("verified", [False, True])
+def test_staff_say_that_a_release_failed(shop, verified):
+    shop.dev.ok("POST", f"/problems/{shop.pb}/release")
+    if verified:
+        with shop.db.write() as db:
+            flow.confirm(db, shop.now, db.execute("SELECT * FROM tickets").fetchone(), True)
+    back = shop.dev.ok("POST", f"/problems/{shop.pb}/reopen", {"reason": "Rilis ditarik lagi"})
+    assert (back["status"], back["regressions"], back["released"]) == ("open", 1, None)
+    # A reporter who said yes is not contradicted.
+    assert back["tickets"][0]["status"] == ("verified" if verified else "code")
+
+
+def test_a_check_by_staff_that_proved_wrong_asks_the_reporter_again(shop):
+    path = f"/problems/{shop.pb}/"
+    shop.dev.ok("POST", path + "release")
+    shop.dev.ok("POST", path + "verify", {"note": "Sudah diuji di kasir"})
+    back = shop.dev.ok("POST", path + "reopen", {"reason": "Ternyata masih gagal"})
+    assert (back["status"], back["regressions"], back["tickets"][0]["status"]) == ("open", 1, "code")
+    assert "belum menyelesaikan" in shop.it.ok("GET", "/tickets/TK-1")["timeline"][-1]["text"]
+    assert shop.dev.ok("POST", path + "release")["tickets"][0]["status"] == "released"
+    # A yes from the reporter counts again, also after an earlier check by staff.
+    with shop.db.write() as db:
+        flow.confirm(db, shop.now, db.execute("SELECT * FROM tickets").fetchone(), True)
+    assert shop.dev.ok("POST", path + "reopen", {"reason": "Gagal di toko lain"})["tickets"][0]["status"] == "verified"
+
+
+def test_close_and_reopen_a_problem(shop):
+    pb = fresh(shop)
+    shop.ticket("A", shop.p, "TK-8")
+    shop.ticket("A", shop.p, "TK-9")
+    shop.run("UPDATE tickets SET problem_id=? WHERE id IN ('TK-8','TK-9')", pb)
+    shop.it.ok("POST", "/tickets/TK-9/close", {"reason": "Laporan ganda"})
+    shop.now += 5
+    shop.dev.no(422, "POST", f"/problems/{pb}/close", {"reason": "x" * 301})
+    assert shop.dev.no(409, "POST", f"/problems/{shop.pb}/close", {"reason": "Masih ada usulan"})["code"] == "state"
+    shut = shop.dev.ok("POST", f"/problems/{pb}/close", {"reason": "Berasal dari ekstensi browser"})
+    assert shut["status"] == "closed" and shut["closed"]["by"] == "Budi" and shut["closed"]["reason"] == "Berasal dari ekstensi browser"
+    for key in ("TK-7", "TK-8"):
+        ticket = shop.it.ok("GET", "/tickets/" + key)
+        assert (ticket["status"], ticket["outcome_note"]) == ("closed", "Berasal dari ekstensi browser")
+        assert ticket["timeline"][-1]["public"]
+    for action, body in (("close", {"reason": "Sekali lagi"}), ("release", {}), ("take", {}), ("analyse", {})):
+        shop.dev.no(409, "POST", f"/problems/{pb}/{action}", body)
+    back = shop.dev.ok("POST", f"/problems/{pb}/reopen", {"reason": "Ternyata dari situs"})
+    assert (back["status"], back["regressions"], back["closed"]) == ("open", 0, None)
+    # The reports that were closed with the problem return. The one that staff closed by itself does not.
+    assert {t["id"]: t["status"] for t in back["tickets"]} == {"TK-7": "code", "TK-8": "code", "TK-9": "closed"}
+    ticket = shop.it.ok("GET", "/tickets/TK-7")
+    assert ticket["outcome_note"] is None and ticket["timeline"][-1]["text"] == "Laporan ini dibuka lagi."
+    assert shop.it.ok("GET", "/tickets/TK-9")["outcome_note"] == "Laporan ganda"
+
+
+def test_a_closed_problem_does_not_take_reports_back_by_itself(shop):
+    """A reporter who said yes can still take it back after staff closed the problem."""
+    shop.dev.ok("POST", f"/problems/{shop.pb}/release")
+    row = lambda db: db.execute("SELECT * FROM tickets WHERE id='TK-1'").fetchone()
+    with shop.db.write() as db:
+        flow.confirm(db, shop.now, row(db), True)
+    for action in ("reopen", "close"):
+        shop.dev.ok("POST", f"/problems/{shop.pb}/{action}", {"reason": "Salah tekan"})
+    with shop.db.write() as db:
+        flow.confirm(db, shop.now, row(db), False)
+    assert shop.it.ok("GET", "/tickets/TK-1")["status"] == "it"
+    assert shop.dev.ok("GET", "/problems/" + shop.pb)["status"] == "closed"
+
+
+def test_own_decisions_leave_read_tickets_read(shop):
+    shop.ticket("A", shop.p, "TK-2")
+    shop.dev.ok("POST", "/tickets/TK-2/link", {"problem_id": shop.pb})
+    shop.ticket("A", shop.p, "TK-3")
+    shop.dev.ok("POST", "/tickets/TK-3/link", {"problem_id": shop.pb})
+    shop.dev.ok("GET", "/tickets/TK-1")
+    shop.run("UPDATE tickets SET updated=? WHERE id='TK-3'", shop.now + 1)
+    unread = lambda person: [t["id"] for t in person.ok("GET", "/tickets")["items"] if t["unread"]]
+    assert unread(shop.dev) == ["TK-3"]
+    path = f"/problems/{shop.pb}/"
+    for url, body in (("/proposals/PR-1/approve", shop.exact), (path + "release", {}), (path + "reopen", {"reason": "Gagal"}),
+                      (path + "take", {}), (path + "release", {}), (path + "verify", {"note": "Sudah diuji di kasir"})):
+        shop.now += 5
+        shop.dev.ok("POST", url, body)
+        assert unread(shop.dev) == ["TK-3"] and len(unread(shop.it)) == 3, url
 
 
 def test_handoff_view(shop):
@@ -412,3 +620,135 @@ def test_installation_tests_are_not_counted_as_work(shop):
     assert count() == before and before["open"] == 1
     shop.ticket("A", shop.p, "TK-ASLI", status="received")
     assert count() == {"open": before["open"] + 1, "unread": before["unread"] + 1}
+
+
+# Random work
+
+class Guess:
+    """A model that answers anything the schema allows."""
+    def __init__(self, rng):
+        self.rng = rng
+
+    def triage(self):
+        return None
+
+    def run(self, route, *, data, **_):
+        outcome = self.rng.choice(["explain", "code", "it", "question", "down"])
+        if outcome == "down":
+            raise ModelError("unavailable")
+        return SimpleNamespace(processor="Uji", value=triage.Triage(
+            outcome=outcome, note=data["notes"][0]["id"], question="where", title="Tombol macet", reason="Tebakan.",
+            same_as=None))
+
+
+@pytest.mark.parametrize("seed", [1, 3])
+def test_random_work_keeps_every_report_in_sight(shop, seed):
+    """Staff, reporters and the clock act in any order. Refusals are fine. A report that nobody can find is not."""
+    rng = random.Random(seed)
+    ctx, key = replace(shop.ctx, models=Guess(rng)), shop.settings.signing_key()
+    site = shop.one("SELECT site_key FROM projects")
+    note = shop.it.ok("POST", f"/projects/{shop.p}/notes", {"title": "Bayar", "body": "Coba muat ulang."})["id"]
+    dev = shop.sign_in("A", "Budi", reauth=1e9)
+    shop.run("UPDATE sessions SET expires=9e12")
+    shop.run("UPDATE projects SET ticket_cap=5000")
+    receipts, owed = {}, set()
+    # Ids differ on every run, so a repeatable choice needs rows in the order they were made.
+    some = lambda sql: rng.choice(every(sql))
+
+    def every(sql, *values):
+        with shop.db.read() as db:
+            return [dict(row) for row in db.execute(sql, values)]
+
+    def report():
+        requests = [{"method": "POST", "path": path, "status": 500, "at": "2026-12-23T00:00:00Z"} for path in rng.choice([["/a"], ["/b"], []])]
+        body = reports.Report.model_validate({
+            "token": sign_frame(key, site, "https://toko.example", shop.now), "nonce": f"{rng.getrandbits(80):024}",
+            "message": "Tombol bayar macet", "signals": {"page": "/bayar", "requests": requests}, "test": rng.random() < .1})
+        made = reports.submit(ctx, key, site, body, "10.0.0.1")
+        if not body.test:   # The page of an installation test has no way to write back.
+            receipts[made["ticket"]["id"]] = made["receipt"]
+
+    def reporter():
+        if not receipts:
+            return
+        ticket, receipt = rng.choice(list(receipts.items()))
+        name, act = rng.choice([("reply", reports.reply("Masih macet")), ("reply", reports.reply("Halo?")), ("yes", reports.confirm(True, None)),
+                                ("no", reports.confirm(False, None)), ("answer", reports.answer("Di keranjang"))])
+        reports.change(ctx, receipt, "10.0.0.1", act)
+        (owed.add if name == "reply" else owed.discard)(ticket)
+
+    def on_ticket():
+        ticket, other = some("SELECT id FROM tickets ORDER BY rowid")["id"], some("SELECT id FROM problems ORDER BY rowid")["id"]
+        action, body = rng.choice([
+            ("reply", {"body": "Sedang dicek"}), ("note", {"body": "Kasir 2"}), ("route", {"to": "it"}), ("route", {"to": "code"}),
+            ("route", {"to": "explained", "note_id": note}), ("route", {"to": "explained", "body": "Sudah normal"}),
+            ("close", {"reason": "Laporan ganda"}), ("link", {"problem_id": other})])
+        if press(f"/tickets/{ticket}/{action}", body) and action != "note":
+            owed.discard(ticket)
+
+    def on_problem():
+        row = some("SELECT id,status FROM problems ORDER BY rowid")
+        if row["status"] == "open" and rng.random() < .3 and not every("SELECT 1 FROM proposals WHERE state='ready' AND problem_id=?", row["id"]):
+            return shop.proposal("A", shop.p, row["id"], f"PR-{rng.getrandbits(40)}")
+        linked = {t["id"] for t in every("SELECT id FROM tickets WHERE problem_id=?", row["id"])}
+        action, body = rng.choice([("take", {}), ("release", {}), ("verify", {"note": "Sudah diuji di kasir"}),
+                                   ("reopen", {"reason": "Masih gagal"}), ("close", {"reason": "Bukan kerusakan"})])
+        if press(f"/problems/{row['id']}/{action}", body) and action in ("release", "verify", "close"):
+            owed.difference_update(linked)
+
+    def on_proposal():
+        row = some("SELECT id,diff_hash,base_commit FROM proposals ORDER BY rowid")
+        if rng.random() < .5:
+            press(f"/proposals/{row['id']}/reject", {"reason": "Bukan ini"})
+        else:
+            press(f"/proposals/{row['id']}/approve", {k: row[k] for k in ("diff_hash", "base_commit")})
+
+    def press(path, body):
+        status = dev.call("POST", path, body).status_code
+        assert status in (200, 409), (path, body, status)
+        return status == 200
+
+    def clock():
+        shop.now += rng.choice([3700, 90000, 8 * 86400])
+        with shop.db.write() as db:
+            flow.expire(db, shop.now)
+            triage.unanswered(db, shop.now)
+
+    def worker():
+        jobs.work(shop.db, "triage", lambda: shop.now, lambda job: triage.handle(ctx, job), triage.failed)
+
+    def pages(status):
+        found, before = [], ""
+        while before is not None:
+            page = shop.it.ok("GET", f"/tickets?status={status}&before={before}")
+            found, before = found + page["items"], page["next"]
+        return found
+
+    for step in range(150):
+        shop.now += 1
+        act = rng.choices([report, worker, reporter, on_ticket, on_problem, on_proposal, clock], [4, 5, 6, 5, 5, 2, 1])[0]
+        try:
+            act()
+        except Refused as refused:
+            assert refused.status_code in (409, 429)
+        here = (seed, step, act.__name__)
+        rows = every("SELECT t.id,t.status,b.status AS problem FROM tickets t LEFT JOIN problems b ON b.id=t.problem_id")
+        for row in rows:
+            if row["status"] in ("released", "unconfirmed"):
+                assert row["problem"] in ("released", "verified"), (here, row)
+            if row["status"] in ("code", "fixing"):
+                assert row["problem"] in flow.WORKING, (here, row)
+            if row["status"] == "verified" and row["problem"] in flow.WORKING:
+                last = every("SELECT kind FROM events WHERE ticket_id=? AND kind IN ('confirmed','verified') ORDER BY id DESC", row["id"])
+                assert last[0]["kind"] == "confirmed", (here, row)
+        if step % 5:
+            continue
+        shown = {status: pages(status) for status in ("todo", "waiting", "done")}
+        assert sorted(t["id"] for part in shown.values() for t in part) == sorted(row["id"] for row in rows), here
+        counts = shop.it.ok("GET", "/projects/" + shop.p)
+        assert counts["open"] == sum(not t["test"] for t in shown["todo"] + shown["waiting"]), here
+        assert counts["unread"] == sum(t["unread"] and not t["test"] for part in shown.values() for t in part), here
+        # A question or an unread report reaches a person within a day by itself.
+        soon = {t["id"] for t in shown["waiting"] if t["status"] in ("received", "question")}
+        assert owed <= {t["id"] for t in shown["todo"]} | soon, (here, owed)
+    assert len(receipts) > 10

@@ -128,14 +128,10 @@ def _load(ctx, job):
         notes = db.execute("SELECT id,title,body FROM notes WHERE project_id=? ORDER BY updated DESC,id",
                            (ticket["project_id"],)).fetchall()
         problems = db.execute(f"""SELECT id,title FROM problems WHERE project_id=?
-            AND status IN ({','.join('?' * len(flow.WORKING))}) ORDER BY updated DESC,id LIMIT {OPEN_PROBLEMS}""",
+            AND status IN ({','.join('?' * len(flow.WORKING))})
+            AND EXISTS (SELECT 1 FROM tickets t WHERE t.problem_id=problems.id) ORDER BY updated DESC,id LIMIT {OPEN_PROBLEMS}""",
                               (ticket["project_id"], *flow.WORKING)).fetchall()
     return ticket, json.loads(seen["data"]) if seen else {}, notes, problems
-
-
-def _known(db, ticket, mark):
-    return mark and db.execute("SELECT id FROM problems WHERE project_id=? AND signature=?",
-                               (ticket["project_id"], mark)).fetchone()
 
 
 def _ask(ctx, job, ticket, data):
@@ -171,7 +167,7 @@ def handle(ctx, job):
     ticket, signals, notes, problems = loaded
     mark = signature(signals)
     with ctx.db.read() as db:
-        known = _known(db, ticket, mark)
+        known = flow.known(db, ticket["project_id"], mark)
     data = evidence(ticket, signals, notes, problems)
     answer, processor, failure = None, None, None
     if not known:
@@ -196,9 +192,12 @@ def _store(db, now, ticket, signals, mark, data, answer, processor, failure):
     title = line(answer.title, 90) if answer else ""
     if len(title) < 5:
         title = snippet(ticket["message"])
-    known = _known(db, ticket, mark)
+    known = flow.known(db, ticket["project_id"], mark)
     outcome, similar, note = "it", None, None
-    if known:
+    closed = known and flow.closing(db, known)
+    if closed:
+        reason = f"Gejala teknisnya sama persis dengan masalah {known['id']} yang sudah ditutup: {closed['body']}"
+    elif known:
         outcome, reason = "code", f"Gejala teknisnya sama persis dengan masalah {known['id']}."
     elif answer:
         # Only a note that still exists may be quoted, and its text is read here, not taken from the model.
@@ -206,6 +205,10 @@ def _store(db, now, ticket, signals, mark, data, answer, processor, failure):
         rows = {n["id"]: n for n in db.execute("SELECT id,title,body FROM notes WHERE project_id=?",
                                                (ticket["project_id"],)) if n["id"] in supplied}
         outcome, changed = decide(answer, ticket, signals, rows)
+        if outcome == "explain" and db.execute("SELECT 1 FROM events WHERE ticket_id=? AND kind='reply' AND author='you'",
+                                               (key,)).fetchone():
+            # The model saw only the first message, so the note may not answer the later one.
+            outcome, changed = "it", "Pelapor menulis pesan tambahan yang perlu dibaca petugas."
         note = rows.get(answer.note)
         reason = " ".join(filter(None, [line(answer.reason, 300) or "Tidak ada alasan yang ditulis.", changed]))
         # Only ever a suggestion for staff. The hub looks the title up again when it is shown.
@@ -225,8 +228,8 @@ def _store(db, now, ticket, signals, mark, data, answer, processor, failure):
         flow.set_ticket(db, now, key, "question")
         say("question", f"Tara menanyakan {ASKED[answer.question]}. {reason}")
     elif outcome == "code":
-        flow.to_problem(db, now, ticket, title=title, signature=mark)
         say("routed", "Ditandai perlu perbaikan kode. " + reason)
+        flow.to_problem(db, now, ticket, title=title, signature=mark)
     else:
         flow.set_ticket(db, now, key, "it")
         say("routed", "Diteruskan ke petugas. " + reason)
@@ -246,7 +249,9 @@ def failed(db, job, message):
 
 def unanswered(db, now):
     """Treat a day of silence like a skipped question, so the report reaches a person."""
-    rows = db.execute("SELECT id,org_id,project_id FROM tickets WHERE status='question' AND updated<=?",
+    # Counted from the question itself, because replies and notes also move the ticket's own time.
+    rows = db.execute("""SELECT id,org_id,project_id FROM tickets t WHERE status='question' AND coalesce(
+        (SELECT max(created) FROM events e WHERE e.ticket_id=t.id AND e.kind='question'),updated)<=?""",
                       (now - PATIENCE,)).fetchall()
     for row in rows:
         db.execute("UPDATE tickets SET asked=1 WHERE id=?", (row["id"],))

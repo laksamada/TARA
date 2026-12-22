@@ -38,6 +38,23 @@ def test_browser_build_and_position_do_not_split_a_problem():
     assert one == two == "TypeError: x is not a function @ /assets/checkout.js"
 
 
+@pytest.mark.parametrize("one,two", [("index-BkxDaQzR.js", "index-CfTrWqLm.js"), ("index-Bk3xD2a9.js", "index-Ab-dEf_g.js")])
+def test_a_rebuild_does_not_change_the_signature(one, two):
+    frames = [top_frame(f"at f (/assets/{name}:1:2)") for name in (one, two)]
+    assert frames == ["/assets/index.js"] * 2
+
+
+@pytest.mark.parametrize("name", ["cart-overview.js", "a-big-item.js", "checkout.js", "toko.min.js"])
+def test_ordinary_file_names_stay_whole(name):
+    assert top_frame(f"at f (/js/{name}:1:2)") == "/js/" + name
+
+
+def test_a_removed_file_name_does_not_merge_pages():
+    stack = "at f (/_next/static/chunks/pages/:id:1:2)"
+    marks = {sign(errors=[error("TypeError: a", stack)], page=page) for page in ("/bayar", "/profil")}
+    assert marks == {f"TypeError: a @ {page} /_next/static/chunks/pages/:id" for page in ("/bayar", "/profil")}
+
+
 def test_different_faults_stay_apart():
     marks = {sign(errors=[error("TypeError: a", CHROME)]), sign(errors=[error("TypeError: b", CHROME)]),
              sign(errors=[error("TypeError: a", CHROME.replace("checkout", "cart"))]),

@@ -3,7 +3,7 @@ import re
 from datetime import datetime, timezone
 from typing import Annotated
 
-from pydantic import BeforeValidator, Field, StringConstraints
+from pydantic import BeforeValidator, Field, StringConstraints, ValidationError
 
 from tara.core.flow import iso
 from tara.core.text import clean_path, mask, tidy
@@ -13,6 +13,7 @@ ERRORS, REQUESTS = 5, 10
 ADDRESS = re.compile(r"\b[a-zA-Z][a-zA-Z0-9+.-]{1,30}://[^\s/?#()'\"<>]{0,255}([^\s()'\"<>]{0,2000})")
 QUERY = re.compile(r"(?<=[\w/])\?[\w.%~\[\]-]{1,200}=[^\s'\")<>]{0,2000}")
 POSITION = re.compile(r"(?::\d{1,8}){1,2}$")
+NOTICE = "ResizeObserver loop"      # Browsers report this harmless layout notice as an uncaught error.
 
 
 def _moment(value):
@@ -58,6 +59,29 @@ class Signals(Input):
     requests: Annotated[list[FailedRequest], _newest(REQUESTS)] = []
 
 
+def _fits(kind, item):
+    try:
+        kind.model_validate(item)
+    except ValidationError:
+        return False
+    return True
+
+
+def lenient(value):
+    """Leave out what does not fit. An odd technical detail must not cost the reporter their report."""
+    if not isinstance(value, dict):
+        return None
+    kept = dict(value)
+    for name, kind in (("errors", PageError), ("requests", FailedRequest)):
+        if isinstance(kept.get(name), list):
+            kept[name] = [item for item in kept[name] if _fits(kind, item)]
+    try:
+        return Signals.model_validate(kept)
+    except ValidationError as refused:
+        bad = {error["loc"][0] for error in refused.errors()}
+        return Signals.model_validate({name: part for name, part in kept.items() if name not in bad})
+
+
 def path_only(value):
     """Accept a path or a full address and keep the cleaned path."""
     match = ADDRESS.match(value.strip())
@@ -78,7 +102,7 @@ def clean(signals, *, technical=True):
     """Return the stored form. Projects that switched capture off keep no errors or requests."""
     line = lambda text, size: mask(tidy(text, lines=False))[0][:size]
     errors = [{"message": scrub(e.message)[:300], "stack": scrub(e.stack)[:2000] if e.stack else None, "at": e.at}
-              for e in signals.errors] if technical else []
+              for e in signals.errors if not e.message.startswith(NOTICE)] if technical else []
     requests = [{"method": r.method, "path": path_only(r.path), "status": r.status, "at": r.at}
                 for r in signals.requests if r.status == 0 or r.status >= 400] if technical else []
     return {"page": path_only(signals.page) if signals.page else "",

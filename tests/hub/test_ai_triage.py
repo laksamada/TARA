@@ -118,7 +118,7 @@ def test_similar_words_are_only_a_suggestion(tmp_path):
     assert h.triage("T3")["similar_id"] is None
 
 
-@pytest.mark.parametrize("status", ["released", "verified", "closed"])
+@pytest.mark.parametrize("status", ["released", "verified"])
 def test_the_same_fault_after_a_release_reopens(tmp_path, status):
     h = hub(tmp_path, choice("code"))
     key = h.triage("T1", signals=FAULT)["problem_id"]
@@ -126,6 +126,52 @@ def test_the_same_fault_after_a_release_reopens(tmp_path, status):
     assert h.triage("T2", signals=FAULT)["status"] == "code"
     (problem,) = h.rows("SELECT * FROM problems")
     assert (problem["status"], problem["regressions"]) == ("open", 1)
+
+
+def test_a_closed_fault_goes_to_a_person_with_the_reason(tmp_path):
+    h = hub(tmp_path, choice("code"))
+    key = h.triage("T1", signals=FAULT)["problem_id"]
+    with h.db.write() as db:
+        flow.close(db, h.now, db.execute("SELECT * FROM problems").fetchone(), "Budi", "Berasal dari ekstensi browser")
+    assert h.rows("SELECT status,answer FROM tickets") == [{"status": "closed", "answer": "Berasal dari ekstensi browser"}]
+    second = h.triage("T2", signals=FAULT)
+    assert (second["status"], second["problem_id"], len(h.fake.bodies)) == ("it", None, 1)
+    assert key in second["reason"] and "Berasal dari ekstensi browser" in second["reason"]
+    assert h.rows("SELECT status FROM problems") == [{"status": "closed"}]
+    # A person disagrees and says that it does need a code change.
+    with h.db.write() as db:
+        flow.to_problem(db, h.now, db.execute("SELECT * FROM tickets WHERE id='T2'").fetchone(), title="x",
+                        signature="POST /api/pesanan 500")
+    assert h.rows("SELECT id,status,regressions FROM problems") == [{"id": key, "status": "open", "regressions": 0}]
+
+
+def test_an_emptied_problem_is_not_suggested(tmp_path):
+    h = hub(tmp_path, choice("code"))
+    first, second = h.triage("T1")["problem_id"], h.triage("T2")["problem_id"]
+    with h.db.write() as db:
+        flow.to_problem(db, h.now, db.execute("SELECT * FROM tickets WHERE id='T1'").fetchone(), title="", problem_id=second)
+    h.triage("T3")
+    assert [p["id"] for p in h.fake.data["open_problems"]] == [second] != [first]
+
+
+def test_a_message_added_during_triage_is_not_answered_by_a_note(tmp_path):
+    h = hub(tmp_path, choice("explain", note="NT-1"))
+    h.ticket("T1")
+    with h.db.write() as db:
+        flow.event(db, h.now, "o", "reply", "Uang saya terpotong", ticket="T1", author="you", public=True)
+    assert h.work()
+    row = h.rows("SELECT * FROM tickets")[0]
+    assert (row["status"], row["answer"]) == ("it", None) and "pesan tambahan" in row["reason"]
+
+
+def test_a_day_counts_from_the_question(tmp_path):
+    h = hub(tmp_path, choice("question", question="where"))
+    h.triage("T1", "Kok aneh ya")
+    h.run("UPDATE tickets SET updated=?", h.now + 23 * 3600)
+    with h.db.write() as db:
+        assert triage.unanswered(db, h.now + 86399) == 0
+        assert triage.unanswered(db, h.now + 86400) == 1
+    assert h.rows("SELECT status FROM tickets") == [{"status": "received"}]
 
 
 def test_two_first_reports_at_once_share_one_problem(tmp_path):

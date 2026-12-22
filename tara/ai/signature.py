@@ -7,7 +7,8 @@ from tara.core.text import clean_path, tidy
 IGNORED = {401, 403, 404, 409, 422, 429}
 METHOD = re.compile(r"[A-Z]{3,10}")
 POSITION = re.compile(r":\d{1,8}(?::\d{1,8})?\)?$")
-BUILD = re.compile(r"[.-](?=[A-Za-z_]*\d)[A-Za-z0-9_]{6,}(?=\.[a-z]{2,4}$)")
+# Vite writes eight base64url characters, often without a digit and sometimes with a hyphen.
+BUILD = re.compile(r"[.-](?:(?=[A-Za-z_]*\d)[A-Za-z0-9_]{6,}|(?=[^.]*[A-Z0-9])[A-Za-z0-9_-]{8})(?=\.[a-z]{2,4}$)")
 IDENTIFIER = re.compile(r"\b(?=[A-Za-z-]*\d)[0-9A-Fa-f]{8}[0-9A-Fa-f-]*\b")
 SIZE = 300
 
@@ -46,6 +47,8 @@ def signature(signals):
         shape, frame = message_shape(error["message"]), top_frame(error.get("stack"))
         if frame is None and re.fullmatch(r"(?i)script error\.?|", shape):
             continue    # Browsers hide errors of scripts from other sites. Unrelated faults all look like this.
-        # Without a frame, the page keeps equal messages from different places apart.
-        return f"{shape[:SIZE - 100]} @ {(frame or clean_path(signals.get('page') or '/'))[:90]}"
+        # Without a file name, the page keeps equal messages from different places apart.
+        page = clean_path(signals.get("page") or "/")
+        place = page if frame is None else f"{page} {frame}" if frame.endswith("/:id") else frame
+        return f"{shape[:SIZE - 100]} @ {place[:90]}"
     return None

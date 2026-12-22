@@ -235,18 +235,42 @@ def test_private_text_is_masked_and_only_masks_are_refused(hub):
 
 @pytest.mark.parametrize("change", [
     {"message": "ab"}, {"message": " \u200b\n "}, {"message": "x" * 2001}, {"message": 7}, {"message": None}, {"nonce": "short"},
-    {"nonce": "a" * 65}, {"nonce": "../../../etc/passwd.."}, {"contact": "x" * 121}, {"unknown": 1}, {"test": "true"},
-    {"signals": {"page": "/", "cookies": "a=b"}}, {"signals": signals(viewport="1;2")},
-    {"signals": signals(errors=[{"message": "x" * 301, "stack": None, "at": AT}])},
-    {"signals": signals(errors=[{"message": "x", "at": "kemarin"}])},
-    {"signals": signals(errors=[{"message": "x", "at": AT, "headers": {}}])},
-    {"signals": signals(requests=[{"method": "GET", "path": "/", "status": 1000, "at": AT}])},
-    {"signals": signals(requests=[{"method": "get /", "path": "/", "status": 500, "at": AT}])},
-    {"signals": signals(requests=[{"method": "GET", "path": "/", "status": "500", "at": AT}])}])
+    {"nonce": "a" * 65}, {"nonce": "../../../etc/passwd.."}, {"contact": "x" * 121}, {"unknown": 1}, {"test": "true"}])
 def test_malformed_reports_are_refused_with_a_sentence(hub, change):
     answer = hub.report(**change)
     assert answer.status_code == 422 and isinstance(answer.json()["detail"], str)
     assert not hub.sql("SELECT * FROM tickets") and not hub.jobs()
+
+
+FAILED = {"method": "POST", "path": "/api/pay", "status": 500, "at": AT}
+
+
+@pytest.mark.parametrize("change", [
+    {"cookies": "a=b"}, {"viewport": "1;2"}, {"viewport": 7}, {"locale": "en-US@posix"}, {"locale": "en_US"}, {"title": "x" * 201},
+    {"errors": "banyak"}, {"errors": [{"message": "x" * 301, "stack": None, "at": AT}]}, {"errors": [{"message": "x", "at": "kemarin"}]},
+    {"errors": [{"message": "x", "at": AT, "headers": {}}]}, {"requests": [{**FAILED, "status": 999}, FAILED]},
+    {"requests": [{**FAILED, "method": "get /"}, FAILED]}, {"requests": [{**FAILED, "status": "500"}, None, FAILED]}])
+def test_an_odd_technical_detail_is_left_out_and_the_report_kept(hub, change):
+    hub.sent(signals=signals(**{"requests": [FAILED], **change}))
+    row = hub.one("SELECT * FROM signals")
+    data = json.loads(row["data"])
+    assert data["requests"] == [FAILED] and data["errors"] == [] and data["page"] == "/bayar"
+    assert not {"a=b", "1;2", "posix", "en_US", "headers", "kemarin"} & set(re.findall(r"[\w=;]+", row["data"]))
+
+
+@pytest.mark.parametrize("value", ["x", 7, []])
+def test_unreadable_details_are_dropped_as_a_whole(hub, value):
+    hub.sent(signals=value)
+    assert not hub.sql("SELECT * FROM signals")
+
+
+def test_layout_notices_are_not_errors(hub):
+    notice = {"message": "ResizeObserver loop completed with undelivered notifications.", "stack": None, "at": AT}
+    hub.sent(signals=signals(errors=[notice, {"message": "TypeError: x", "stack": None, "at": AT}, notice]))
+    hub.sent(nonce="2" * 20, signals=signals(errors=[notice]))
+    rows = hub.sql("SELECT * FROM signals ORDER BY rowid")
+    assert [[e["message"] for e in json.loads(r["data"])["errors"]] for r in rows] == [["TypeError: x"], []]
+    assert [r["signature"] for r in rows] == ["TypeError: x @ /bayar", None]
 
 
 def test_transport_rules(hub):
@@ -316,7 +340,9 @@ def test_signals_are_cleaned_again_and_long_lists_keep_the_newest(hub):
     hub.sent(signals=signals(page="/users/budi@contoh.id/8812?a=b#c", title="Pesanan budi@contoh.id", errors=errors, requests=requests))
     row = hub.one("SELECT * FROM signals")
     data = json.loads(row["data"])
-    assert row["page"] == data["page"] == "/users/:id/:id" and row["signature"] is None
+    assert row["page"] == data["page"] == "/users/:id/:id"
+    # Stored with the report, because staff may route it before triage has run.
+    assert row["signature"] == "POST /v1/orders/:id 500"
     assert len(data["errors"]) == 5 and data["errors"][0]["message"] == "gagal 3 /pesanan/:id"
     assert "/assets/app.js:10:5" in data["errors"][0]["stack"] and "/users/:id/orders/:id/x.js:3:1" in data["errors"][0]["stack"]
     assert len(data["requests"]) == 9 and data["requests"][0]["path"] == "/v1/orders/:id"
@@ -516,6 +542,12 @@ def test_confirmation_verifies_and_can_be_taken_back(hub):
     assert hub.one("SELECT status,regressions FROM problems") == {"status": "open", "regressions": 1}
 
 
+def test_a_long_explanation_is_told_its_limit(hub):
+    receipt, _, _ = released(hub)
+    answer = hub.post("receipts/confirm", {"receipt": receipt, "works": False, "detail": "x" * 2100})
+    assert answer.status_code == 422 and answer.json()["detail"] == "Tulis keterangannya paling banyak 1.000 karakter."
+
+
 def test_confirmation_needs_a_release(hub):
     receipt, _ = hub.sent()
     for works in (True, False):
@@ -533,6 +565,32 @@ def test_replies_are_masked_stored_and_limited(hub):
     codes = [hub.post("receipts/reply", {"receipt": receipt, "body": "lagi"}).status_code for _ in range(30)]
     assert codes == [200] * 29 + [429]
     assert hub.post("receipts/reply", {"receipt": receipt, "body": " "}).status_code == 422
+
+
+@pytest.mark.parametrize("status", ["explained", "closed"])
+def test_a_reply_to_an_answer_brings_the_report_back(hub, status):
+    receipt, ticket = hub.sent()
+    hub.status(ticket["id"], status, kind="staff", answer="Coba muat ulang.")
+    done = hub.post("receipts/reply", {"receipt": receipt, "body": "Masih tidak bisa"}).json()
+    assert (done["status"], done["answer"], done["replies"][-1]["body"]) == ("it", "Coba muat ulang.", "Masih tidak bisa")
+    assert hub.sql("SELECT kind,public FROM events ORDER BY id DESC LIMIT 1") == [{"kind": "returned", "public": 0}]
+
+
+def test_a_reply_after_a_release_keeps_the_question_open(hub):
+    receipt, _, _ = released(hub)
+    done = hub.post("receipts/reply", {"receipt": receipt, "body": "Tombolnya di mana?"}).json()
+    assert done["status"] == "released" and done["can_confirm"] is True
+
+
+def test_the_waiting_sentence_ends_when_staff_have_replied(hub):
+    receipt, ticket = hub.sent()
+    hub.status(ticket["id"], "it")
+    waiting = "Laporanmu menunggu diperiksa oleh Rina."
+    assert hub.post("receipts/read", {"receipt": receipt}).json()["answer"] == waiting
+    with hub.db.write() as db:
+        flow.event(db, 1, "o", "reply", "Coba perbesar layarnya", ticket=ticket["id"], author="team", public=True)
+    assert hub.post("receipts/read", {"receipt": receipt}).json()["answer"] == "Petugas sudah membalas. Lihat percakapan di bawah."
+    assert hub.post("receipts/reply", {"receipt": receipt, "body": "Belum bisa"}).json()["answer"] == waiting
 
 
 def test_receipt_depends_on_key_project_and_nonce():

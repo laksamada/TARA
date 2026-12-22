@@ -9,6 +9,7 @@ from tara.core.web import Input, Refused
 
 from . import views
 from .forms import Text
+from .tickets import own_change
 
 LOG = logging.getLogger("tara")
 
@@ -27,7 +28,7 @@ def unreadable(ctx, db, project):
     if ctx.settings.stopped:
         return "Pembacaan kode sedang dihentikan oleh pengelola server."
     if not db.execute("SELECT 1 FROM repos WHERE project_id=?", (project["id"],)).fetchone():
-        return "Hubungkan repository situs ini dulu."
+        return "Repository situs ini belum terhubung. Pemilik bisa menghubungkannya di pengaturan kode."
     if project["code_access"] == "off":
         return "Akses kode situs ini masih mati. Pemilik bisa menyalakannya di pengaturan kode."
     return None
@@ -110,7 +111,8 @@ def routes(api, ctx, gate):
             if same:
                 db.execute("UPDATE proposals SET state='approved',decided_by=?,decided=? WHERE id=? AND state='ready'",
                            (who.name, now, proposal_id))
-                flow.fixing(db, now, problem, who.name, f"Usulan {proposal_id} disetujui.")
+                with own_change(db, who, problem["id"]):
+                    flow.fixing(db, now, problem, who.name, f"Usulan {proposal_id} disetujui.")
                 flow.audit(db, now, who.org_id, "proposal.approve", proposal_id,
                            f"Usulan untuk {problem['id']} disetujui. Sidik perubahan {row['diff_hash'][:12]}.",
                            actor_id=who.user_id, actor=who.name)

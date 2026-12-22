@@ -3,12 +3,14 @@ import json
 from datetime import datetime, timezone
 from urllib.parse import urlsplit
 
-from tara.core.flow import iso
+from tara.core.flow import REPLIED, closing, iso
 from tara.core.settings import Settings, loopback
 
 ROLES = {"owner": "pemilik", "developer": "pengembang", "it": "petugas IT"}
-FINISHED = ("explained", "verified", "unconfirmed", "closed")
-STAGES = {"todo": ("it", "code", "fixing"), "waiting": ("received", "question", "released"), "done": FINISHED}
+# The list a ticket belongs to: todo, waiting or done. Expects the ticket as `t`.
+# Nothing is awaited for an installation test, because triage never reads it.
+STAGE = f"""CASE WHEN t.status IN ('it','code','fixing') OR {REPLIED} THEN 'todo'
+    WHEN t.status IN ('received','question','released') AND t.test=0 THEN 'waiting' ELSE 'done' END"""
 # Unread means changed since this person last opened it. Expects the ticket as `t` and one user id.
 UNREAD = "NOT EXISTS (SELECT 1 FROM reads r WHERE r.ticket_id=t.id AND r.user_id=? AND r.seen>=t.updated)"
 
@@ -68,9 +70,9 @@ def origins(db, project_id):
 
 def summary(db, who, row):
     counts = db.execute(f"""SELECT count(*) AS total, max(t.created) AS last,
-        coalesce(sum(t.test=0 AND t.status NOT IN ({','.join('?' * len(FINISHED))})),0) AS open,
+        coalesce(sum(t.test=0 AND {STAGE}<>'done'),0) AS open,
         coalesce(sum(t.test=0 AND {UNREAD}),0) AS unread
-        FROM tickets t WHERE t.project_id=?""", (*FINISHED, who.user_id, row["id"])).fetchone()
+        FROM tickets t WHERE t.project_id=?""", (who.user_id, row["id"])).fetchone()
     seen = db.execute("SELECT * FROM installs WHERE project_id=?", (row["id"],)).fetchone()
     proposals = db.execute("SELECT count(*) FROM proposals WHERE project_id=? AND state='ready'",
                            (row["id"],)).fetchone()[0] if who.coder else 0
@@ -220,6 +222,7 @@ def problem(ctx, db, who, row, blocked):
     tickets = db.execute(TICKETS + " WHERE t.problem_id=? AND t.org_id=? ORDER BY t.created DESC,t.id DESC LIMIT 200",
                          (who.user_id, row["id"], who.org_id))
     name = db.execute("SELECT name FROM projects WHERE id=?", (row["project_id"],)).fetchone()["name"]
+    closed = closing(db, row)
     return problem_card(db, row) | {
         "project": {"id": row["project_id"], "name": name}, "signature": row["signature"],
         "regressions": row["regressions"], "tickets": [ticket_row(t) for t in tickets], "traceback": row["traceback"],
@@ -229,6 +232,7 @@ def problem(ctx, db, who, row, blocked):
         "handoff": handoff(row["handoff"]), "can_analyse": {"ok": blocked is None, "reason": blocked},
         "released": {"at": iso(row["released"]), "version": row["release_version"], "by": row["released_by"]}
         if row["released"] else None,
+        "closed": {"at": iso(closed["created"]), "by": closed["actor"], "reason": closed["body"]} if closed else None,
         "timeline": timeline(db, "problem_id", row["id"])}
 
 

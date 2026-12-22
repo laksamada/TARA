@@ -10,6 +10,7 @@ from . import views
 from .access import missing
 from .forms import Text
 from .proposals import unreadable
+from .tickets import own_change
 
 WAITING = 3
 # Script addresses in browser stacks point at source files. Keep the path, drop the host and query.
@@ -26,6 +27,14 @@ class Analyse(Input):
 
 class Release(Input):
     version: Text("Versi", 0, 60) | None = None
+
+
+class Reopen(Input):
+    reason: Text("Alasan", 3, 500, lines=True)
+
+
+class Close(Input):
+    reason: Text("Alasan", 3, 300, lines=True)
 
 
 class Verify(Input):
@@ -115,7 +124,8 @@ def routes(api, ctx, gate):
             row = who.find(db, "problems", problem_id)
             if row["status"] != "open":
                 raise Refused(409, "Masalah ini tidak sedang menunggu dikerjakan.", "state")
-            flow.fixing(db, ctx.clock(), row, who.name, "Dikerjakan langsung tanpa usulan Tara.")
+            with own_change(db, who, problem_id):
+                flow.fixing(db, ctx.clock(), row, who.name, "Dikerjakan langsung tanpa usulan Tara.")
             record(db, who, "problem.take", problem_id, "Dikerjakan langsung tanpa usulan Tara.")
             return detail(db, who, problem_id)
 
@@ -124,12 +134,38 @@ def routes(api, ctx, gate):
         with who.write() as db:
             row = who.find(db, "problems", problem_id)
             try:
-                flow.release(db, ctx.clock(), row, who.name, body.version or None)
+                with own_change(db, who, problem_id):
+                    flow.release(db, ctx.clock(), row, who.name, body.version or None)
             except flow.Conflict:
-                raise Refused(409, "Batalkan dulu pencarian penyebabnya." if row["status"] == "analysing"
-                              else "Masalah ini sudah ditandai dirilis.", "state") from None
+                why = {"analysing": "Batalkan dulu pencarian penyebabnya.", "closed": "Masalah ini sudah ditutup. Buka lagi dulu."}
+                raise Refused(409, why.get(row["status"], "Masalah ini sudah ditandai dirilis."), "state") from None
             record(db, who, "problem.release", problem_id, "Ditandai sudah dirilis"
                    + (f" dalam versi {body.version}." if body.version else "."))
+            return detail(db, who, problem_id)
+
+    @api.post("/problems/{problem_id}/reopen")
+    def reopen(problem_id: str, body: Reopen, who: gate.coder):
+        with who.write() as db:
+            row = who.find(db, "problems", problem_id)
+            what = {"fixing": "Dikembalikan ke daftar", "closed": "Dibuka lagi"}.get(row["status"], "Masih bermasalah")
+            try:
+                with own_change(db, who, problem_id):
+                    flow.reopen(db, ctx.clock(), row, f"{what}: {body.reason}", who.name)
+            except flow.Conflict:
+                raise Refused(409, "Masalah ini masih ada di daftar yang perlu dikerjakan.", "state") from None
+            record(db, who, "problem.reopen", problem_id, what + ".")
+            return detail(db, who, problem_id)
+
+    @api.post("/problems/{problem_id}/close")
+    def close(problem_id: str, body: Close, who: gate.coder):
+        with who.write() as db:
+            row = who.find(db, "problems", problem_id)
+            try:
+                with own_change(db, who, problem_id):
+                    flow.close(db, ctx.clock(), row, who.name, body.reason)
+            except flow.Conflict:
+                raise Refused(409, "Hanya masalah yang belum dikerjakan yang bisa ditutup.", "state") from None
+            record(db, who, "problem.close", problem_id, "Ditutup tanpa perubahan kode.")
             return detail(db, who, problem_id)
 
     @api.post("/problems/{problem_id}/verify")
@@ -137,7 +173,8 @@ def routes(api, ctx, gate):
         with who.write() as db:
             row = who.find(db, "problems", problem_id)
             try:
-                flow.verify(db, ctx.clock(), row, who.name, body.note)
+                with own_change(db, who, problem_id):
+                    flow.verify(db, ctx.clock(), row, who.name, body.note)
             except flow.Conflict:
                 raise Refused(409, "Tandai sudah dirilis dulu, lalu catat hasil uji versi itu.", "state") from None
             record(db, who, "problem.verify", problem_id, "Hasil uji setelah rilis dicatat.")

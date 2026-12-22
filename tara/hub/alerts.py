@@ -14,6 +14,7 @@ ALLOWED = re.compile(r"https://(?:hooks\.slack\.com/services/[A-Za-z0-9/_-]{10,2
                      r"|discord\.com/api/webhooks/\d{5,30}/[A-Za-z0-9_-]{10,200})")
 TRANSPORT = None    # Replaced in tests.
 TEXT = {"it": "menunggu diperiksa petugas", "code": "perlu perbaikan kode"}
+REPLY = "menunggu balasan petugas"
 
 
 def allowed(url):
@@ -43,8 +44,10 @@ def send(ctx, project_id, text):
     return True
 
 
-WAITING = """FROM tickets t JOIN projects p ON p.id=t.project_id WHERE t.status IN ('it','code')
-    AND NOT EXISTS (SELECT 1 FROM events e WHERE e.ticket_id=t.id AND e.kind='alerted')"""
+# One message per ticket, and another one only after its own reporter brought it back.
+WAITING = f"""FROM tickets t JOIN projects p ON p.id=t.project_id WHERE (t.status IN ('it','code') OR {flow.REPLIED})
+    AND NOT EXISTS (SELECT 1 FROM events e WHERE e.ticket_id=t.id AND e.kind='alerted' AND e.id>coalesce(
+        (SELECT max(b.id) FROM events b WHERE b.ticket_id=t.id AND b.kind IN ('still_broken','returned')),0))"""
 
 
 def _mark(db, now, row):
@@ -70,6 +73,6 @@ def pending(ctx):
             return False
         # Marked before sending: a crash loses one message instead of repeating it.
         _mark(db, ctx.clock(), row)
-    send(ctx, row["project_id"], f"{row['name']}: laporan {row['id']} {TEXT[row['status']]}. "
+    send(ctx, row["project_id"], f"{row['name']}: laporan {row['id']} {TEXT.get(row['status'], REPLY)}. "
                                  f"{ctx.settings.hub_origin}/#/tiket/{row['id']}")
     return True

@@ -1,10 +1,12 @@
 """The staff queue. Every status change goes through tara.core.flow."""
 import re
+from contextlib import contextmanager
 from typing import Literal
 
 from fastapi import Query
 
 from tara.core import flow, jobs
+from tara.core.db import pack
 from tara.core.web import Input, Refused
 
 from . import views
@@ -33,6 +35,16 @@ class Link(Input):
     problem_id: str
 
 
+@contextmanager
+def own_change(db, who, problem_id):
+    """Tickets this person has read stay read when their own decision on the problem moves them."""
+    read = pack([row["id"] for row in db.execute("""SELECT t.id FROM tickets t JOIN reads r ON r.ticket_id=t.id
+        WHERE t.problem_id=? AND r.user_id=? AND r.seen>=t.updated""", (problem_id, who.user_id))])
+    yield
+    db.execute("""UPDATE reads SET seen=max(seen,(SELECT updated FROM tickets WHERE id=ticket_id))
+                  WHERE user_id=? AND ticket_id IN (SELECT value FROM json_each(?))""", (who.user_id, read))
+
+
 def routes(api, ctx, gate):
     def finish(db, now, who, ticket_id, touched=True):
         """A person's own change must not make the ticket unread for them."""
@@ -58,8 +70,7 @@ def routes(api, ctx, gate):
                 who.find(db, "projects", project)
                 sql, values = sql + " AND t.project_id=?", [*values, project]
             if status:
-                states = views.STAGES[status]
-                sql, values = sql + f" AND t.status IN ({','.join('?' * len(states))})", [*values, *states]
+                sql, values = sql + f" AND {views.STAGE}=?", [*values, status]
             if q.strip():
                 like = "%" + re.sub(r"([\\%_])", r"\\\1", q.strip()) + "%"
                 sql += r" AND (t.message LIKE ? ESCAPE '\' OR t.id LIKE ? ESCAPE '\' OR t.reporter_name LIKE ? ESCAPE '\')"
@@ -121,16 +132,17 @@ def routes(api, ctx, gate):
                     say("explained", f"Dijawab dengan catatan \"{source['title']}\".")
                 else:
                     flow.set_ticket(db, now, ticket_id, "explained", kind="staff", answer=body.body)
-                    say("explained", "Dijawab langsung oleh petugas.")
+                    # The answer on the ticket is replaced later. The history keeps what the reporter was told.
+                    say("explained", "Dijawab langsung oleh petugas: " + body.body)
                 return finish(db, now, who, ticket_id)
             if body.to == "it":
                 flow.set_ticket(db, now, ticket_id, "it")
                 say("routed", "Diteruskan ke petugas.")
             else:
+                say("routed", "Ditandai perlu perbaikan kode.")
                 seen = db.execute("SELECT signature FROM signals WHERE ticket_id=?", (ticket_id,)).fetchone()
                 flow.to_problem(db, now, row, title=row["title"] or " ".join(row["message"].split())[:90],
                                 signature=seen["signature"] if seen else None, problem_id=row["problem_id"], actor=who.name)
-                say("routed", "Ditandai perlu perbaikan kode.")
             if body.body:
                 say("note", body.body)
             return finish(db, now, who, ticket_id)
