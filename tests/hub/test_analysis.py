@@ -338,6 +338,44 @@ def test_the_lease_survives_a_slow_model(desk, monkeypatch):
     assert desk.state() == "proposed"
 
 
+def test_the_next_search_knows_why_a_change_was_sent_back(desk):
+    earlier = lambda: [call.data["evidence"]["earlier_proposals"] for call in desk.models.calls]
+
+    def decide(state, reason, by="Budi"):
+        desk.now += 1
+        desk.sql("UPDATE proposals SET state=?,decision_reason=?,decided_by=?,decided=? WHERE id=?", state, reason, by, desk.now,
+                 desk.proposal()["id"])
+        desk.sql("UPDATE problems SET status='open'")
+    desk.work(["src/pay.js"], FIX)
+    assert earlier() == [[], []]
+    # Tara's own bookkeeping is no opinion about the change.
+    decide("stale", "Kode di repository berubah sebelum usulan disetujui.", "Tara")
+    desk.work(["src/pay.js"], FIX)
+    assert earlier() == [[], []]
+    decide("rejected", "Ongkir harus dari other.js, hubungi budi@toko.id")
+    first = {"outcome": "rejected", "summary": FIX["summary"], "files": ["src/pay.js"],
+             "sent_back_because": "Ongkir harus dari other.js, hubungi [email disamarkan]"}
+    desk.work(["src/pay.js"], FIX)
+    assert earlier() == [[first], [first]]
+    assert all("earlier_proposals" in call.system for call in desk.models.calls)
+    # The reason also points the search at a file that the report never named.
+    assert desk.models.calls[0].data["files"][:2] == ["src/pay.js", "src/other.js"]
+
+    decide("approved", None)
+    with desk.db.write() as db:
+        db.execute("UPDATE problems SET status='released'")
+        flow.reopen(db, desk.now, db.execute("SELECT * FROM problems").fetchone(), "Masih bermasalah: ongkir tetap kosong", "Budi")
+    desk.work(["src/pay.js"], FIX)
+    second = {**first, "outcome": "approved_then_sent_back",
+              "sent_back_because": "Masalah muncul lagi setelah rilis. Masih bermasalah: ongkir tetap kosong"}
+    assert earlier()[0] == [second, first]
+    # Another repository has other code, so opinions about the old one stay behind.
+    decide("rejected", "Bukan ini")
+    desk.sql("UPDATE repos SET created=?", desk.now + 1)
+    desk.work(["src/pay.js"], FIX)
+    assert earlier() == [[], []]
+
+
 def test_three_waiting_proposals_are_enough(desk):
     def crowd(data):
         with desk.db.write() as db:

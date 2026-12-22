@@ -126,7 +126,7 @@ def reopen(db, now, problem, why, actor="Tara"):
     db.execute("""UPDATE problems SET status='open',regressions=regressions+?,released=NULL,release_version=NULL,
                   released_by=NULL,updated=? WHERE id=?""", (int(shipped), now, problem["id"]))
     db.execute("""UPDATE proposals SET state='stale',decision_reason=? WHERE problem_id=? AND state IN ('ready','approved')""",
-               ("Masalah muncul lagi setelah rilis" if shipped else why, problem["id"]))
+               ("Masalah muncul lagi setelah rilis. " + why if shipped else why, problem["id"]))
     # Reporters who were told about this fix, or about this closing, hear that it no longer holds. A yes from the
     # reporter stands, and so does a ticket that staff closed by itself.
     shut = closing(db, problem)

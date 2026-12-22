@@ -45,8 +45,9 @@ SELECT = f"""You help find the cause of a fault in a website. In this step you o
 {DATA}
 
 Fields: evidence.items (each has an id and a kind: error, request, traceback or message), evidence.pages (where the
-reporters were), evidence.developer_note (a hint, possibly null), repository, files (paths, most relevant first
-according to a simple text search; the list may be cut short), hits (lines that matched the evidence).
+reporters were), evidence.developer_note (a hint, possibly null), evidence.earlier_proposals (changes that developers sent back,
+with their reason), repository, files (paths, most relevant first according to a simple text search; the list may be cut
+short), hits (lines that matched the evidence).
 
 Return paths: at most 8 entries copied exactly from files, the most useful first. Follow the failure from where it was
 seen to where the wrong value or the exception starts. Prefer the code that runs over tests, documents and styles. Include
@@ -59,6 +60,10 @@ DIAGNOSE = f"""You find the cause of a fault in a website and, when you can prov
 Fields: evidence (as recorded), repository, files (each has path and text; a long file has parts with first_line and text
 instead, and lines outside those parts are unknown to you), not_supplied (files that were left out, with the reason),
 previous_attempt (null, or your earlier edits and why the server refused them).
+
+evidence.earlier_proposals lists changes for this problem that developers sent back. outcome is rejected, or
+approved_then_sent_back when the change was accepted first and the problem came back to the list. Do not propose the same
+change again unless the supplied code answers the reason. The reason may point at the real cause.
 
 You cannot run code, open other files or use tools. Nothing you write has been tested, so never say that something was
 tested, verified or now works.
