@@ -77,6 +77,15 @@ def routes(api, ctx, gate):
             raise Refused(409, reason, "code_access")
         return row, problem
 
+    @api.get("/proposals")
+    def waiting(who: gate.coder):
+        """Every proposal that needs a decision, oldest first. A project holds at most three."""
+        sql, values = who.scope(table="r")
+        with who.read() as db:
+            return [views.waiting(row) for row in db.execute(
+                f"""SELECT r.*,b.title,p.name AS project FROM proposals r JOIN problems b ON b.id=r.problem_id
+                    JOIN projects p ON p.id=r.project_id WHERE r.state='ready' AND {sql} ORDER BY r.created,r.id""", values)]
+
     @api.get("/proposals/{proposal_id}")
     def show(proposal_id: str, who: gate.coder):
         with who.read() as db:
@@ -125,7 +134,7 @@ def routes(api, ctx, gate):
                 raise Refused(409, "Usulan ini sudah diputuskan.", "state")
             db.execute("""UPDATE proposals SET state='rejected',decided_by=?,decided=?,decision_reason=?
                           WHERE id=? AND state='ready'""", (who.name, now, body.reason, proposal_id))
-            reopen(db, now, row, f"Usulan {proposal_id} ditolak: {body.reason}", who.name)
+            reopen(db, now, row, f"Usulan {proposal_id} dikembalikan: {body.reason}", who.name)
             flow.audit(db, now, who.org_id, "proposal.reject", proposal_id, f"Usulan untuk {row['problem_id']} ditolak.",
                        actor_id=who.user_id, actor=who.name)
             return views.proposal(who.find(db, "proposals", proposal_id))

@@ -181,3 +181,12 @@ def test_slack_text_cannot_mention_everyone(shop, channel):
     shop.run("UPDATE projects SET alert_url=?", SLACK)
     alerts.send(shop.ctx, shop.p, "<!channel> & co")
     assert "&lt;!channel&gt; &amp; co" in channel[0].content.decode()
+
+
+def test_a_person_sees_a_page_when_a_github_return_fails(shop):
+    """GitHub sends the browser itself to this address, so raw JSON would be a dead end."""
+    path = "/api/github/callback?state=<b>x</b>&code=good&installation_id=5"
+    page = shop.owner.get(path, headers={"Accept": "text/html,application/xhtml+xml"})
+    assert page.status_code >= 400 and page.headers["content-type"].startswith("text/html")
+    assert 'href="/"' in page.text and "<b>" not in page.text and page.headers["cache-control"] == "private, no-store"
+    assert "detail" in shop.owner.get(path).json()

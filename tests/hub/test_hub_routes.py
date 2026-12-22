@@ -34,7 +34,7 @@ RULES = {
     ("GET", B): (CODER, None), ("POST", B + "/traceback"): (CODER, {"text": "Error"}), ("POST", B + "/analyse"): (CODER, {}),
     ("POST", B + "/take"): (CODER, {}), ("POST", B + "/release"): (CODER, {}),
     ("POST", B + "/verify"): (CODER, {"note": "Sudah diuji di produksi"}), ("POST", "/jobs/{job_id}/cancel"): (CODER, {}),
-    ("GET", R): (CODER, None), ("POST", R + "/approve"): (CODER, {"diff_hash": "{hash}", "base_commit": "c0ffee"}),
+    ("GET", "/proposals"): (CODER, None), ("GET", R): (CODER, None), ("POST", R + "/approve"): (CODER, {"diff_hash": "{hash}", "base_commit": "c0ffee"}),
     ("POST", R + "/reject"): (CODER, {"reason": "Salah"}), ("GET", R + "/patch"): (CODER, None),
     ("GET", "/activity"): (OWNER, None),
 }

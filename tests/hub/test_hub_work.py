@@ -389,3 +389,26 @@ def test_two_people_decide_at_once(shop):
                 pool.submit(shop.owner.call, "POST", "/proposals/PR-1/reject", {"reason": "Jangan"})]
         codes = sorted(job.result().status_code for job in both)
     assert codes == [200, 409]
+
+
+def test_proposals_that_wait_for_a_decision(shop):
+    (waiting,) = shop.owner.ok("GET", "/proposals")
+    assert set(waiting) == {"id", "problem_id", "title", "summary", "project", "created_at"}
+    assert waiting["id"] == "PR-1" and waiting["project"]["id"] == shop.p
+    shop.it.no(403, "GET", "/proposals")
+    other = shop.project("A", shop.owner, "Gudang")
+    shop.owner.ok("PATCH", "/team/US-Budi", {"projects": [other]})
+    assert shop.sign_in("A", "Budi").ok("GET", "/proposals") == []
+    shop.org("B")
+    assert shop.user("B", "Luar", "owner").ok("GET", "/proposals") == []
+    shop.owner.ok("POST", "/proposals/PR-1/reject", {"reason": "Belum tepat"})
+    assert shop.owner.ok("GET", "/proposals") == []
+
+
+def test_installation_tests_are_not_counted_as_work(shop):
+    count = lambda: {k: v for k, v in shop.owner.ok("GET", "/projects/" + shop.p).items() if k in ("open", "unread")}
+    before = count()
+    shop.ticket("A", shop.p, "TK-UJI", status="received", test=1)
+    assert count() == before and before["open"] == 1
+    shop.ticket("A", shop.p, "TK-ASLI", status="received")
+    assert count() == {"open": before["open"] + 1, "unread": before["unread"] + 1}

@@ -68,7 +68,8 @@ def origins(db, project_id):
 
 def summary(db, who, row):
     counts = db.execute(f"""SELECT count(*) AS total, max(t.created) AS last,
-        coalesce(sum(t.status NOT IN ({','.join('?' * len(FINISHED))})),0) AS open, coalesce(sum({UNREAD}),0) AS unread
+        coalesce(sum(t.test=0 AND t.status NOT IN ({','.join('?' * len(FINISHED))})),0) AS open,
+        coalesce(sum(t.test=0 AND {UNREAD}),0) AS unread
         FROM tickets t WHERE t.project_id=?""", (*FINISHED, who.user_id, row["id"])).fetchone()
     seen = db.execute("SELECT * FROM installs WHERE project_id=?", (row["id"],)).fetchone()
     proposals = db.execute("SELECT count(*) FROM proposals WHERE project_id=? AND state='ready'",
@@ -89,7 +90,7 @@ def project(ctx, db, who, row):
                        (row["id"], day)).fetchone()[0]
     return summary(db, who, row) | {
         "site_key": row["site_key"],
-        "snippet": f'<script src="{settings.intake_origin}/widget/v1.js" data-site="{row["site_key"]}" async></script>',
+        "snippet": f'<script src="{settings.intake_origin}/widget/v1.js" data-site="{row["site_key"]}" crossorigin async></script>',
         "report_url": f"{settings.intake_origin}/r/{row['site_key']}", "contact": dict(contact),
         "ticket_cap": row["ticket_cap"], "budget_usd": row["budget"], "spent_today_usd": round(spent, 6),
         "code_access": row["code_access"], "capture_errors": bool(row["capture_errors"]),
@@ -142,7 +143,9 @@ def signals(row, coder):
 def timeline(db, column, key):
     """`column` is a literal: ticket_id or problem_id. Alert markers are bookkeeping, not history."""
     rows = db.execute(f"SELECT * FROM events WHERE {column}=? AND kind<>'alerted' ORDER BY id", (key,))
-    return [{"at": iso(r["created"]), "kind": r["kind"], "actor": r["actor"], "text": r["body"],
+    return [{"at": iso(r["created"]), "kind": r["kind"], "actor": r["actor"],
+             # Reporters see their own rows as "you". For staff that person is the reporter.
+             "author": "reporter" if r["author"] == "you" else r["author"], "text": r["body"],
              "public": bool(r["public"])} for r in rows]
 
 
@@ -193,6 +196,11 @@ def proposal(row):
                                           "branch", "diff", "diff_hash", "model", "processor")}
     decided = {"by": row["decided_by"], "at": iso(row["decided"]), "reason": row["decision_reason"]} if row["decided"] else None
     return plain | parsed | {"scripted": bool(row["scripted"]), "created_at": iso(row["created"]), "decided": decided}
+
+
+def waiting(row):
+    return {"id": row["id"], "problem_id": row["problem_id"], "title": row["title"], "summary": row["summary"],
+            "project": {"id": row["project_id"], "name": row["project"]}, "created_at": iso(row["created"])}
 
 
 def handoff(text):

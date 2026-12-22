@@ -1,11 +1,12 @@
 """Request rules shared by every /api route: origin, JSON, size, plain error sentences and no caching."""
+import html
 import json
 import logging
 import re
 from typing import Annotated
 
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.routing import APIRoute
 from pydantic import AfterValidator
 from pydantic_core import PydanticCustomError
@@ -74,6 +75,16 @@ def sentence(error):
     return f"{label} belum sesuai."
 
 
+def page(response):
+    """GitHub sends people back to an API address. When that fails, they get a sentence and a way back."""
+    text = html.escape(json.loads(response.body)["detail"])
+    return HTMLResponse(f"""<!doctype html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Tara</title></head>
+<body style="font:1.1rem/1.5 system-ui,sans-serif;max-width:34rem;margin:15vh auto;padding:0 1.25rem">
+<h1 style="font-size:1.5rem">Belum berhasil</h1><p>{text}</p><p><a href="/">Kembali ke Tara</a></p></body></html>""",
+                        response.status_code)
+
+
 def route_class(settings):
     """Guards live on the route itself, so a new route cannot forget them."""
     class Route(APIRoute):
@@ -96,6 +107,8 @@ def route_class(settings):
                 except Exception:
                     LOG.exception("Request failed: %s %s", request.method, self.path)
                     response = JSONResponse({"detail": "Ada gangguan di Tara. Coba lagi sebentar lagi."}, 500)
+                if response.status_code >= 400 and "text/html" in request.headers.get("accept", ""):
+                    response = page(response)
                 response.headers["Cache-Control"] = NO_STORE
                 return response
             return handler
