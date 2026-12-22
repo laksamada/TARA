@@ -1,0 +1,36 @@
+<template>
+  <style>
+    #root {position:absolute;inset:0;overflow:hidden;}
+    #root {background:var(--sky)}
+    .ticket-wrap {left:712px;top:143px;width:1120px;height:796px}
+    .ticket-wrap .filmshot {transform:translate(-194px,-190px) scale(1.49)}
+    .ticket-word {position:absolute;top:244px;left:100px;width:578px}
+    .ticket-word h2 {font-size:94px}
+    .ticket-word p {margin-top:45px;font-size:45px}
+    .ticket-word b {color:var(--blue)}
+    .ticket-word .eyebrow {color:var(--blue);margin-bottom:34px}
+    .ticket-line {left:737px;top:322px;width:193px;height:7px}
+    .ticket-swipe {position:absolute;inset:0;transform-origin:left;background:var(--ink)}
+  </style>
+  <div id="root" data-composition-id="ticket" data-width="1920" data-height="1080">
+    <div class="ticket-word">
+      <div class="eyebrow">Tiket Naya</div>
+      <h2><b>Tara</b> mulai<br>memeriksa.</h2>
+      <p>Nama kampanye dan periode laporan ikut terkirim otomatis.</p>
+    </div>
+    <div class="panel ticket-wrap">
+      <img data-layout-allow-overflow class="filmshot" src="assets/footage/checking.png" alt="Tiket TR-00001">
+      <video data-layout-allow-overflow data-hf-media-start-basis="local" muted playsinline class="clip filmshot" id="live-review" src="assets/footage/live.mp4" data-start="0" data-duration="3.66" data-media-start="5.43" data-track-index="1"></video>
+      <img data-layout-allow-overflow class="clip filmshot" id="held-check" src="assets/footage/checking.png" data-start="3.66" data-duration="1.34" data-track-index="1" alt="Tara sedang memeriksa laporan">
+    </div>
+    <div class="stroke ticket-line"></div><div class="ticket-swipe"></div>
+  </div>
+  <script>
+    const tl=gsap.timeline({paused:true});
+    tl.from(".ticket-wrap",{x:210,opacity:0,duration:.55,ease:"power3.out"},0)
+      .from(".ticket-word > *",{y:35,opacity:0,stagger:.12,duration:.45,ease:"power3.out"},.1)
+      .from(".ticket-line",{scaleX:0,duration:.41,ease:"power2.out"},.96)
+      .from(".ticket-swipe",{scaleX:0,duration:.39,ease:"power3.inOut"},4.61);
+    window.__timelines["ticket"]=tl;
+  </script>
+</template>

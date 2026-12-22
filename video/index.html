@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Tara | Satu kalimat, tiga keputusan</title>
+<script src="assets/gsap.min.js"></script>
+<style>
+@font-face{font-family:"Fira Sans";font-weight:400;src:url("assets/fonts/fira-400.woff2") format("woff2");font-display:block}
+@font-face{font-family:"Fira Sans";font-weight:500;src:url("assets/fonts/fira-500.woff2") format("woff2");font-display:block}
+@font-face{font-family:"Fira Sans";font-weight:600;src:url("assets/fonts/fira-600.woff2") format("woff2");font-display:block}
+@font-face{font-family:"Fira Sans";font-weight:700;src:url("assets/fonts/fira-700.woff2") format("woff2");font-display:block}
+@font-face{font-family:"Fira Sans";font-weight:800;src:url("assets/fonts/fira-800.woff2") format("woff2");font-display:block}
+:root {--ink:#122345;--blue:#204cda;--sky:#e8efff;--paper:#fff9ed;--gold:#ffcc24;--green:#00664b;--orange:#a33c0b}
+* {box-sizing:border-box}
+html,body{margin:0;width:1920px;height:1080px;overflow:hidden;font-family:"Fira Sans",sans-serif;color:var(--ink);background:var(--sky)}
+#root {position:relative;width:1920px;height:1080px}
+h1,h2,h3,p {margin:0}
+h1,h2 {font-size:104px;line-height:1.03;font-weight:800;letter-spacing:-.042em}
+p {font-weight:500;font-size:47px;line-height:1.21;letter-spacing:-.019em}
+.eyebrow {font-size:29px;line-height:1.2;font-weight:700;letter-spacing:.035em;text-transform:uppercase}
+.panel {position:absolute;overflow:hidden;border-radius:32px;box-shadow:0 20px 54px rgba(18,35,69,.12);background:white}
+.filmshot {position:absolute;width:1440px;height:900px;top:0;left:0;transform-origin:0 0}
+.pointer {position:absolute;top:-5px;left:-5px;width:60px;height:74px;z-index:10;filter:drop-shadow(0px 4px 6px #13276738)}
+.ring {position:absolute;top:-38px;left:-38px;width:90px;height:90px;border-radius:50%;border:6px solid #ffcf27;opacity:0}
+.stroke {position:absolute;height:11px;background:var(--gold);border-radius:9px;transform-origin:0 50%}
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="60" data-width="1920" data-height="1080">
+  <div class="clip" id="meeting" data-composition-id="meeting" data-composition-src="compositions/meeting.html" data-start="0" data-duration="5" data-track-index="1" data-width="1920" data-height="1080"></div>
+  <div class="clip" id="intake" data-composition-id="intake" data-composition-src="compositions/intake.html" data-start="5" data-duration="7.5" data-track-index="1" data-width="1920" data-height="1080"></div>
+  <div class="clip" id="ticket" data-composition-id="ticket" data-composition-src="compositions/ticket.html" data-start="12.5" data-duration="5" data-track-index="1" data-width="1920" data-height="1080"></div>
+  <div class="clip" id="audit" data-composition-id="audit" data-composition-src="compositions/audit.html" data-start="17.5" data-duration="7.5" data-track-index="1" data-width="1920" data-height="1080"></div>
+  <div class="clip" id="result" data-composition-id="result" data-composition-src="compositions/result.html" data-start="25" data-duration="7.5" data-track-index="1" data-width="1920" data-height="1080"></div>
+  <div class="clip" id="phrase" data-composition-id="phrase" data-composition-src="compositions/phrase.html" data-start="32.5" data-duration="5" data-track-index="1" data-width="1920" data-height="1080"></div>
+  <div class="clip" id="order" data-composition-id="order" data-composition-src="compositions/order.html" data-start="37.5" data-duration="5" data-track-index="1" data-width="1920" data-height="1080"></div>
+  <div class="clip" id="defect" data-composition-id="defect" data-composition-src="compositions/defect.html" data-start="42.5" data-duration="7.5" data-track-index="1" data-width="1920" data-height="1080"></div>
+  <div class="clip" id="profile" data-composition-id="profile" data-composition-src="compositions/profile.html" data-start="50" data-duration="5" data-track-index="1" data-width="1920" data-height="1080"></div>
+  <div class="clip" id="endcard" data-composition-id="endcard" data-composition-src="compositions/endcard.html" data-start="55" data-duration="5" data-track-index="1" data-width="1920" data-height="1080"></div>
+  <audio class="clip" id="audio-music" src="assets/audio/bed.wav" data-start="0" data-duration="60" data-volume="0.9" data-track-index="2"></audio>
+  <audio class="clip" id="audio-key" src="assets/audio/key-press.mp3" data-start="1.68" data-duration="0.4" data-volume="0.55" data-track-index="3"></audio>
+  <audio class="clip" id="audio-swoop" src="assets/audio/whoosh-short.mp3" data-start="4.75" data-duration="0.55" data-volume="0.24" data-track-index="3"></audio>
+  <audio class="clip" id="audio-report" src="assets/audio/click-soft.mp3" data-start="6.86" data-duration="0.36" data-volume="0.65" data-track-index="3"></audio>
+  <audio class="clip" id="audio-type-a" src="assets/audio/typing.mp3" data-start="7.43" data-duration="1.48" data-volume="0.43" data-track-index="3"></audio>
+  <audio class="clip" id="audio-type-b" src="assets/audio/typing.mp3" data-start="8.91" data-duration="1.35" data-volume="0.4" data-track-index="3"></audio>
+  <audio class="clip" id="audio-send" src="assets/audio/click.mp3" data-start="12.3" data-duration="0.36" data-volume="0.7" data-track-index="3"></audio>
+  <audio class="clip" id="audio-check-a" src="assets/audio/click-soft.mp3" data-start="18.54" data-duration="0.36" data-volume="0.36" data-track-index="3"></audio>
+  <audio class="clip" id="audio-check-b" src="assets/audio/click-soft.mp3" data-start="22.45" data-duration="0.36" data-volume="0.38" data-track-index="3"></audio>
+  <audio class="clip" id="audio-return" src="assets/audio/whoosh-short.mp3" data-start="24.7" data-duration="0.55" data-volume="0.24" data-track-index="3"></audio>
+  <audio class="clip" id="audio-open" src="assets/audio/click.mp3" data-start="26.63" data-duration="0.36" data-volume="0.55" data-track-index="3"></audio>
+  <audio class="clip" id="audio-download" src="assets/audio/click.mp3" data-start="27.28" data-duration="0.36" data-volume="0.64" data-track-index="3"></audio>
+  <audio class="clip" id="audio-sheet" src="assets/audio/whoosh-short.mp3" data-start="28.28" data-duration="0.56" data-volume="0.23" data-track-index="3"></audio>
+  <audio class="clip" id="audio-last-line" src="assets/audio/key-press.mp3" data-start="30.16" data-duration="0.4" data-volume="0.34" data-track-index="3"></audio>
+  <audio class="clip" id="audio-quote-cut" src="assets/audio/whoosh-short.mp3" data-start="32.2" data-duration="0.55" data-volume="0.23" data-track-index="3"></audio>
+  <audio class="clip" id="audio-next" src="assets/audio/click-soft.mp3" data-start="39.98" data-duration="0.36" data-volume="0.5" data-track-index="3"></audio>
+  <audio class="clip" id="audio-referral" src="assets/audio/click-soft.mp3" data-start="46.24" data-duration="0.36" data-volume="0.43" data-track-index="3"></audio>
+  <audio class="clip" id="audio-hr" src="assets/audio/click-soft.mp3" data-start="51.22" data-duration="0.36" data-volume="0.43" data-track-index="3"></audio>
+  <audio class="clip" id="audio-close-film" src="assets/audio/whoosh-short.mp3" data-start="56.99" data-duration="0.55" data-volume="0.22" data-track-index="3"></audio>
+</div>
+<script>
+window.__timelines=window.__timelines||{};
+window.__timelines["main"]=gsap.timeline({paused:true});
+</script>
+</body>
+</html>

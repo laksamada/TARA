@@ -1,0 +1,14 @@
+Dua paket ini sudah dikirim.
+Kok di layar masih tertulis, “Belum dikirim”?
+Masalahnya sama?
+Coba tanya Tara.
+Buka pesanannya. Tulis saja yang kamu lihat.
+“Kok masih yang lama, ya?”
+Tara membandingkan isi halaman dengan catatan pengiriman.
+Pesanan pertama tertinggal satu pembaruan.
+Di sini, Tara boleh memperbarui statusnya.
+Hasilnya dicek dulu, baru tiketnya ditutup.
+Pesanan kedua?
+Datanya benar. Ada bug di halaman.
+Tara mengirim langkah untuk mengulang masalahnya ke tim pengembang.
+Tara. Langsung lapor dari halaman yang kamu buka.

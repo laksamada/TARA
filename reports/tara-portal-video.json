@@ -1,0 +1,60 @@
+{
+  "origin": "Temporary local portal, offline rules, simulated human approval. No Jira publication.",
+  "chromium": "149.0.7827.55",
+  "export_ticket": "TA-645FCB6690",
+  "outcome": "code_fix",
+  "writer": "csv-2.2",
+  "report": "laporan-mingguan-2.csv",
+  "checked_data": [
+    [
+      "Kampanye",
+      "Kunjungan",
+      "Pendaftaran"
+    ],
+    [
+      "Festival \"Sore\", Palu\nSesi B",
+      "373",
+      "51"
+    ]
+  ],
+  "digest": "91c7822e31c621830e0371821a553ead7ab035251c6daea4d236193b2a5a335a",
+  "form_ticket": "TA-262A7697A8",
+  "problem": "PB-C736E3AF15",
+  "review": {
+    "candidate": "form-1.5",
+    "tests_passed": true,
+    "diff": [
+      "--- confirmation",
+      "+++ confirmed",
+      "@@ -1,3 +1,5 @@",
+      "-def confirmation(result):",
+      "-    reference = result[\"ticket_id\"]",
+      "+def confirmed(result):",
+      "+    reference = result[\"request_id\"]",
+      "+    if not reference or result[\"state\"] != \"SAVED\":",
+      "+        raise ValueError(\"Unconfirmed submission\")",
+      "     return f\"Pengajuan {reference} tersimpan.\""
+    ]
+  },
+  "approved": {
+    "verified": true,
+    "release": "form-1.5",
+    "changed": 1
+  },
+  "original_request": "FM-00AA1D391C",
+  "later_request": "FM-89E9D6D97A",
+  "submissions": 2,
+  "duration": 77.933333,
+  "frames": 2338,
+  "fps": 30,
+  "recorded_frames": 1708,
+  "captions": 18,
+  "sound": {
+    "input_i": -20.03,
+    "input_tp": -6.78,
+    "input_lra": 1.4,
+    "input_thresh": -30.25
+  },
+  "sha256": "cf86702cda1581da8a45fc254fb078461a54547bd031314c775cfed2591debde",
+  "bytes": 9132372
+}

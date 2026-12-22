@@ -1,0 +1,58 @@
+<template>
+  <style>
+    #root {position:absolute;inset:0;overflow:hidden;}
+    #root {background:var(--blue);color:#fff}
+    .queue-window {width:1620px;height:748px;top:232px;left:150px}
+    .queue-window .filmshot {transform:translate(-180px,-381px) scale(1.38)}
+    .queue-caption {position:absolute;left:157px;top:102px;font-size:78px}
+    .sign-off {position:absolute;inset:0;background:var(--paper);color:var(--ink)}
+    .tara-sign {position:absolute;width:793px;left:1041px;top:123px}
+    .sign-word {position:absolute;top:271px;left:159px;width:910px}
+    .sign-word .eyebrow {position:absolute;left:7px;top:-58px;color:#425984;font-size:32px}
+    .sign-word h1 {font-size:220px;color:var(--blue);line-height:.98;letter-spacing:-.055em}
+    .sign-word p {font-size:65px;font-weight:600;line-height:1.1;letter-spacing:-.03em;margin-top:54px}
+    .sign-emphasis {left:168px;top:513px;width:393px;transform:rotate(-1.2deg)}
+    .sign-stars {position:absolute;top:70px;left:1051px;width:135px;height:143px}
+    .sign-stars path {transform-origin:center;transform-box:fill-box}
+  </style>
+  <div id="root" data-composition-id="endcard" data-width="1920" data-height="1080">
+    <h2 class="queue-caption">Dua selesai, dua ditangani tim</h2>
+    <div class="panel queue-window"><img data-layout-allow-overflow class="filmshot" src="assets/footage/queue.png" alt="Dua tiket selesai dan dua sedang ditangani tim"></div>
+    <div data-layout-allow-occlusion class="sign-off"><div class="sign-word"><div class="eyebrow">Asisten AI untuk tim IT</div><h1>Tara</h1>
+        <p>Ada kendala? Laporkan dari<br>halaman yang kamu buka.</p></div>
+      <div class="stroke sign-emphasis"></div>
+      <svg class="tara-sign" viewBox="0 0 1254 1254" aria-label="Tara melambaikan tangan">
+        <defs>
+          <image id="tara-art" width="1254" height="1254" href="assets/tara.png"/>
+          <path id="palm-outline" d="M913 548C925 510 943 480 965 483C982 484 993 499 988 516C1014 492 1053 526 1028 559C1055 548 1072 576 1054 599C1041 615 1010 634 992 643Q933 611 913 548Z"/>
+          <clipPath id="palm-crop"><use href="#palm-outline"/></clipPath>
+        </defs>
+        <use href="#tara-art"/>
+        <g class="end-wave">
+          <use fill="#fa487d" href="#palm-outline"/>
+          <path fill="#8b42df" d="M992 643L1058 594L1062 576Q1041 611 955 615Z" clip-path="url(#palm-crop)"/>
+          <g class="palm"><use href="#tara-art" clip-path="url(#palm-crop)"/></g>
+        </g>
+      </svg>
+      <svg class="sign-stars" viewBox="0 0 140 142" fill="#ffbd09"><path d="M112 0L120 21L140 30L120 39L112 60L103 39L83 30L103 21Z"/><path d="M28 65L36 84L55 92L36 101L28 119L20 101L1 92L20 84Z"/></svg>
+    </div>
+  </div>
+  <script>
+    const tl=gsap.timeline({paused:true});
+    tl.from(".queue-window",{y:67,duration:.42,ease:"power3.out"},0)
+      .from(".queue-caption",{x:-48,opacity:0,duration:.42,ease:"power3.out"},0)
+      .from(".sign-off",{clipPath:"circle(0% at 74% 48%)",duration:.59,ease:"power3.inOut"},1.99)
+      .from(".tara-sign",{x:88,y:82,duration:.53,ease:"back.out(1.48)"},2.13)
+      .from(".sign-word .eyebrow",{x:-85,opacity:0,duration:.39,ease:"power3.out"},2.3)
+      .from(".sign-word h1",{x:-85,opacity:0,duration:.39,ease:"power3.out"},2.38)
+      .to(".palm",{svgOrigin:"952 597",rotation:-12,duration:.16,ease:"power1.inOut"},3.01)
+      .to(".palm",{rotation:11,duration:.21,ease:"power1.inOut",repeat:2,yoyo:true},3.17)
+      .to(".palm",{rotation:0,duration:.19,ease:"power1.inOut"},3.8)
+      .to(".end-wave",{opacity:0,duration:.11},4)
+      .from(".sign-emphasis",{scaleX:0,duration:.32,ease:"power2.out"},2.61)
+      .from(".sign-word p",{y:34,opacity:0,duration:.4,ease:"power3.out"},2.55)
+      .from(".sign-stars path",{scale:0,rotation:-30,stagger:.2,duration:.37,ease:"back.out(1.4)"},2.66)
+      .to(".sign-stars path",{scale:.6,rotation:22,stagger:.12,duration:.52,yoyo:true,repeat:1,ease:"sine.inOut"},3.56);
+    window.__timelines["endcard"]=tl;
+  </script>
+</template>

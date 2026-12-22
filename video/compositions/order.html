@@ -1,0 +1,40 @@
+<template>
+  <style>
+    #root {position:absolute;inset:0;overflow:hidden;}
+    #root{background:var(--paper)}
+    .order-copy {position:absolute;left:110px;top:233px;width:565px}
+    .order-copy .eyebrow {color:var(--blue);margin-bottom:36px}
+    .order-copy h2 {font-size:87px}
+    .order-copy p {margin-top:32px;font-size:43px}
+    .order-copy h2 b {color:var(--blue)}
+    .order-window {left:750px;top:162px;width:1064px;height:756px;background:#f7f9fc}
+    .order-window .filmshot {transform:translate(-161px,-129px) scale(1.29)}
+    .changed {position:absolute;inset:0;overflow:hidden}
+    .order-stroke {left:824px;top:644px;width:233px;height:7px}
+    .order-divider {position:absolute;inset:0;background:var(--ink);transform-origin:right}
+  </style>
+  <div id="root" data-composition-id="order" data-width="1920" data-height="1080">
+    <div class="order-copy">
+      <div class="eyebrow">TR-00002 &nbsp; / &nbsp; Operasional</div>
+      <h2>Statusnya<br><b>tertinggal.</b></h2>
+      <p>Tara menyegarkan tampilan pesanan sesuai data pengiriman.</p>
+    </div>
+    <div class="panel order-window">
+      <img data-layout-allow-overflow class="filmshot" src="assets/footage/refresh-before.png" alt="Pesanan NG-58291 belum dikirim">
+      <div class="changed"><img data-layout-allow-overflow class="filmshot" src="assets/footage/refresh-after.png" alt="Pesanan NG-58291 dalam perjalanan"></div>
+    </div>
+    <div class="stroke order-stroke"></div>
+    <div class="order-divider"></div>
+  </div>
+  <script>
+    const tl=gsap.timeline({paused:true});
+    tl.from(".order-window",{y:60,opacity:0,duration:.46,ease:"power3.out"},0)
+      .from(".order-copy > *",{x:-44,opacity:0,stagger:.09,duration:.43,ease:"power3.out"},.03)
+      .from(".order-stroke",{scaleX:0,duration:.37,ease:"power2.out"},.84)
+      .to(".order-stroke",{scaleX:0,duration:.19},2.2)
+      .from(".changed",{clipPath:"inset(0% 100% 0% 0%)",duration:.59,ease:"power2.inOut"},2.34)
+      .to(".order-stroke",{scaleX:1.27,backgroundColor:"#2eb88c",duration:.4,ease:"power2.out"},2.84)
+      .from(".order-divider",{scaleX:0,duration:.32,ease:"power3.inOut"},4.68);
+    window.__timelines["order"]=tl;
+  </script>
+</template>

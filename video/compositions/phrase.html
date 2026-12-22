@@ -1,0 +1,34 @@
+<template>
+  <style>
+    #root {position:absolute;inset:0;overflow:hidden;}
+    #root{background:var(--blue);color:white}
+    .same-quote {position:absolute;top:200px;left:230px}
+    .same-quote h2 {font-size:155px;letter-spacing:-.048em;line-height:1.02}
+    .same-quote h2 b{color:var(--gold)}
+    .big-mark {font-weight:800;font-size:230px;color:var(--gold);position:absolute;left:-122px;top:-25px}
+    .quote-b {display:block}
+    .quote-text {position:absolute;left:236px;top:644px;color:white;font-size:57px}
+    .three-ids {position:absolute;display:flex;gap:30px;left:239px;top:796px;align-items:center;font-weight:600;font-size:34px}
+    .three-ids span {display:flex;align-items:center;gap:30px}
+    .three-ids i{width:72px;height:3px;background:#93adff;display:inline-block}
+    .phrase-mask{position:absolute;inset:0;transform-origin:bottom;background:var(--paper)}
+    .quote-underline {left:240px;top:553px;width:669px;transform:rotate(-1deg)}
+  </style>
+  <div id="root" data-composition-id="phrase" data-width="1920" data-height="1080">
+    <div class="same-quote"><div class="big-mark">“</div><h2><span>Kok masih</span><span class="quote-b">yang lama ya?<b>”</b></span></h2></div>
+    <div class="stroke quote-underline"></div>
+    <p class="quote-text">Kalimat yang sama muncul di tiga tiket.</p>
+    <div class="three-ids"><span>TR-00002</span><span><i></i>TR-00003</span><span><i></i>TR-00004</span></div>
+    <div class="phrase-mask"></div>
+  </div>
+  <script>
+    const tl=gsap.timeline({paused:true});
+    tl.from(".big-mark",{y:-54,duration:.42,ease:"back.out(1.3)"},0)
+      .from(".same-quote h2 > span",{opacity:0,y:55,duration:.4,stagger:.145,ease:"power3.out"},.03)
+      .from(".quote-underline",{scaleX:0,duration:.43,ease:"power2.out"},.7)
+      .from(".quote-text",{opacity:0,y:37,duration:.41,ease:"power2.out"},1.55)
+      .from(".three-ids span",{opacity:0,x:-26,duration:.32,stagger:.27,ease:"power2.out"},2.23)
+      .from(".phrase-mask",{scaleY:0,duration:.3,ease:"power3.inOut"},4.7);
+    window.__timelines["phrase"]=tl;
+  </script>
+</template>

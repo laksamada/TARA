@@ -1,0 +1,14 @@
+Both orders have shipped.
+So why do they still say, “Not shipped”?
+Same problem, right?
+Let's ask Tara.
+Open the order. Tell her what you see.
+“Why hasn't the status changed?”
+Tara checks the page against the shipping records.
+The first order is one update behind.
+Here, Tara's allowed to refresh the status.
+She checks the result, then closes the ticket.
+The second order?
+The data's right. The page has a bug.
+Tara sends the developers the steps to reproduce it.
+Tara. Get help right from the page you're on.

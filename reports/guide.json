@@ -1,0 +1,15 @@
+{
+  "site": "https://tara-production-8d7b1953.up.railway.app",
+  "started": 1797774016.5388966,
+  "checks": [
+    "Marketing CSV opened, seven days, 13900 visits and 720 orders",
+    "TR-00002 one plain-language reply, shipping state updated",
+    "TR-00003 developer handoff",
+    "TR-00004 employee directory kept read-only",
+    "TR-00005 mobile checkout incident stays open",
+    "IT claim and internal note hidden from customer",
+    "Assigned developer can read reproduction evidence"
+  ],
+  "browser": "149.0.7827.55",
+  "finished": 1797774070.203276
+}

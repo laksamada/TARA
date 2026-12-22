@@ -1,0 +1,19 @@
+Tara, kok laporannya nggak bisa diunduh?
+Dua orang melapor.
+Tara menelusuri kedua tiket itu.
+Penyebabnya sama.
+Satu koma.
+Jakarta, Bandung.
+Satu nama kampanye, tapi terbaca sebagai dua kolom.
+Tara menguji versi perbaikannya.
+Enam pengujian lulus.
+Dengan izin yang sudah diberikan, Tara mengaktifkannya untuk seluruh tim.
+Laporan berikutnya?
+Bisa diunduh juga.
+Di aplikasi lain, halaman konfirmasi gagal dibuka.
+Tara mengecek. Pengajuannya sudah tersimpan.
+Ternyata, kodenya membaca kolom yang salah.
+Di sini, Tara hanya boleh membaca.
+Jadi, pengembang menerima lokasi bug dan cara mengulangnya.
+Tiketnya tetap terbuka.
+Tara.

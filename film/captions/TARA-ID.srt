@@ -1,0 +1,64 @@
+1
+00:00:00,200 --> 00:00:02,120
+Dua paket ini sudah dikirim.
+
+2
+00:00:02,360 --> 00:00:05,160
+Kok di layar masih tertulis, “Belum
+dikirim”?
+
+3
+00:00:05,320 --> 00:00:06,520
+Masalahnya sama?
+
+4
+00:00:06,680 --> 00:00:07,800
+Coba tanya Tara.
+
+5
+00:00:07,960 --> 00:00:10,680
+Buka pesanannya. Tulis saja yang kamu
+lihat.
+
+6
+00:00:10,840 --> 00:00:12,600
+“Kok masih yang lama, ya?”
+
+7
+00:00:13,000 --> 00:00:16,715
+Tara membandingkan isi halaman dengan
+catatan pengiriman.
+
+8
+00:00:16,760 --> 00:00:19,915
+Pesanan pertama tertinggal satu
+pembaruan.
+
+9
+00:00:19,960 --> 00:00:22,840
+Di sini, Tara boleh memperbarui
+statusnya.
+
+10
+00:00:23,160 --> 00:00:26,040
+Hasilnya dicek dulu, baru tiketnya
+ditutup.
+
+11
+00:00:26,280 --> 00:00:27,320
+Pesanan kedua?
+
+12
+00:00:27,560 --> 00:00:30,440
+Datanya benar. Ada bug di halaman.
+
+13
+00:00:30,520 --> 00:00:34,635
+Tara mengirim langkah untuk mengulang
+masalahnya ke tim pengembang.
+
+14
+00:00:34,680 --> 00:00:38,280
+Tara. Langsung lapor dari halaman yang
+kamu buka.
+

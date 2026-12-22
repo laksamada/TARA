@@ -1,0 +1,66 @@
+<template>
+  <style>
+    #root {position:absolute;inset:0;overflow:hidden;}
+    #root {background:var(--sky)}
+    .result-wrap {position:absolute;left:144px;top:83px;width:1632px;height:914px}
+    .result-focus {position:absolute;inset:0;transform-origin:0 0}
+    .downloaded {position:absolute;inset:0;background:#eff8f1}
+    .csv-paper {left:784px;top:95px;width:1018px;height:890px}
+    .csv-strip {background:#00664b;display:flex;align-items:center;color:white;gap:20px;padding:24px 48px;font-size:36px;font-weight:600}
+    .csv-strip svg {flex:none}
+    .csv-paper table {border-collapse:collapse;font-size:36px;text-align:right;width:89%;margin:28px auto;color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums}
+    .csv-paper td,.csv-paper th {padding:16px 24px 14px;border-bottom:2px solid #d7e4e0}
+    .csv-paper th {background:#e3f4ef;font-size:33px;color:var(--green)}
+    .csv-paper td:first-child,.csv-paper th:first-child{text-align:left}
+    .csv-paper tfoot {background:#d8f2e4;color:var(--green);font-weight:700}
+    .csv-message {position:absolute;left:106px;top:291px;width:618px}
+    .csv-message h2 {font-size:100px}
+    .csv-message h2 em {font-style:normal;color:var(--green)}
+    .csv-message p {margin-top:35px;font-size:46px}
+    .csv-message .eyebrow {margin-bottom:36px;color:var(--green)}
+    .exit-csv {position:absolute;inset:0;background:var(--blue);transform-origin:right}
+  </style>
+  <div id="root" data-composition-id="result" data-width="1920" data-height="1080">
+    <div class="panel result-wrap">
+      <div data-layout-allow-overflow class="result-focus">
+        <img data-layout-allow-overflow class="filmshot" src="assets/footage/available.png" alt="Laporan siap diunduh">
+        <video data-layout-allow-overflow data-hf-media-start-basis="local" playsinline muted class="clip filmshot" id="live-file" src="assets/footage/live.mp4" data-start="0" data-duration="2.93" data-media-start="8.77" data-track-index="1"></video>
+        <div class="pointer"><div class="ring"></div><svg width="60" height="74" viewBox="-5 -5 60 74"><path d="M1 1L46 35L25 37L12 54Z" fill="#172444" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></svg></div>
+      </div>
+    </div>
+    <div class="downloaded">
+      <div class="csv-message"><div class="eyebrow">Kembali ke Marketing</div>
+      <h2>Laporannya<br><em>sudah ada.</em></h2><p>Naya bisa membawa data tujuh hari ke rapat.</p></div>
+      <div class="panel csv-paper"><div class="csv-strip">
+        <svg width="41" height="47" viewBox="0 0 42 48" fill="none" stroke="white" stroke-width="3.2" stroke-linejoin="round"><path d="M4 4H26L37 15V44H4Z M26 5V15H36 M10 24H30 M10 32H30 M20 20V37"/></svg>
+        laporan-exp-2081.csv</div>
+        <table><thead><tr><th>Tanggal</th><th>Kunjungan</th><th>Pesanan</th></tr></thead><tbody><tr><td>14 Des</td><td>1.280</td><td>54</td></tr>
+<tr><td>15 Des</td><td>1.670</td><td>83</td></tr>
+<tr><td>16 Des</td><td>1.450</td><td>71</td></tr>
+<tr><td>17 Des</td><td>2.180</td><td>112</td></tr>
+<tr><td>18 Des</td><td>1.940</td><td>94</td></tr>
+<tr><td>19 Des</td><td>2.520</td><td>139</td></tr>
+<tr><td>20 Des</td><td>2.860</td><td>167</td></tr></tbody><tfoot><tr><td>Total</td><td>13.900</td><td>720</td></tr></tfoot></table>
+      </div>
+    </div><div class="exit-csv"></div>
+  </div>
+  <script>
+    const tl=gsap.timeline({paused:true});
+    tl.set(".result-focus",{x:-2,y:-105,scale:1.14},0)
+      .set(".pointer",{x:670,y:548,scale:.64,transformOrigin:"5px 5px"},0)
+      .to(".pointer",{x:461,y:450,duration:.65,ease:"power3.inOut"},.75)
+      .to(".pointer",{scale:.51,duration:.095,yoyo:true,repeat:1},1.53)
+      .fromTo(".ring",{scale:.22,opacity:1},{scale:1.15,opacity:0,duration:.36,immediateRender:false},1.63)
+      .to(".result-focus",{x:-180,y:-145,scale:1.45,duration:.43,ease:"power2.inOut"},1.64)
+      .to(".pointer",{x:845,y:259,duration:.52,ease:"power2.inOut"},1.7)
+      .to(".pointer",{scale:.51,duration:.095,yoyo:true,repeat:1},2.19)
+      .fromTo(".ring",{scale:.22,opacity:1},{scale:1.4,opacity:0,duration:.34,immediateRender:false},2.28)
+      .from(".downloaded",{y:1080,duration:.59,ease:"power4.inOut"},3.15)
+      .from(".csv-paper",{y:223,rotation:3,duration:.6,ease:"power3.out"},3.44)
+      .from(".csv-message > *",{x:-43,opacity:0,duration:.43,stagger:.09,ease:"power3.out"},3.58)
+      .from(".csv-paper tbody tr",{x:18,opacity:0,duration:.31,stagger:.105,ease:"power2.out"},4.01)
+      .from(".csv-paper tfoot",{opacity:0,duration:.32},5.06)
+      .from(".exit-csv",{scaleX:0,duration:.38,ease:"power3.inOut"},7.12);
+    window.__timelines["result"]=tl;
+  </script>
+</template>

@@ -1,0 +1,57 @@
+<template>
+  <style>
+    #root {position:absolute;inset:0;overflow:hidden;}
+    #root {background:var(--ink);color:white}
+    .audit-meta {position:absolute;top:122px;left:105px;color:#becffa;font-weight:600}
+    .chart-meta {position:absolute;top:120px;right:106px;color:white;font-size:31px}
+    .audit-grid {position:absolute;left:100px;top:296px;width:590px}
+    .audit-grid h2 {font-size:87px;letter-spacing:-.038em}
+    .audit-grid p {margin-top:42px;font-size:42px;color:#cfdbff}
+    .audit-grid em {font-style:normal;color:var(--gold)}
+    .evidence-box {top:283px;left:758px;width:1061px;height:512px;color:var(--ink);border-radius:24px;padding:0}
+    .fact-title {position:absolute;left:47px;top:36px;font-size:35px;font-weight:700}
+    .fact-title small {font-weight:500;font-size:31px;color:#495976}
+    .fact-source {position:absolute;top:120px;left:37px;width:965px;transform:scale(1.025);transform-origin:0 0}
+    .row-viewport {width:965px;height:59.65px;overflow:hidden;position:relative}
+    .row-viewport img {display:block}
+    .row-highlight {position:absolute;width:305px;height:54px;border-radius:10px;top:180px;left:318px;background:rgba(254,203,20,.39);mix-blend-mode:multiply;transform-origin:left}
+    .audit-second .row-highlight {left:638px;top:240px;background:rgba(54,209,164,.36)}
+    .audit-note {position:absolute;left:755px;top:826px;color:#b5c6f1;font-size:31px;font-weight:500}
+    .double-rule {position:absolute;left:100px;top:191px;width:1720px;height:2px;background:#394e76;transform-origin:left}
+    .audit-first,.audit-second {position:absolute;inset:0}
+    .audit-in {position:absolute;inset:0;background:var(--ink);transform-origin:right}
+    .audit-to-white {position:absolute;inset:0;background:var(--sky);transform-origin:0 100%}
+  </style>
+  <div id="root" data-composition-id="audit" data-width="1920" data-height="1080">
+    <div class="audit-meta eyebrow">Tampilan IT Support</div><div class="chart-meta">Niaga &nbsp; / &nbsp; TR-00001</div>
+    <div class="double-rule"></div>
+    <div class="audit-first">
+      <div class="audit-grid"><h2>Gangguannya<br><em>sudah lewat.</em></h2><p>Tara punya izin untuk mencoba lagi satu kali.</p></div>
+      <div class="panel evidence-box"><div class="fact-title">Bukti di tiket <small>&nbsp; / &nbsp; exp-2081</small></div>
+        <div class="fact-source"><div data-layout-allow-overflow class="row-viewport row-no-0"><img data-layout-allow-overflow alt="" width="965" height="956" src="assets/footage/comparison.png" style="margin-top:-0px"></div><div data-layout-allow-overflow class="row-viewport row-no-1"><img data-layout-allow-overflow alt="" width="965" height="956" src="assets/footage/comparison.png" style="margin-top:-60px"></div><div data-layout-allow-overflow class="row-viewport row-no-2"><img data-layout-allow-overflow alt="" width="965" height="956" src="assets/footage/comparison.png" style="margin-top:-358px"></div><div data-layout-allow-overflow class="row-viewport row-no-3"><img data-layout-allow-overflow alt="" width="965" height="956" src="assets/footage/comparison.png" style="margin-top:-775px"></div><div data-layout-allow-overflow class="row-viewport row-no-4"><img data-layout-allow-overflow alt="" width="965" height="956" src="assets/footage/comparison.png" style="margin-top:-835px"></div><div data-layout-allow-overflow class="row-viewport row-no-5"><img data-layout-allow-overflow alt="" width="965" height="956" src="assets/footage/comparison.png" style="margin-top:-895px"></div><div class="row-highlight"></div></div>
+      </div>
+    </div>
+    <div class="audit-second">
+      <div class="audit-grid"><h2>Satu file<br><em>siap diunduh.</em></h2><p>Tara membuka file dan memeriksa isinya sebelum menutup tiket.</p></div>
+      <div class="panel evidence-box"><div class="fact-title">Hasil pemeriksaan <small>&nbsp; / &nbsp; exp-2081</small></div>
+        <div class="fact-source"><div data-layout-allow-overflow class="row-viewport row-no-0"><img data-layout-allow-overflow alt="" width="965" height="956" src="assets/footage/comparison.png" style="margin-top:-0px"></div><div data-layout-allow-overflow class="row-viewport row-no-1"><img data-layout-allow-overflow alt="" width="965" height="956" src="assets/footage/comparison.png" style="margin-top:-60px"></div><div data-layout-allow-overflow class="row-viewport row-no-2"><img data-layout-allow-overflow alt="" width="965" height="956" src="assets/footage/comparison.png" style="margin-top:-179px"></div><div data-layout-allow-overflow class="row-viewport row-no-3"><img data-layout-allow-overflow alt="" width="965" height="956" src="assets/footage/comparison.png" style="margin-top:-597px"></div><div data-layout-allow-overflow class="row-viewport row-no-4"><img data-layout-allow-overflow alt="" width="965" height="956" src="assets/footage/comparison.png" style="margin-top:-656px"></div><div data-layout-allow-overflow class="row-viewport row-no-5"><img data-layout-allow-overflow alt="" width="965" height="956" src="assets/footage/comparison.png" style="margin-top:-716px"></div><div class="row-highlight"></div></div>
+      </div>
+    </div>
+    <div class="audit-note">Cuplikan pemeriksaan dari tiket Naya</div>
+    <div class="audit-to-white"></div>
+  </div>
+  <script>
+    const tl=gsap.timeline({paused:true});
+    tl.from(".double-rule",{scaleX:0,duration:.58,ease:"power3.out"},0)
+      .from(".audit-first .audit-grid > *",{y:40,opacity:0,stagger:.09,duration:.45,ease:"power3.out"},0)
+      .from(".audit-first .evidence-box",{x:87,opacity:0,duration:.5,ease:"power3.out"},.17)
+      .from(".audit-first .row-highlight",{scaleX:0,duration:.37,ease:"power3.out"},1.04)
+      .to(".audit-first .row-highlight",{y:58,duration:.3,ease:"power2.inOut"},2.13)
+      .to(".audit-first",{y:-42,opacity:0,duration:.32,ease:"power2.in"},3.37)
+      .from(".audit-second",{y:48,opacity:0,duration:.37,ease:"power3.out"},3.69)
+      .from(".audit-second .row-highlight",{scaleX:0,duration:.34,ease:"power2.out"},4.95)
+      .to(".audit-second .row-highlight",{y:59,duration:.39,ease:"power2.inOut"},5.86)
+      .from(".audit-to-white",{scaleY:0,duration:.34,ease:"power3.inOut"},7.16);
+    window.__timelines["audit"]=tl;
+  </script>
+</template>

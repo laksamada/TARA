@@ -1,0 +1,75 @@
+{
+  "fingerprint": "69f25c7c906516462234a437f08216896f83c47518557a055f95c9f39d291e0e",
+  "batch": "live-1797770656",
+  "provider": "openrouter",
+  "started": 1797770656.7293704,
+  "rows": [
+    {
+      "case": "A01",
+      "status": "CLOSED",
+      "reason": "",
+      "team": "",
+      "operations": 1,
+      "tickets": 1,
+      "model_calls": 2,
+      "write_requests": 1,
+      "checks": 1,
+      "clarifications": 0,
+      "functional_check": "PASS",
+      "passed": true,
+      "run": 1,
+      "seconds": 3.39
+    },
+    {
+      "case": "A02",
+      "status": "CLOSED",
+      "reason": "",
+      "team": "",
+      "operations": 1,
+      "tickets": 1,
+      "model_calls": 2,
+      "write_requests": 1,
+      "checks": 1,
+      "clarifications": 0,
+      "functional_check": "PASS",
+      "passed": true,
+      "run": 1,
+      "seconds": 2.735
+    },
+    {
+      "case": "A03",
+      "status": "CLOSED",
+      "reason": "",
+      "team": "",
+      "operations": 1,
+      "tickets": 1,
+      "model_calls": 2,
+      "write_requests": 1,
+      "checks": 1,
+      "clarifications": 0,
+      "functional_check": "PASS",
+      "passed": true,
+      "run": 1,
+      "seconds": 3.875
+    }
+  ],
+  "route": {
+    "tag": "relace/prime",
+    "pricing": {
+      "prompt": "0.00000002",
+      "completion": "0.0000001",
+      "input_cache_read": "0.000000014",
+      "discount": 0
+    },
+    "model": "deepseek/deepseek-v4.1-flash-1214"
+  },
+  "usage": {
+    "calls": 7,
+    "prompt_tokens": 3086,
+    "completion_tokens": 197,
+    "billed": 8.142e-05,
+    "reserved": 8.142e-05,
+    "errors": 0
+  },
+  "interrupted": "A04 did not receive the required clarification. The server omitted the common website context when it found two possible reports."
+}

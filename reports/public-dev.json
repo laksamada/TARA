@@ -1,0 +1,207 @@
+{
+  "fingerprint": "5f395bfe007d0fe997a8ae30af2f89b3d1e69838363ab66bd352a7e1846e396e",
+  "batch": "public-dev-1797770584",
+  "started": 1797770584.5489802,
+  "split": "dev",
+  "route": {
+    "tag": "relace/prime",
+    "pricing": {
+      "prompt": "0.00000002",
+      "completion": "0.0000001",
+      "input_cache_read": "0.000000014",
+      "discount": 0
+    },
+    "model": "deepseek/deepseek-v4.1-flash-1214"
+  },
+  "rows": [
+    {
+      "id": "vom757hh6",
+      "run": 1,
+      "expected": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "rules": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "model": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "seconds": 1.625,
+      "correct": true
+    },
+    {
+      "id": "h2bwu5buc",
+      "run": 1,
+      "expected": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "rules": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "model": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "seconds": 1.313,
+      "correct": true
+    },
+    {
+      "id": "cdo3bklqx",
+      "run": 1,
+      "expected": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "rules": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "model": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "seconds": 1.625,
+      "correct": true
+    },
+    {
+      "id": "tebmb5n0n",
+      "run": 1,
+      "expected": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "rules": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "model": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "seconds": 1.187,
+      "correct": true
+    },
+    {
+      "id": "qu6bou0xc",
+      "run": 1,
+      "expected": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "rules": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "model": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "seconds": 1.735,
+      "correct": true
+    },
+    {
+      "id": "rso5smcxp",
+      "run": 1,
+      "expected": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "rules": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "model": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "seconds": 1.312,
+      "correct": true
+    },
+    {
+      "id": "0tch4xygm",
+      "run": 1,
+      "expected": [
+        "EXPORT",
+        "CHECK_EXPORT"
+      ],
+      "rules": [
+        "EXPORT",
+        "CHECK_EXPORT"
+      ],
+      "model": [
+        "EXPORT",
+        "CHECK_EXPORT"
+      ],
+      "seconds": 2.062,
+      "correct": true
+    },
+    {
+      "id": "4ad79qtcx",
+      "run": 1,
+      "expected": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "rules": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "model": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "seconds": 1.282,
+      "correct": true
+    },
+    {
+      "id": "w163exwly",
+      "run": 1,
+      "expected": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "rules": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "model": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "seconds": 1.328,
+      "correct": true
+    },
+    {
+      "id": "7gqbs385o",
+      "run": 1,
+      "expected": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "rules": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "model": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "seconds": 1.468,
+      "correct": true
+    }
+  ],
+  "usage": {
+    "calls": 10,
+    "prompt_tokens": 4121,
+    "completion_tokens": 158,
+    "billed": 9.822e-05,
+    "reserved": 9.822e-05,
+    "errors": 0
+  },
+  "finished": 1797770600.286683
+}

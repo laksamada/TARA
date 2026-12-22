@@ -1,0 +1,302 @@
+[
+  {
+    "id": "aruna",
+    "name": "Aruna",
+    "category": "Lampu",
+    "color": "Merah kesemek",
+    "price": 895000,
+    "stock": 28,
+    "image": "/images/aruna.webp",
+    "tagline": "Lampu meja berkubah lebar",
+    "description": "Cahaya Aruna jatuh ke bawah, tepat di atas buku atau meja samping tempat tidur. Permukaan merahnya yang mengilap menangkap perubahan cahaya sepanjang hari.",
+    "specs": [
+      {
+        "label": "Bahan",
+        "value": "Baja berlapis lak"
+      },
+      {
+        "label": "Ukuran",
+        "value": "Ø 32 × 36 cm"
+      },
+      {
+        "label": "Bohlam",
+        "value": "E27 LED, maks. 9 W"
+      }
+    ]
+  },
+  {
+    "id": "riak",
+    "name": "Riak",
+    "category": "Kursi",
+    "color": "Jati madu",
+    "price": 2450000,
+    "stock": 12,
+    "image": "/images/riak.webp",
+    "tagline": "Kursi makan dengan sandaran lengkung",
+    "description": "Sandaran jati mengelilingi punggung hingga ke sisi tangan. Anyaman tali kertas yang rapat memberi sedikit kelenturan saat diduduki.",
+    "specs": [
+      {
+        "label": "Bahan",
+        "value": "Jati dan tali kertas"
+      },
+      {
+        "label": "Ukuran",
+        "value": "54 × 51 × 76 cm"
+      },
+      {
+        "label": "Tinggi dudukan",
+        "value": "45 cm"
+      }
+    ]
+  },
+  {
+    "id": "tirta",
+    "name": "Tirta",
+    "category": "Keramik",
+    "color": "Hijau lumut",
+    "price": 385000,
+    "stock": 22,
+    "image": "/images/tirta.webp",
+    "tagline": "Kendi dengan glasir berbintik",
+    "description": "Lehernya mengecil di bagian atas agar air mudah dituang. Ada sedikit perbedaan warna pada tiap lapisan glasir hijau yang dibakar.",
+    "specs": [
+      {
+        "label": "Bahan",
+        "value": "Stoneware berglasir"
+      },
+      {
+        "label": "Ukuran",
+        "value": "Ø 14 × 23 cm"
+      },
+      {
+        "label": "Kapasitas",
+        "value": "1,2 L"
+      }
+    ]
+  },
+  {
+    "id": "laras",
+    "name": "Laras",
+    "category": "Tekstil",
+    "color": "Oat",
+    "price": 625000,
+    "stock": 23,
+    "image": "/images/laras.webp",
+    "tagline": "Selimut tenun bermotif tulang ikan",
+    "description": "Benang oat dan gading membentuk pola kecil yang terlihat dari dekat. Ukurannya pas untuk disampirkan di bahu atau disimpan di ujung sofa.",
+    "specs": [
+      {
+        "label": "Bahan",
+        "value": "Katun dan linen"
+      },
+      {
+        "label": "Ukuran",
+        "value": "130 × 180 cm"
+      },
+      {
+        "label": "Perawatan",
+        "value": "Cuci lembut, air dingin"
+      }
+    ]
+  },
+  {
+    "id": "embun",
+    "name": "Embun",
+    "category": "Lampu",
+    "color": "Putih susu",
+    "price": 675000,
+    "stock": 18,
+    "image": "/images/embun.webp",
+    "tagline": "Lampu opal berkaki kayu",
+    "description": "Kaca putih membaurkan cahaya ke seluruh sisi. Alas kayu yang pendek menyisakan ruang di meja kecil di samping tempat tidur.",
+    "specs": [
+      {
+        "label": "Bahan",
+        "value": "Kaca opal dan kayu sungkai"
+      },
+      {
+        "label": "Ukuran",
+        "value": "Ø 22 × 25 cm"
+      },
+      {
+        "label": "Bohlam",
+        "value": "E14 LED, maks. 5 W"
+      }
+    ]
+  },
+  {
+    "id": "nadi",
+    "name": "Nadi",
+    "category": "Kursi",
+    "color": "Nila",
+    "price": 3275000,
+    "stock": 7,
+    "image": "/images/nadi.webp",
+    "tagline": "Kursi santai berlapis kain",
+    "description": "Dudukannya rendah dan sedikit miring ke belakang. Dua bantalan tebal berwarna nila bertumpu pada rangka kayu jati yang tampak dari samping.",
+    "specs": [
+      {
+        "label": "Bahan",
+        "value": "Jati dan kain tenun"
+      },
+      {
+        "label": "Ukuran",
+        "value": "68 × 73 × 72 cm"
+      },
+      {
+        "label": "Tinggi dudukan",
+        "value": "38 cm"
+      }
+    ]
+  },
+  {
+    "id": "batu",
+    "name": "Batu",
+    "category": "Keramik",
+    "color": "Pasir",
+    "price": 240000,
+    "stock": 32,
+    "image": "/images/batu.webp",
+    "tagline": "Mangkuk saji berkaki rendah",
+    "description": "Bibirnya melebar, dengan cekungan dangkal untuk menyajikan buah potong atau lauk di tengah meja. Bagian luar dibiarkan sedikit bertekstur.",
+    "specs": [
+      {
+        "label": "Bahan",
+        "value": "Stoneware berbintik"
+      },
+      {
+        "label": "Ukuran",
+        "value": "Ø 24 × 7 cm"
+      },
+      {
+        "label": "Isi",
+        "value": "1 mangkuk"
+      }
+    ]
+  },
+  {
+    "id": "senja",
+    "name": "Senja",
+    "category": "Tekstil",
+    "color": "Kayu manis",
+    "price": 335000,
+    "stock": 25,
+    "image": "/images/senja.webp",
+    "tagline": "Bantal sofa bergaris",
+    "description": "Garis merah bata dan krem mengitari bantal hingga ke bagian belakang. Sarungnya bisa dilepas lewat ritsleting tersembunyi di sisi bawah.",
+    "specs": [
+      {
+        "label": "Bahan",
+        "value": "Katun, isian serat silikon"
+      },
+      {
+        "label": "Ukuran",
+        "value": "45 × 45 cm"
+      },
+      {
+        "label": "Isi",
+        "value": "Sarung dan bantal"
+      }
+    ]
+  },
+  {
+    "id": "kala",
+    "name": "Kala",
+    "category": "Lampu",
+    "color": "Arang",
+    "price": 1285000,
+    "stock": 9,
+    "image": "/images/kala.webp",
+    "tagline": "Lampu baca dengan lengan putar",
+    "description": "Arahkan kap kecilnya ke buku tanpa menerangi seluruh ruangan. Alas bundar yang berat membuat posisi lampu tetap stabil saat lengan digeser.",
+    "specs": [
+      {
+        "label": "Bahan",
+        "value": "Aluminium dan baja"
+      },
+      {
+        "label": "Ukuran",
+        "value": "42 × 18 × 54 cm"
+      },
+      {
+        "label": "Bohlam",
+        "value": "E14 LED, maks. 7 W"
+      }
+    ]
+  },
+  {
+    "id": "putar",
+    "name": "Putar",
+    "category": "Kursi",
+    "color": "Sonokeling",
+    "price": 1145000,
+    "stock": 15,
+    "image": "/images/putar.webp",
+    "tagline": "Bangku bundar dari kayu solid",
+    "description": "Permukaan dudukan dibuat sedikit cekung. Empat kaki pendeknya muat di bawah meja sehingga bangku mudah disimpan saat tidak dipakai.",
+    "specs": [
+      {
+        "label": "Bahan",
+        "value": "Kayu sonokeling"
+      },
+      {
+        "label": "Ukuran",
+        "value": "Ø 35 × 43 cm"
+      },
+      {
+        "label": "Berat",
+        "value": "4,2 kg"
+      }
+    ]
+  },
+  {
+    "id": "piring",
+    "name": "Piring",
+    "category": "Keramik",
+    "color": "Biru kobalt",
+    "price": 315000,
+    "stock": 24,
+    "image": "/images/piring.webp",
+    "tagline": "Sepasang piring makan",
+    "description": "Lingkar biru kobalt mengikuti bibir tiap piring. Bagian tengahnya rata dan cukup lebar untuk satu porsi makan lengkap.",
+    "specs": [
+      {
+        "label": "Bahan",
+        "value": "Stoneware berglasir"
+      },
+      {
+        "label": "Ukuran",
+        "value": "Ø 25 × 2,5 cm"
+      },
+      {
+        "label": "Isi",
+        "value": "2 piring"
+      }
+    ]
+  },
+  {
+    "id": "gema",
+    "name": "Gema",
+    "category": "Tekstil",
+    "color": "Hijau zaitun",
+    "price": 465000,
+    "stock": 16,
+    "image": "/images/gema.webp",
+    "tagline": "Taplak panjang bertekstur",
+    "description": "Jalinan benang hijau dan krem menambah tekstur di tengah meja. Kedua ujung taplak ditutup dengan rumbai pendek.",
+    "specs": [
+      {
+        "label": "Bahan",
+        "value": "Linen tenun"
+      },
+      {
+        "label": "Ukuran",
+        "value": "35 × 180 cm"
+      },
+      {
+        "label": "Perawatan",
+        "value": "Cuci lembut, air dingin"
+      }
+    ]
+  }
+]

@@ -1,0 +1,21 @@
+{
+  "scope": "Temporary copies only. No uploads.",
+  "unchanged_package_passed": true,
+  "trials": [
+    {
+      "case": "Misleading availability during export failure",
+      "rejected": true,
+      "reason": "AssertionError: The displayed availability hid a broken export"
+    },
+    {
+      "case": "Only larger exports revert to comma joining",
+      "rejected": true,
+      "reason": "FileNotFoundError: CSV_ROW_MISMATCH"
+    },
+    {
+      "case": "New form submissions ignore the approved release",
+      "rejected": true,
+      "reason": "AssertionError: New confirmation failed"
+    }
+  ]
+}

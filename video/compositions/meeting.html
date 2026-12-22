@@ -1,0 +1,100 @@
+<template>
+  <style>
+    #root {position:absolute;inset:0;overflow:hidden;}
+    #root {background:var(--paper)}
+    .workday {position:absolute;width:1080px;height:1080px;right:0;bottom:0}
+    .deadline {position:absolute;left:112px;top:201px}
+    .deadline h1 {font-size:143px;line-height:1.02}
+    .deadline h1 b {display:block;color:var(--blue);font-weight:800}
+    .deadline .eyebrow {margin-bottom:42px;color:var(--blue);font-size:32px}
+    .alert {position:absolute;top:681px;left:113px;width:807px;height:144px;border:3px solid #fdcec7;border-radius:29px;background:#fff3f1;overflow:hidden;box-shadow:0 13px 0 #ffdcd5}
+    .alert img {transform:translate(-276px,-390px) scale(1.8)}
+    .meeting-note {position:absolute;left:116px;bottom:68px;font-size:30px;letter-spacing:0;font-weight:500;color:#495976}
+    .rush {position:absolute;inset:0;background:var(--blue);transform-origin:100% 50%}
+  </style>
+  <div id="root" data-composition-id="meeting" data-width="1920" data-height="1080">
+    <svg data-layout-allow-overflow class="workday" viewBox="0 0 1080 1080" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-label="Naya di meja kerjanya">
+      <path fill="#d7e3fe" d="M190 1080V478a454 454 0 0 1 908 0v602Z"/>
+      <path d="M796 78v686m156-576v576m-763-257h910" stroke="#fff9ed" stroke-width="15"/>
+      <path d="M796 391l27-47 52 18 26-65 66 8 32-80 84 42v223H796Z" fill="#c1d2ff"/>
+      <path d="M796 485l90-90 32 29 89-102 75 33v130" fill="#abc1fa"/>
+      <g transform="translate(274 206)">
+        <circle r="129" fill="#aec4fa" cy="12"/><circle r="125" fill="#fffaf0" stroke="#122345" stroke-width="10"/>
+        <path d="M0-98v16" transform="rotate(0)" stroke="#122345" stroke-width="7"/><path d="M0-98v7" transform="rotate(30)" stroke="#122345" stroke-width="7"/><path d="M0-98v7" transform="rotate(60)" stroke="#122345" stroke-width="7"/><path d="M0-98v16" transform="rotate(90)" stroke="#122345" stroke-width="7"/><path d="M0-98v7" transform="rotate(120)" stroke="#122345" stroke-width="7"/><path d="M0-98v7" transform="rotate(150)" stroke="#122345" stroke-width="7"/><path d="M0-98v16" transform="rotate(180)" stroke="#122345" stroke-width="7"/><path d="M0-98v7" transform="rotate(210)" stroke="#122345" stroke-width="7"/><path d="M0-98v7" transform="rotate(240)" stroke="#122345" stroke-width="7"/><path d="M0-98v16" transform="rotate(270)" stroke="#122345" stroke-width="7"/><path d="M0-98v7" transform="rotate(300)" stroke="#122345" stroke-width="7"/><path d="M0-98v7" transform="rotate(330)" stroke="#122345" stroke-width="7"/>
+        <path d="M-52 -16L0 0L-43 -74" stroke="#1b49d6" stroke-width="11"/>
+        <path id="sec" d="M0 18v-108" stroke="#f05f49" stroke-width="5"/>
+        <circle r="9" fill="#f05f49"/>
+      </g>
+      <path d="M646 956V668Q646 590 732 590H912Q976 590 974 659L942 958Z" fill="#1b367f"/>
+      <path d="M298 937Q294 724 385 625Q443 561 560 565Q719 565 784 679Q832 763 855 943Z" fill="#204cda"/>
+      <path d="M382 628Q428 591 495 579L555 634L610 560Q659 563 684 582L573 768Z" fill="#93b6ff"/>
+      <path d="M499 485L509 584L558 630L616 562L609 448Z" fill="#df7854"/>
+      <path d="M491 549Q519 587 558 584Q596 573 609 510L607 475L490 514Z" fill="#b44c3d"/>
+      <path d="M708 751Q703 919 791 935" stroke="#152d8a" stroke-width="9"/>
+      <path d="M581 745l-8 160" stroke="#bfdbff" stroke-width="5"/>
+      <circle cx="605" cy="785" r="7" fill="#fff"/><circle cx="599" cy="843" r="7" fill="#fff"/>
+      <g id="head">
+        <path d="M390 356C359 225 451 144 580 145C716 146 767 244 713 396Q710 485 623 492L404 384Z" fill="#202044"/>
+        <circle cx="694" cy="188" r="99" fill="#202044"/>
+        <path d="M696 116Q771 124 764 201M675 137Q711 139 719 148" stroke="#39386a" stroke-width="11"/>
+        <path d="M621 179Q681 205 694 266" stroke="#ffba19" stroke-width="20"/>
+        <path fill="#f4976b" d="M413 277C383 406 395 536 497 547C583 555 646 503 655 404V303L575 209L488 219Z"/>
+        <path d="M396 322Q473 304 516 224C534 283 578 332 634 349L668 306L597 182L457 205L390 287Z" fill="#202044"/>
+        <path d="M428 278Q478 239 493 210M546 190Q571 258 626 284" stroke="#38375e" stroke-width="10"/>
+        <ellipse cx="650" cy="383" rx="36" ry="44" fill="#f4976b"/>
+        <path d="M642 386Q659 356 668 385" stroke="#c45543" stroke-width="7"/>
+        <circle cx="657" cy="424" r="12" fill="#ffcc24"/>
+        <ellipse cx="554" cy="446" rx="35" ry="16" fill="#ed775f"/>
+        <g id="brows" stroke="#202044" stroke-width="11">
+          <path d="M414 340Q433 328 451 335"/><path d="M502 326Q527 318 550 334"/>
+        </g>
+        <g id="eyes" fill="#202044">
+          <ellipse cx="428" cy="384" rx="10" ry="17"/><ellipse cx="515" cy="385" rx="10" ry="17"/>
+          <g fill="white"><circle cx="430" cy="378" r="3"/><circle cx="517" cy="379" r="3"/></g>
+        </g>
+        <path d="M471 381L456 422L469 427" stroke="#c6513d" stroke-width="7"/>
+        <path d="M467 482Q488 460 517 472" stroke="#632539" stroke-width="8"/>
+        <g stroke="#152555" stroke-width="7"><circle cx="428" cy="382" r="41"/><circle cx="525" cy="382" r="45"/><path d="M469 378Q476 374 480 377M570 374L635 361"/></g>
+      </g>
+      <g id="concern" stroke="#204cda" stroke-width="13"><path d="M340 396L285 375M345 429L291 447"/></g>
+      <path d="M57 923H1080V1080H57Q26 1080 26 1049V954Q26 923 57 923Z" fill="#efa964"/>
+      <path d="M57 923H1080V984H57a30.5 30.5 0 0 1 0-61Z" fill="#ffcc74"/>
+      <ellipse cx="514" cy="958" rx="391" ry="14" fill="#d99455"/>
+      <path d="M828 859Q842 927 779 932H573V850Z" fill="#204cda"/>
+      <g id="naya-hand" fill="#f4976b">
+        <path d="M652 855L654 923H410Q412 896 441 882L488 858Q513 846 540 853Z"/>
+        <path d="M499 875L454 908M553 879L520 910" stroke="#c45543" stroke-width="6"/>
+      </g>
+      <path d="M648 846L703 842L710 922H648Z" fill="#93b6ff"/>
+      <path d="M909 929H1002L1020 834H890Z" fill="#fffcf5"/>
+      <path d="M1016 853Q1075 837 1055 881Q1044 899 1008 894" stroke="#fffaf1" stroke-width="15"/>
+      <path d="M906 880h96" stroke="#e15362" stroke-width="17"/>
+      <path d="M113 571H489Q508 571 512 591L583 912H177Q157 912 155 891L87 603Q80 571 113 571Z" fill="#172e69"/>
+      <path d="M107 571H474Q490 571 495 594L562 904H158L86 596Q82 571 107 571Z" fill="#36599b"/>
+      <path d="M162 903H711Q710 934 683 934H197Q169 935 162 903Z" fill="#132449"/>
+      <path d="M309 722Q318 694 326 722L330 735L349 744Q366 752 349 757L337 762L330 783Q327 796 318 778L308 763L291 756Q271 749 290 741L304 737Z" fill="#ffe077"/>
+    </svg>
+    <div class="deadline"><div class="eyebrow">Naya Putri &nbsp; / &nbsp; Marketing</div><h1>Rapat mulai<b>5 menit lagi.</b></h1></div>
+    <div class="alert"><img data-layout-allow-overflow class="filmshot" src="assets/footage/failed.png" alt="Unduhan gagal"></div>
+    <div class="meeting-note">Data simulasi. Waktu tunggu dipersingkat.</div>
+    <div class="rush"></div>
+  </div>
+  <script>
+    const tl=gsap.timeline({paused:true});
+    tl.from(".deadline h1",{y:22,opacity:.75,duration:.48,ease:"power3.out"},0)
+      .from(".deadline b",{x:-60,opacity:0,duration:.47,ease:"power3.out"},.16)
+      .from(".alert",{y:38,scale:.97,opacity:0,duration:.43,ease:"back.out(1.45)"},1.68)
+      .from("#concern",{scale:0,transformOrigin:"100% 50%",duration:.24,ease:"back.out(2)"},1.78)
+      .to("#naya-hand",{y:9,duration:.11,yoyo:true,repeat:1},1.56)
+      .to("#head",{rotation:-5,svgOrigin:"540 548",duration:.54,ease:"power2.inOut"},.36)
+      .to("#head",{rotation:4,y:-10,duration:.4,ease:"back.out(1.65)"},1.72)
+      .to("#head",{rotation:1,y:-3,duration:.53,ease:"power2.inOut"},3.15)
+      .to("#eyes",{x:5,y:-8,duration:.19},.52)
+      .to("#eyes",{x:-4,y:5,duration:.18},1.67)
+      .to("#eyes",{scaleY:.05,transformOrigin:"center",duration:.072,repeat:1,yoyo:true},2.96)
+      .to("#brows",{y:-12,rotation:4,transformOrigin:"center",duration:.25},1.82)
+      .to("#sec",{rotation:30,ease:"steps(5)",svgOrigin:"0 0",duration:4.87},0)
+      .from(".rush",{scaleX:0,duration:.32,ease:"power3.in"},4.68);
+    window.__timelines["meeting"]=tl;
+  </script>
+</template>

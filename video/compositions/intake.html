@@ -1,0 +1,40 @@
+<template>
+  <style>
+    #root {position:absolute;inset:0;overflow:hidden;}
+    #root {background:var(--blue)}
+    .report-screen {left:125px;top:64px;width:1670px;height:950px;background:#eff3ff}
+    .focus {position:absolute;inset:0;transform-origin:0 0}
+    .focus img,.focus video {left:0;top:0}
+    #intake-freeze {z-index:4}
+    .focus .pointer {z-index:5}
+    .frame-blue {position:absolute;inset:0;background:var(--blue);transform-origin:0% 50%;z-index:12}
+  </style>
+  <div id="root" data-composition-id="intake" data-width="1920" data-height="1080">
+    <div class="panel report-screen">
+      <div data-layout-allow-overflow class="focus">
+        <img data-layout-allow-overflow class="filmshot" src="assets/footage/failed.png" alt="Laporan di Niaga">
+        <video data-layout-allow-overflow data-hf-media-start-basis="local" muted playsinline id="live-intake" class="clip filmshot" src="assets/footage/live.mp4" data-start="1.70" data-duration="4.00" data-media-start="1" data-track-index="1"></video>
+        <img data-layout-allow-overflow id="intake-freeze" class="filmshot clip" src="assets/footage/complaint.png" data-start="5.70" data-duration="1.80" data-track-index="1" alt="Kok laporannya nggak bisa diunduh ya?">
+        <div class="pointer"><div class="ring"></div><svg width="60" height="74" viewBox="-5 -5 60 74"><path d="M1 1L46 35L25 37L12 54Z" fill="#172444" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></svg></div>
+      </div>
+    </div><div class="frame-blue"></div>
+  </div>
+  <script>
+    const tl=gsap.timeline({paused:true});
+    tl.set(".focus",{scale:1.16,x:0,y:-4},0)
+      .set(".pointer",{x:821,y:277,scale:.7,transformOrigin:"5px 5px"},0)
+      .fromTo(".frame-blue",{scaleX:1},{scaleX:0,duration:.32,ease:"power2.out"},0)
+      .to(".focus",{scale:1.75,x:-705,y:-381,duration:.82,ease:"power3.inOut"},.58)
+      .to(".pointer",{x:1144,y:656,duration:.8,ease:"power3.inOut"},.78)
+      .to(".pointer",{scale:.55,duration:.1,repeat:1,yoyo:true},1.75)
+      .fromTo(".ring",{scale:.35,opacity:1},{scale:1.36,opacity:0,duration:.38,immediateRender:false,ease:"power3.out"},1.86)
+      .to(".focus",{scale:2.03,x:-627,y:-437,duration:.72,ease:"power3.inOut"},1.93)
+      .to(".pointer",{x:986,y:548,scale:.53,duration:.62,ease:"power2.inOut"},2.1)
+      .to(".pointer",{opacity:0,duration:.16},2.57)
+      .to(".pointer",{x:933,y:575,opacity:1,duration:.2},5.77)
+      .to(".pointer",{x:880,y:613,duration:.62,ease:"power2.inOut"},6.1)
+      .to(".pointer",{scale:.43,duration:.1,repeat:1,yoyo:true},7.19)
+      .fromTo(".ring",{scale:.22,opacity:1},{scale:1.11,opacity:0,duration:.34,immediateRender:false},7.29);
+    window.__timelines["intake"]=tl;
+  </script>
+</template>

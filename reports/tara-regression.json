@@ -1,0 +1,59 @@
+{
+  "contention": {
+    "workspaces": 30,
+    "simultaneous_reporters": 4,
+    "verified_tickets": 120,
+    "shared_defects": 30,
+    "changes": 30
+  },
+  "scope": "Local isolated workspaces. Synthetic data. No model or remote calls.",
+  "previous": "csv-2.1",
+  "current": "csv-2.2",
+  "trials": {
+    "comma": {
+      "seed": 611,
+      "reporters": 2,
+      "defects": 1,
+      "changes": 1,
+      "untouched_input": true,
+      "isolated": true,
+      "restarted": true,
+      "later_batches": 12,
+      "fresh_rows": 1200,
+      "prior_mismatches": 1147,
+      "fixed_mismatches": 0,
+      "additional_reports": 0
+    },
+    "quoted": {
+      "seed": 612,
+      "reporters": 2,
+      "defects": 1,
+      "changes": 1,
+      "untouched_input": true,
+      "isolated": true,
+      "restarted": true,
+      "later_batches": 12,
+      "fresh_rows": 1200,
+      "prior_mismatches": 1148,
+      "fixed_mismatches": 0,
+      "additional_reports": 0
+    },
+    "newline": {
+      "seed": 613,
+      "reporters": 2,
+      "defects": 1,
+      "changes": 1,
+      "untouched_input": true,
+      "isolated": true,
+      "restarted": true,
+      "later_batches": 12,
+      "fresh_rows": 1200,
+      "prior_mismatches": 1146,
+      "fixed_mismatches": 0,
+      "additional_reports": 0
+    }
+  },
+  "rows": 3600,
+  "prior_mismatches": 3441,
+  "fixed_mismatches": 0
+}

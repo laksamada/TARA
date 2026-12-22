@@ -1,0 +1,19 @@
+Tara, why can't I download my report?
+Two people report the issue.
+Tara traces both tickets
+to the same cause.
+One comma.
+Jakarta, Bandung.
+One campaign name, split into two columns.
+Tara tests a fix.
+All six checks pass.
+With approval already in place, Tara rolls it out to the team.
+Next week's report?
+That downloads, too.
+In another app, a confirmation page crashes.
+Tara checks. The request was saved.
+The page is reading the wrong field.
+Here, Tara has read-only access.
+So the developers get the exact line and a way to reproduce the bug.
+The ticket stays open.
+Tara.

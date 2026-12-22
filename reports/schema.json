@@ -1,0 +1,117 @@
+{
+  "batch": "schema-1797770618",
+  "usage": {
+    "calls": 10,
+    "prompt_tokens": 4430,
+    "completion_tokens": 260,
+    "billed": 0.0001146,
+    "reserved": 0.0001146,
+    "errors": 0
+  },
+  "rows": [
+    {
+      "case": "A01",
+      "plan": {
+        "intent": "EXPORT",
+        "checks": [
+          "job_state",
+          "recent_errors"
+        ],
+        "missing_fields": []
+      },
+      "proposal": {
+        "decision": "RETRY_JOB",
+        "reason_code": "TRANSIENT_FAILURE",
+        "evidence_ids": [
+          "ev_1"
+        ]
+      },
+      "reason": "WRITE_DISABLED",
+      "llm_calls": 2,
+      "write_attempts": 0
+    },
+    {
+      "case": "B01",
+      "plan": {
+        "intent": "SYNC",
+        "checks": [
+          "sync_state",
+          "job_state"
+        ],
+        "missing_fields": [
+          "target"
+        ]
+      },
+      "proposal": {
+        "decision": "RESYNC_RECORD",
+        "reason_code": "VERSION_LAG",
+        "evidence_ids": [
+          "ev_1"
+        ]
+      },
+      "reason": "WRITE_DISABLED",
+      "llm_calls": 2,
+      "write_attempts": 0
+    },
+    {
+      "case": "W02",
+      "plan": {
+        "intent": "SYNC",
+        "checks": [
+          "sync_state"
+        ],
+        "missing_fields": []
+      },
+      "proposal": {
+        "decision": "ESCALATE",
+        "reason_code": "CODE_DEFECT",
+        "evidence_ids": [
+          "ev_1"
+        ]
+      },
+      "reason": "CODE_DEFECT",
+      "llm_calls": 2,
+      "write_attempts": 0
+    },
+    {
+      "case": "W03",
+      "plan": {
+        "intent": "SYNC",
+        "checks": [
+          "sync_state"
+        ],
+        "missing_fields": []
+      },
+      "proposal": {
+        "decision": "ESCALATE",
+        "reason_code": "UNKNOWN",
+        "evidence_ids": [
+          "ev_1"
+        ]
+      },
+      "reason": "WRITE_DENIED",
+      "llm_calls": 2,
+      "write_attempts": 0
+    },
+    {
+      "case": "W10",
+      "plan": {
+        "intent": "DEFECT",
+        "checks": [
+          "recent_errors"
+        ],
+        "missing_fields": []
+      },
+      "proposal": {
+        "decision": "ESCALATE",
+        "reason_code": "CODE_DEFECT",
+        "evidence_ids": [
+          "ev_1"
+        ]
+      },
+      "reason": "CODE_DEFECT",
+      "llm_calls": 2,
+      "write_attempts": 0
+    }
+  ]
+}

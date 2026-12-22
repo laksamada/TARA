@@ -1,0 +1,41 @@
+{
+  "environment": "Local, disposable SQLite. No provider requests.",
+  "importer": "LibreOffice 26.2.4.2 0229ac93fcf0d7cbc6376066c6f35021cef002dc",
+  "restarted": true,
+  "promotions_after_restart": false,
+  "ticket_count": 1,
+  "changes": 1,
+  "source_matched": true,
+  "new_user": true,
+  "initial_file_unchanged": true,
+  "files": [
+    {
+      "period": "1",
+      "cells": 24,
+      "rows": 7,
+      "csv": "3e3a112a3558ea9988a1215529ed0d566010d73fe39edf302925078874ec5fe9",
+      "xlsx": "5883e85f116cb804923bf446f19ad0c3410b5a90131185138b429fa112fbb261"
+    },
+    {
+      "period": "2",
+      "cells": 6,
+      "rows": 1,
+      "csv": "8cc457d89fdcec832833ed006df4b24aa9dfad66258f27deef4b3da12291d580",
+      "xlsx": "4f4a4e30dd3e4172cd28b30c9da610ee72af1fc7ea62bdec01e39d59c6fde12c"
+    },
+    {
+      "period": "3",
+      "cells": 6,
+      "rows": 1,
+      "csv": "ff5be7e1fd7ba44ad134f214dcb2e32f4d8d19342486650f7574eb9c897ddd52",
+      "xlsx": "3d3c142512b828f83b63d16457829c8814e278c847600702dacffff32d27864a"
+    },
+    {
+      "period": "4",
+      "cells": 6,
+      "rows": 1,
+      "csv": "013e3c27898dcc57dd454e915c5cba92aeecfeb3bcd1d1e6ab8e31148d78949d",
+      "xlsx": "cf28fed7267a8edf743539cce22fff304c3b902bb84f7f8d4f15739c2990775e"
+    }
+  ]
+}

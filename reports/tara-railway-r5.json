@@ -1,0 +1,268 @@
+{
+  "site": "https://tara-production-8d7b1953.up.railway.app/tara/",
+  "date": "2026-12-20T16:53:42.288152+00:00",
+  "browser": "149.0.7827.55",
+  "participants": 2,
+  "reports": [
+    {
+      "id": "TA-7334461906",
+      "project": "reports",
+      "message": "Tara, kok laporannya nggak bisa diunduh?",
+      "status": "resolved",
+      "answer": "Unduhan sudah berfungsi. Nama kampanye dengan tanda baca tetap terbaca utuh di laporan berikutnya.",
+      "team": "Tara",
+      "problem_id": "PB-903B230D8C",
+      "outcome": "code_fix",
+      "jira_key": null,
+      "steps": [
+        {
+          "kind": "context",
+          "title": "Laporan mingguan",
+          "detail": "Laporan mingguan diekspor ke CSV untuk seluruh tim di ruang kerja ini.",
+          "at": "2026-12-20T16:53:17.662+00:00"
+        },
+        {
+          "kind": "log",
+          "title": "Ekspor gagal",
+          "detail": "Berkas ditahan karena isinya berbeda dari sumber.",
+          "at": "2026-12-20T16:53:18.671+00:00",
+          "snippet": "csv-2.1   CSV_ROW_MISMATCH"
+        },
+        {
+          "kind": "code",
+          "title": "Koma memecah nama kampanye",
+          "detail": "Penulis CSV menyambung kolom tanpa mengapit teks. Satu nama yang berisi koma terbaca sebagai dua kolom.",
+          "at": "2026-12-20T16:53:18.672+00:00",
+          "file": "workapps/writers.py",
+          "line": 6,
+          "highlight": 7,
+          "snippet": "def plain_csv(rows):\n    lines = [\",\".join(row) for row in rows]\n    return (\"\\r\\n\".join(lines) + \"\\r\\n\").encode(\"utf-8-sig\")"
+        },
+        {
+          "kind": "verify",
+          "title": "Bug berhasil diulang",
+          "detail": "Pada data uji, teks terbaca utuh tanpa koma. Dengan koma, isi berubah. Versi perbaikan mempertahankan seluruh isi pada enam variasi teks.",
+          "at": "2026-12-20T16:53:18.672+00:00",
+          "snippet": "csv-2.1   Jakarta, Bandung,109,42\ncsv-2.2   \"Jakarta, Bandung\",109,42"
+        },
+        {
+          "kind": "decision",
+          "title": "Perbaikan sudah disetujui",
+          "detail": "Versi csv-2.2 telah ditinjau dan lulus pemeriksaan awal.",
+          "at": "2026-12-20T16:53:19.072+00:00"
+        },
+        {
+          "kind": "action",
+          "title": "Versi baru aktif",
+          "detail": "Semua ekspor baru di ruang kerja ini memakai csv-2.2. Data sumber tidak diubah.",
+          "at": "2026-12-20T16:53:19.095+00:00",
+          "snippet": "ACTIVATE_REVIEWED_CSV_22"
+        },
+        {
+          "kind": "verify",
+          "title": "Hasil dan uji regresi",
+          "detail": "7 baris cocok dengan sumber. Laporan baru dengan data berbeda juga cocok. 6 uji regresi lulus pada csv-2.2.",
+          "at": "2026-12-20T16:53:19.096+00:00"
+        }
+      ],
+      "handoff": [],
+      "verified": true,
+      "created_at": "2026-12-20T16:53:17.593+00:00",
+      "updated_at": "2026-12-20T16:53:19.096+00:00"
+    },
+    {
+      "id": "TA-EEA75FD88E",
+      "project": "reports",
+      "message": "Unduhannya error terus.",
+      "status": "resolved",
+      "answer": "Unduhan sudah berfungsi. Nama kampanye dengan tanda baca tetap terbaca utuh di laporan berikutnya.",
+      "team": "Tara",
+      "problem_id": "PB-903B230D8C",
+      "outcome": "code_fix",
+      "jira_key": null,
+      "steps": [
+        {
+          "kind": "context",
+          "title": "Laporan mingguan",
+          "detail": "Laporan mingguan diekspor ke CSV untuk seluruh tim di ruang kerja ini.",
+          "at": "2026-12-20T16:53:19.110+00:00"
+        },
+        {
+          "kind": "decision",
+          "title": "Perbaikan bersama",
+          "detail": "Laporan ini terkait dengan bug yang sama. Tara memeriksa hasilnya.",
+          "at": "2026-12-20T16:53:19.539+00:00"
+        },
+        {
+          "kind": "verify",
+          "title": "Hasil dan uji regresi",
+          "detail": "7 baris cocok dengan sumber. Laporan baru dengan data berbeda juga cocok. 6 uji regresi lulus pada csv-2.2.",
+          "at": "2026-12-20T16:53:19.541+00:00"
+        }
+      ],
+      "handoff": [],
+      "verified": true,
+      "created_at": "2026-12-20T16:53:17.930+00:00",
+      "updated_at": "2026-12-20T16:53:19.541+00:00"
+    },
+    {
+      "id": "TA-30551B5199",
+      "project": "forms",
+      "message": "Kenapa nggak bisa kirim?",
+      "status": "explained",
+      "answer": "Pilih dokumen yang ingin diajukan, lalu tekan Kirim. Pengajuan tadi belum tersimpan. Tidak ada perubahan pada aplikasi.",
+      "team": "Tara",
+      "problem_id": null,
+      "outcome": "expected",
+      "jira_key": null,
+      "steps": [
+        {
+          "kind": "context",
+          "title": "Formulir internal",
+          "detail": "Aplikasi menyimpan pengajuan sebelum menampilkan halaman konfirmasi.",
+          "at": "2026-12-20T16:53:31.633+00:00"
+        },
+        {
+          "kind": "log",
+          "title": "Dokumen belum dipilih",
+          "detail": "Formulir meminta satu jenis dokumen. Belum ada pengajuan tersimpan.",
+          "at": "2026-12-20T16:53:32.693+00:00",
+          "snippet": "HTTP 422   REQUIRED_TOPIC"
+        },
+        {
+          "kind": "decision",
+          "title": "Validasi berfungsi sesuai aturan",
+          "detail": "Tidak ada kode atau data yang diubah.",
+          "at": "2026-12-20T16:53:32.693+00:00"
+        }
+      ],
+      "handoff": [],
+      "verified": false,
+      "created_at": "2026-12-20T16:53:31.573+00:00",
+      "updated_at": "2026-12-20T16:53:32.693+00:00"
+    },
+    {
+      "id": "TA-05C774E7F2",
+      "project": "forms",
+      "message": "Habis klik Kirim, kok muncul error?",
+      "status": "developer",
+      "answer": "Pengajuanmu sudah tersimpan. Tidak perlu mengirim ulang. Yang gagal adalah halaman konfirmasi. Perbaikan menunggu tim pengembang.",
+      "team": "Tim Aplikasi",
+      "problem_id": "PB-9B937E54B8",
+      "outcome": "escalated",
+      "jira_key": null,
+      "steps": [
+        {
+          "kind": "context",
+          "title": "Formulir internal",
+          "detail": "Aplikasi menyimpan pengajuan sebelum menampilkan halaman konfirmasi.",
+          "at": "2026-12-20T16:53:35.418+00:00"
+        },
+        {
+          "kind": "log",
+          "title": "Konfirmasi gagal",
+          "detail": "Halaman konfirmasi tidak muncul setelah tombol Kirim ditekan.",
+          "at": "2026-12-20T16:53:36.233+00:00",
+          "snippet": "HTTP 500   confirmation\nKeyError: ticket_id"
+        },
+        {
+          "kind": "query",
+          "title": "Pengajuan sudah tersimpan",
+          "detail": "Pengajuan yang sama ditemukan dengan status SAVED. Tara tidak mengirimkannya lagi.",
+          "at": "2026-12-20T16:53:36.233+00:00",
+          "snippet": "SELECT state FROM submissions WHERE workspace = ? AND request_id = ?"
+        },
+        {
+          "kind": "code",
+          "title": "Konfirmasi membaca kolom yang salah",
+          "detail": "Layanan mengembalikan request_id. Tampilan meminta ticket_id. Uji fungsi konfirmasi mengulangi kesalahan tanpa mengirim formulir.",
+          "at": "2026-12-20T16:53:36.233+00:00",
+          "file": "workapps/forms.py",
+          "line": 27,
+          "highlight": 28,
+          "snippet": "def confirmation(result):\n    reference = result[\"ticket_id\"]\n    return f\"Pengajuan {reference} tersimpan.\""
+        },
+        {
+          "kind": "decision",
+          "title": "Perubahan perlu persetujuan",
+          "detail": "Tara tidak memiliki izin untuk mengubah kode sumber.",
+          "at": "2026-12-20T16:53:37.008+00:00"
+        },
+        {
+          "kind": "handoff",
+          "title": "Tim Aplikasi",
+          "detail": "Bukti dan langkah untuk mengulangi masalah masuk ke antrean pengembang.",
+          "at": "2026-12-20T16:53:37.008+00:00"
+        }
+      ],
+      "handoff": [
+        "Uji fungsi konfirmasi pada rilis form-1.4 dengan contoh hasil berisi request_id dan state.",
+        "Nomor pengajuan seharusnya tampil. Konfirmasi justru gagal dengan KeyError pada ticket_id.",
+        "Periksa workapps/forms.py baris 28. Gunakan request_id dari respons layanan untuk semua pengajuan.",
+        "Uji ulang pengajuan tersimpan dan nomor baru. Jangan kirim ulang data asli."
+      ],
+      "verified": false,
+      "created_at": "2026-12-20T16:53:35.342+00:00",
+      "updated_at": "2026-12-20T16:53:37.008+00:00"
+    },
+    {
+      "id": "TA-91080F25F5",
+      "project": "other",
+      "message": "Web kantor nggak bisa dibuka.",
+      "status": "it",
+      "answer": "Aplikasi ini belum terhubung. Tim IT perlu memeriksa laporanmu.",
+      "team": "IT Support",
+      "problem_id": null,
+      "outcome": "escalated",
+      "jira_key": null,
+      "steps": [
+        {
+          "kind": "handoff",
+          "title": "Masuk ke IT Support",
+          "detail": "Aplikasi ini belum terhubung. Tim IT perlu memeriksa laporanmu.",
+          "at": "2026-12-20T16:53:40.637+00:00"
+        }
+      ],
+      "handoff": [],
+      "verified": false,
+      "created_at": "2026-12-20T16:53:40.465+00:00",
+      "updated_at": "2026-12-20T16:53:40.637+00:00"
+    }
+  ],
+  "exports": [
+    {
+      "period": 1,
+      "rows": 7,
+      "fields": 3,
+      "digest": "3e3a112a3558ea9988a1215529ed0d566010d73fe39edf302925078874ec5fe9"
+    },
+    {
+      "period": 2,
+      "rows": 7,
+      "fields": 3,
+      "digest": "26b0047c7034380279d3284bda736e87cc416a7835489f0cc85e6524a14e686e"
+    },
+    {
+      "period": 3,
+      "rows": 1,
+      "fields": 3,
+      "digest": "91c7822e31c621830e0371821a553ead7ab035251c6daea4d236193b2a5a335a"
+    }
+  ],
+  "custom_row": [
+    "Festival \"Sore\", Palu\nSesi B",
+    "373",
+    "51"
+  ],
+  "stale_download": 409,
+  "private_cross_access": [
+    404,
+    404
+  ],
+  "out_of_scope": [
+    422,
+    422
+  ],
+  "shared_activations": 1,
+  "reloaded": true
+}

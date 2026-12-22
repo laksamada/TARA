@@ -1,0 +1,41 @@
+source_id,split,language,intent,step,rationale,edits,revision
+vom757hh6,dev,en,OTHER,SUPPORT,Aturan pencegahan kebocoran data kadang tidak berlaku. Tim IT perlu memeriksa konfigurasinya.,Tautan dan tanda tangan.,165693849d955c6da4c00bc8be8e541afec0514e
+h2bwu5buc,dev,en,ACCESS,SUPPORT,Pelapor meminta izin repositori untuk rekan kerja. Tim IT perlu memeriksa hak aksesnya.,Nama aplikasi dan nama pengguna.,165693849d955c6da4c00bc8be8e541afec0514e
+cdo3bklqx,dev,en,SYNC,CHECK_SYNC,Perubahan stok kadang terlambat terlihat. Periksa sinkronisasi inventaris dengan sistem kasir.,Tanda tangan.,165693849d955c6da4c00bc8be8e541afec0514e
+tebmb5n0n,dev,en,ACCESS,SUPPORT,Anggota tim memerlukan izin dan informasi masuk ke alat proyek. Tim IT perlu memproses permintaan ini.,"Nama orang dan aplikasi, tenggat, tanda tangan, telepon, perusahaan dan lokasi.",165693849d955c6da4c00bc8be8e541afec0514e
+qu6bou0xc,dev,en,ACCESS,SUPPORT,Akses ke sumber daya departemen tidak konsisten. Tim IT perlu memeriksa izin pengguna.,Nama dan alamat surel.,165693849d955c6da4c00bc8be8e541afec0514e
+rso5smcxp,dev,en,OTHER,SUPPORT,Warna pada salah satu monitor keliru. Tim IT perlu membantu memeriksa layar.,Tidak ada.,165693849d955c6da4c00bc8be8e541afec0514e
+0tch4xygm,dev,en,EXPORT,CHECK_EXPORT,Ekspor data keuangan kadang gagal. Periksa proses pembuatan laporan.,"Tanda tangan, perusahaan dan lokasi.",165693849d955c6da4c00bc8be8e541afec0514e
+4ad79qtcx,dev,en,ACCESS,SUPPORT,Pelapor meminta izin ke kanal percakapan tim. Tim IT perlu meninjau permintaan itu.,Nama orang dan aplikasi serta waktu relatif.,165693849d955c6da4c00bc8be8e541afec0514e
+w163exwly,dev,en,OTHER,SUPPORT,Pengguna meminta panduan memakai desktop jarak jauh untuk pertama kali. Tim IT dapat memberi petunjuk penggunaan.,"Tanda tangan, perusahaan, tautan dan lokasi.",165693849d955c6da4c00bc8be8e541afec0514e
+7gqbs385o,dev,en,SYNC,CHECK_SYNC,Kontak kadang gagal diselaraskan antara dua aplikasi. Periksa pertukaran data kontak.,Tidak ada.,165693849d955c6da4c00bc8be8e541afec0514e
+d1uj9e90h,test,en,SYNC,CHECK_SYNC,Data pegawai kadang tidak diperbarui meski sudah diselaraskan manual. Periksa sinkronisasi data pegawai.,Tanggal dan waktu.,165693849d955c6da4c00bc8be8e541afec0514e
+rhxsdvazi,test,en,OTHER,SUPPORT,Salah satu monitor kadang tidak menampilkan gambar. Tim IT perlu memeriksa perangkat.,Tidak ada.,165693849d955c6da4c00bc8be8e541afec0514e
+8mvbaeqv9,test,en,ACCESS,SUPPORT,Pelapor meminta kredensial aplikasi untuk anggota baru. Tim IT perlu meninjau hak aksesnya.,"Nama orang dan aplikasi, surel, tanda tangan, perusahaan, telepon dan tautan.",165693849d955c6da4c00bc8be8e541afec0514e
+lhz9f81p3,test,en,ACCESS,SUPPORT,Pelapor meminta izin aplikasi untuk pengguna tertentu. Tim IT perlu meninjau permintaannya.,"Nama aplikasi, surel dan tanda tangan.",165693849d955c6da4c00bc8be8e541afec0514e
+ogam9j2mn,test,en,SYNC,CHECK_SYNC,Peringatan menyebut data kadang gagal diselaraskan antara sistem lokal dan cloud. Periksa sinkronisasi keduanya.,"Perusahaan, nama orang, surel, tanggal, waktu, alamat dan bagian penutup.",165693849d955c6da4c00bc8be8e541afec0514e
+gixitb6w4,test,en,OTHER,SUPPORT,VPN sering terputus dan menampilkan galat. Tim IT perlu membantu memeriksa koneksi.,Tidak ada.,165693849d955c6da4c00bc8be8e541afec0514e
+fcyeaqoki,test,en,SYNC,CHECK_SYNC,Alokasi lisensi kadang tidak terbarui. Periksa kemutakhiran data alokasi sebelum menyimpulkan penyebabnya.,"Tanda tangan, perusahaan dan tautan.",165693849d955c6da4c00bc8be8e541afec0514e
+oerncz5ja,test,en,ACCESS,SUPPORT,Pelapor membutuhkan akun baru untuk rapat. Tim IT perlu menangani pembuatan akun.,"Nama aplikasi, tanda tangan, perusahaan dan tautan.",165693849d955c6da4c00bc8be8e541afec0514e
+frjxo5hxi,test,en,SYNC,CHECK_SYNC,Metadata dokumen tidak terbarui dengan benar. Periksa sinkronisasi basis data yang disebut dalam laporan.,Tidak ada.,165693849d955c6da4c00bc8be8e541afec0514e
+167dbg4x9,test,en,JOB,CHECK_JOB,Proses pemuatan data kadang berhenti sebelum selesai. Periksa eksekusi proses tersebut.,Tidak ada.,165693849d955c6da4c00bc8be8e541afec0514e
+jdy0itrhg,test,en,OTHER,SUPPORT,Pelapor meminta petunjuk menghubungkan ponsel baru ke VPN perusahaan. Tim IT dapat memandu penyiapan perangkat.,Tidak ada.,165693849d955c6da4c00bc8be8e541afec0514e
+3g7nmxqkp,test,en,ACCESS,SUPPORT,Permintaan menyangkut izin penuh aplikasi. Tim IT perlu memeriksa riwayat pemenuhannya sebelum bertindak.,"Nama orang dan aplikasi, surel, tanggal dan waktu.",165693849d955c6da4c00bc8be8e541afec0514e
+xe20e6koh,test,en,ACCESS,SUPPORT,Pengguna lupa kata sandi dan meminta panduan pemulihan akun. Teruskan ke tim IT.,"Perusahaan, surel, tanggal, waktu, alamat dan bagian penutup.",165693849d955c6da4c00bc8be8e541afec0514e
+k387bwfdi,test,en,ACCESS,SUPPORT,Pelapor meminta hak administrator. Tim IT perlu meninjau peningkatan wewenang ini.,Nama aplikasi.,165693849d955c6da4c00bc8be8e541afec0514e
+ol5ztau71,test,en,SYNC,CHECK_SYNC,Perubahan stok kadang tidak muncul di toko daring. Periksa sinkronisasi dengan sistem gudang.,Tanda tangan dan surel.,165693849d955c6da4c00bc8be8e541afec0514e
+czsez4zif,test,en,OTHER,SUPPORT,Pelapor meminta panduan membuat kalender acara. Tim IT dapat menjelaskan langkahnya.,Nama perusahaan penyedia aplikasi.,165693849d955c6da4c00bc8be8e541afec0514e
+j3u5twh6n,test,en,OTHER,SUPPORT,Tindak lanjut menyebut dugaan pengelabuan lewat surel. Tim IT perlu meninjau insiden keamanan tersebut.,Perusahaan dan nomor tiket.,165693849d955c6da4c00bc8be8e541afec0514e
+z665wl7vr,test,en,JOB,CHECK_JOB,Sebagian tugas pencadangan gagal saat mengenkripsi data. Periksa hasil eksekusi tugas pencadangan.,"Perusahaan, pengenal sistem, tanggal, waktu dan surel.",165693849d955c6da4c00bc8be8e541afec0514e
+1owy9njm6,test,en,SYNC,CHECK_SYNC,Angka stok tidak sesuai dan pembaruan memunculkan pesan ketidakcocokan data. Bandingkan data antarmodul.,"Tanda tangan, perusahaan dan tautan.",165693849d955c6da4c00bc8be8e541afec0514e
+v8dysfnx0,test,en,OTHER,SUPPORT,Pelapor meminta konfigurasi firewall komputer kerja. Tim IT perlu meninjau perubahan pengaturan itu.,"Perusahaan, pengenal permintaan, surel, telepon dan tautan.",165693849d955c6da4c00bc8be8e541afec0514e
+hi9xftpxs,test,en,SYNC,CHECK_SYNC,Beberapa hasil prediksi kadang tidak terbarui. Periksa kemutakhiran hasil sebelum menilai penyebabnya.,Nama orang.,165693849d955c6da4c00bc8be8e541afec0514e
+cruere8ts,test,en,EXPORT,CHECK_EXPORT,Ekspor laporan ke PDF kadang gagal. Periksa proses pembuatan berkas.,"Perusahaan, surel, tanggal, waktu, alamat dan bagian penutup.",165693849d955c6da4c00bc8be8e541afec0514e
+he67xaaog,test,en,ACCESS,SUPPORT,Konflik kebijakan menghambat penyiapan autentikasi multifaktor. Tim IT perlu meninjau kebijakan masuk.,Tidak ada.,165693849d955c6da4c00bc8be8e541afec0514e
+vaurncgoo,test,en,OTHER,SUPPORT,Koneksi internet pada televisi kantor lambat. Tim IT dapat memandu pemeriksaan jaringan.,Tidak ada.,165693849d955c6da4c00bc8be8e541afec0514e
+orxom500k,test,en,ACCESS,SUPPORT,Satu tim meminta izin ke penyimpanan bersama. Tim IT perlu memeriksa cakupan izin tersebut.,"Perusahaan, tanggal, waktu dan surel.",165693849d955c6da4c00bc8be8e541afec0514e
+wz80kfgza,test,en,JOB,CHECK_JOB,Sebagian tugas pemrosesan data gagal dijalankan. Periksa eksekusi dan jadwal tugas.,Nama orang.,165693849d955c6da4c00bc8be8e541afec0514e
+06f1s54j1,test,en,OTHER,SUPPORT,Pembaruan definisi perangkat lunak keamanan gagal di komputer kerja. Tim IT perlu menindaklanjuti peringatan itu.,"Nama orang, surel, judul panduan internal, tanggal dan waktu.",165693849d955c6da4c00bc8be8e541afec0514e
+28w58vbny,test,en,ACCESS,SUPPORT,Pembatasan izin menghalangi pemutaran dan pengunduhan rekaman. Tim IT perlu memeriksa hak akses.,"Nama orang, perusahaan, aplikasi dan surel.",165693849d955c6da4c00bc8be8e541afec0514e
+7rh5ne450,test,en,OTHER,SUPPORT,Pelapor meminta panduan memasang beberapa monitor. Tim IT dapat membantu penyiapan layar.,Tidak ada.,165693849d955c6da4c00bc8be8e541afec0514e
+kgo8g18hv,test,en,JOB,CHECK_JOB,Tugas pelatihan model kadang tidak selesai. Periksa status dan eksekusi tugas tersebut.,Tanda tangan dan perusahaan.,165693849d955c6da4c00bc8be8e541afec0514e

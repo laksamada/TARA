@@ -1,0 +1,22 @@
+{
+  "niaga": {
+    "company": "Nusa",
+    "environment": "simulation",
+    "revision": "niaga-1",
+    "workflow": "Marketing exports weekly campaign traffic and order totals. Operations and buyers see a display copy of order details. Identity and checkout have separate owners.",
+    "checks": ["job_state", "sync_state", "recent_errors"],
+    "services": ["exports", "orders", "login", "checkout"],
+    "owners": {"orders": "dev_niaga", "exports": "dev_niaga"},
+    "procedures": {"exports": "RETRY_JOB", "orders": "RESYNC_RECORD"}
+  },
+  "people": {
+    "company": "Nusa",
+    "environment": "simulation",
+    "revision": "people-1",
+    "workflow": "Employees look up their office location in the directory and check requests for leave. The leave confirmation screen can fail independently of submission.",
+    "checks": ["sync_state", "recent_errors"],
+    "services": ["directory", "leave"],
+    "owners": {"leave": "dev_people", "directory": "dev_people"},
+    "procedures": {}
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "frames": 432,
+  "meshes": 76,
+  "deformed": [
+    "Sleeve.L",
+    "Sleeve.R",
+    "Smile",
+    "Tongue",
+    "Trunk"
+  ],
+  "min_margin": [
+    0.04313734173774719,
+    325,
+    "Wrench.body"
+  ],
+  "socket_error": 0.0,
+  "eyelid_height": [
+    0.026813983917236328,
+    0.38899803161621094
+  ],
+  "support_min_max": [
+    8.255243301391602e-06,
+    0.34796470403671265
+  ],
+  "trunk_tip_motion": 2.1799774169921875,
+  "articulation": {
+    "Head.vinyl": 0.7281141215741498,
+    "Ear.cup.L": 1.173115249626513,
+    "Eye.glass.L": 1.1897338693019168,
+    "Trunk": 1.8525659990337249,
+    "Wrench.body": 2.2174572734052127,
+    "Sole.R": 0.4207587818459598,
+    "Sole.L": 0.7992419156337082,
+    "Palm.L": 2.1350618858250656,
+    "Finger.1.L": 2.4937513948546384
+  },
+  "controls": true
+}

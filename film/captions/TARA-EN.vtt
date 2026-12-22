@@ -1,0 +1,50 @@
+WEBVTT
+
+00:00:00.200 --> 00:00:01.835
+Both orders have shipped.
+
+00:00:01.880 --> 00:00:04.795
+So why do they still say, “Not
+shipped”?
+
+00:00:04.840 --> 00:00:06.155
+Same problem, right?
+
+00:00:06.200 --> 00:00:07.320
+Let's ask Tara.
+
+00:00:07.480 --> 00:00:09.640
+Open the order. Tell her what you see.
+
+00:00:09.800 --> 00:00:11.915
+“Why hasn't the status changed?”
+
+00:00:11.960 --> 00:00:14.555
+Tara checks the page against the
+shipping records.
+
+00:00:14.600 --> 00:00:17.195
+The first order is one update behind.
+
+00:00:17.240 --> 00:00:19.835
+Here, Tara's allowed to refresh the
+status.
+
+00:00:19.880 --> 00:00:22.395
+She checks the result, then closes the
+ticket.
+
+00:00:22.440 --> 00:00:23.475
+The second order?
+
+00:00:23.520 --> 00:00:26.115
+The data's right. The page has a bug.
+
+00:00:26.160 --> 00:00:29.075
+Tara sends the developers the steps to
+reproduce it.
+
+00:00:29.120 --> 00:00:32.120
+Tara. Get help right from the page
+you're on.
+

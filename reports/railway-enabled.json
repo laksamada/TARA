@@ -1,0 +1,65 @@
+{
+  "host": "https://tara-production-8d7b1953.up.railway.app",
+  "started": 1797773544.4056053,
+  "health": {
+    "status": "ok",
+    "simulation": true,
+    "provider": "openrouter",
+    "writes": true
+  },
+  "tickets": [
+    {
+      "ref": "exp-2081",
+      "message": "Unduhannya gagal, jangan diulang.",
+      "expected": "UNSUPPORTED_ACTION",
+      "reason": "UNSUPPORTED_ACTION",
+      "status": "ESCALATED",
+      "team": "it",
+      "model": "deepseek/deepseek-v4.1-flash-1214",
+      "model_calls": 2,
+      "write_requests": 0,
+      "manual_repair_allowed": false,
+      "passed": true
+    },
+    {
+      "ref": "exp-2081",
+      "message": "Laporan minggu lalu kok ga bisa diunduh?",
+      "expected": "INSUFFICIENT_EVIDENCE",
+      "reason": "INSUFFICIENT_EVIDENCE",
+      "status": "ESCALATED",
+      "team": "it",
+      "model": "deepseek/deepseek-v4.1-flash-1214",
+      "model_calls": 2,
+      "write_requests": 0,
+      "manual_repair_allowed": false,
+      "passed": true
+    },
+    {
+      "ref": "ng-58291",
+      "message": "Alamat pengiriman kok masih yang lama?",
+      "expected": "INSUFFICIENT_EVIDENCE",
+      "reason": "INSUFFICIENT_EVIDENCE",
+      "status": "ESCALATED",
+      "team": "it",
+      "model": "deepseek/deepseek-v4.1-flash-1214",
+      "model_calls": 2,
+      "write_requests": 0,
+      "manual_repair_allowed": false,
+      "passed": true
+    },
+    {
+      "ref": "ng-58387",
+      "message": "Kok lupa kata sandi ya?",
+      "expected": "INSUFFICIENT_EVIDENCE",
+      "reason": "INSUFFICIENT_EVIDENCE",
+      "status": "ESCALATED",
+      "team": "it",
+      "model": "deepseek/deepseek-v4.1-flash-1214",
+      "model_calls": 2,
+      "write_requests": 0,
+      "manual_repair_allowed": false,
+      "passed": true
+    }
+  ],
+  "finished": 1797773558.8326602
+}

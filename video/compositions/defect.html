@@ -1,0 +1,46 @@
+<template>
+  <style>
+    #root {position:absolute;inset:0;overflow:hidden;}
+    #root{background:var(--ink);color:white}
+    .dev-copy {position:absolute;left:105px;top:211px;width:621px}
+    .dev-copy .eyebrow {color:#c0d3ff;margin-bottom:43px}
+    .dev-copy h2 {font-size:83px;font-weight:800;line-height:1.06}
+    .dev-copy h2 b {color:var(--gold)}
+    .dev-copy p {margin-top:39px;font-size:44px;color:#e2ecff;width:569px}
+    .dev-window {position:absolute;left:758px;width:1065px;top:187px;height:708px}
+    .dev-window .filmshot {transform:translate(-184px,-175px) scale(1.42)}
+    .finding {width:1065px;top:0;left:0;position:absolute}
+    .finding img {width:1065px}
+    .finding-window {height:755px;top:163px}
+    .dev-line {left:288px;width:610px;height:6px;top:243px}
+    .owner-line {top:466px;left:347px;width:415px;height:7px}
+    .dev-exit {position:absolute;inset:0;transform-origin:bottom;background:#e8efff}
+  </style>
+  <div id="root" data-composition-id="defect" data-width="1920" data-height="1080">
+    <div class="dev-copy"><div class="eyebrow">TR-00003 &nbsp; / &nbsp; Operasional</div>
+      <h2>Di pesanan lain,<br><b>ada bug.</b></h2>
+      <p class="dev-cause">Datanya sudah benar. Halaman ini tetap menampilkan status lama.</p>
+      <p class="dev-dest" style="position:absolute;left:0;bottom:auto;top:290px">Tara meneruskan bukti ke pengembang Niaga. Kode tetap di tangan mereka.</p>
+    </div>
+    <div class="panel dev-window finding-window">
+      <div data-layout-allow-overflow class="finding"><img src="assets/footage/bug-checks.png" alt="Temuan teknis, pesanan tetap menunjukkan status lama"></div>
+      <div class="stroke dev-line"></div>
+    </div>
+    <div class="panel dev-window dest-window">
+      <img data-layout-allow-overflow class="filmshot" src="assets/footage/bug-ticket.png" alt="Pengembang Niaga menerima tiket">
+      <div class="stroke owner-line"></div>
+    </div>
+    <div class="dev-exit"></div>
+  </div>
+  <script>
+    const tl=gsap.timeline({paused:true});
+    tl.from(".dev-copy .eyebrow,.dev-copy h2,.dev-cause",{opacity:0,y:34,duration:.44,stagger:.1,ease:"power3.out"},0)
+      .from(".finding-window",{opacity:0,y:74,duration:.45,ease:"power3.out"},.1)
+      .from(".dev-line",{scaleX:0,duration:.52,ease:"power2.out"},.9)
+      .to(".finding-window,.dev-cause",{opacity:0,y:-63,duration:.31,ease:"power2.in"},3.37)
+      .from(".dest-window,.dev-dest",{opacity:0,y:50,duration:.45,ease:"power3.out"},3.68)
+      .from(".owner-line",{scaleX:0,duration:.44,ease:"power2.out"},4.51)
+      .from(".dev-exit",{scaleY:0,duration:.32,ease:"power3.inOut"},7.18);
+    window.__timelines["defect"]=tl;
+  </script>
+</template>

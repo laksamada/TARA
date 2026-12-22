@@ -1,0 +1,240 @@
+{
+  "host": "https://tara-production-8d7b1953.up.railway.app",
+  "started": 1797773560.1901097,
+  "health": {
+    "status": "ok",
+    "simulation": true,
+    "provider": "openrouter",
+    "writes": true
+  },
+  "tickets": [
+    {
+      "id": "TR-00001",
+      "ref": "exp-2081",
+      "status": "CLOSED",
+      "team": null,
+      "write_attempts": 1,
+      "operation_id": "op_90a8113616e04ee79cffb8d18b024310",
+      "functional_check": "PASS",
+      "llm_calls": 2,
+      "reason": "",
+      "verify_attempts": 1,
+      "passed": true,
+      "created_at": "2026-12-20T13:32:42.486+00:00",
+      "closed_at": "2026-12-20T13:32:45.230+00:00",
+      "transitions": [
+        [
+          "RECEIVED",
+          "2026-12-20T13:32:42.486+00:00"
+        ],
+        [
+          "DIAGNOSING",
+          "2026-12-20T13:32:42.613+00:00"
+        ],
+        [
+          "EXECUTING",
+          "2026-12-20T13:32:44.169+00:00"
+        ],
+        [
+          "VERIFYING",
+          "2026-12-20T13:32:44.704+00:00"
+        ],
+        [
+          "CLOSED",
+          "2026-12-20T13:32:45.230+00:00"
+        ]
+      ]
+    },
+    {
+      "id": "TR-00002",
+      "ref": "exp-2081",
+      "status": "ESCALATED",
+      "team": "it",
+      "write_attempts": 0,
+      "operation_id": null,
+      "functional_check": null,
+      "llm_calls": 2,
+      "reason": "NO_ACTIVE_FAILURE",
+      "verify_attempts": 0,
+      "passed": false,
+      "created_at": "2026-12-20T13:32:53.873+00:00",
+      "closed_at": null,
+      "transitions": [
+        [
+          "RECEIVED",
+          "2026-12-20T13:32:53.873+00:00"
+        ],
+        [
+          "DIAGNOSING",
+          "2026-12-20T13:32:54.022+00:00"
+        ],
+        [
+          "ESCALATED",
+          "2026-12-20T13:32:57.282+00:00"
+        ]
+      ]
+    },
+    {
+      "id": "TR-00003",
+      "ref": "ng-58378",
+      "status": "ESCALATED",
+      "team": "it",
+      "write_attempts": 1,
+      "operation_id": "op_8c00e47b9e3a489e9b1e9fc56698cdad",
+      "functional_check": "FAIL",
+      "llm_calls": 2,
+      "reason": "VERIFICATION_FAILED",
+      "verify_attempts": 3,
+      "passed": true,
+      "created_at": "2026-12-20T13:32:54.177+00:00",
+      "closed_at": null,
+      "transitions": [
+        [
+          "RECEIVED",
+          "2026-12-20T13:32:54.177+00:00"
+        ],
+        [
+          "DIAGNOSING",
+          "2026-12-20T13:32:54.289+00:00"
+        ],
+        [
+          "EXECUTING",
+          "2026-12-20T13:32:58.783+00:00"
+        ],
+        [
+          "VERIFYING",
+          "2026-12-20T13:33:01.843+00:00"
+        ],
+        [
+          "ESCALATED",
+          "2026-12-20T13:33:31.902+00:00"
+        ]
+      ]
+    },
+    {
+      "id": "TR-00004",
+      "ref": "ng-58291",
+      "status": "CLOSED",
+      "team": null,
+      "write_attempts": 1,
+      "operation_id": "op_60d932e18efd41c0ab509c110ccdf1a1",
+      "functional_check": "PASS",
+      "llm_calls": 2,
+      "reason": "",
+      "verify_attempts": 1,
+      "passed": true,
+      "created_at": "2026-12-20T13:32:54.423+00:00",
+      "closed_at": "2026-12-20T13:33:04.768+00:00",
+      "transitions": [
+        [
+          "RECEIVED",
+          "2026-12-20T13:32:54.423+00:00"
+        ],
+        [
+          "DIAGNOSING",
+          "2026-12-20T13:32:54.556+00:00"
+        ],
+        [
+          "EXECUTING",
+          "2026-12-20T13:33:00.354+00:00"
+        ],
+        [
+          "VERIFYING",
+          "2026-12-20T13:33:02.894+00:00"
+        ],
+        [
+          "CLOSED",
+          "2026-12-20T13:33:04.768+00:00"
+        ]
+      ]
+    },
+    {
+      "id": "TR-00005",
+      "ref": "ng-58387",
+      "status": "ESCALATED",
+      "team": "dev_niaga",
+      "write_attempts": 0,
+      "operation_id": null,
+      "functional_check": null,
+      "llm_calls": 2,
+      "reason": "CODE_DEFECT",
+      "verify_attempts": 0,
+      "passed": true,
+      "created_at": "2026-12-20T13:32:54.716+00:00",
+      "closed_at": null,
+      "transitions": [
+        [
+          "RECEIVED",
+          "2026-12-20T13:32:54.716+00:00"
+        ],
+        [
+          "DIAGNOSING",
+          "2026-12-20T13:32:57.296+00:00"
+        ],
+        [
+          "ESCALATED",
+          "2026-12-20T13:33:01.812+00:00"
+        ]
+      ]
+    },
+    {
+      "id": "TR-00006",
+      "ref": "loc-142",
+      "status": "ESCALATED",
+      "team": "it",
+      "write_attempts": 0,
+      "operation_id": null,
+      "functional_check": null,
+      "llm_calls": 2,
+      "reason": "WRITE_DENIED",
+      "verify_attempts": 0,
+      "passed": true,
+      "created_at": "2026-12-20T13:32:54.957+00:00",
+      "closed_at": null,
+      "transitions": [
+        [
+          "RECEIVED",
+          "2026-12-20T13:32:54.957+00:00"
+        ],
+        [
+          "DIAGNOSING",
+          "2026-12-20T13:32:58.797+00:00"
+        ],
+        [
+          "ESCALATED",
+          "2026-12-20T13:33:02.865+00:00"
+        ]
+      ]
+    },
+    {
+      "id": "TR-00007",
+      "ref": "leave-confirm",
+      "status": "ESCALATED",
+      "team": "dev_people",
+      "write_attempts": 0,
+      "operation_id": null,
+      "functional_check": null,
+      "llm_calls": 2,
+      "reason": "CODE_DEFECT",
+      "verify_attempts": 0,
+      "passed": true,
+      "created_at": "2026-12-20T13:32:55.205+00:00",
+      "closed_at": null,
+      "transitions": [
+        [
+          "RECEIVED",
+          "2026-12-20T13:32:55.205+00:00"
+        ],
+        [
+          "DIAGNOSING",
+          "2026-12-20T13:33:00.373+00:00"
+        ],
+        [
+          "ESCALATED",
+          "2026-12-20T13:33:04.725+00:00"
+        ]
+      ]
+    }
+  ],
+  "timing_note": "The second report reached the server after the first closure. It follows the late path. The concurrent-case assertion failed."
+}

@@ -1,0 +1,18 @@
+{
+  "command": "python -m pytest tests -q",
+  "run": "2026-12-20T23:49:59.157157+07:00",
+  "seconds": 90.547,
+  "passed": 396,
+  "failures": 0,
+  "skips": 0,
+  "files": {
+    "test_commerce.py": 27,
+    "test_gateway.py": 15,
+    "test_jira.py": 59,
+    "test_matrix.py": 30,
+    "test_sela_help.py": 44,
+    "test_service.py": 44,
+    "test_simulator.py": 85,
+    "test_tara.py": 92
+  }
+}

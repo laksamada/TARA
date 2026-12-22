@@ -1,0 +1,13 @@
+{
+  "checked": "2026-12-20T13:41:40.334136+00:00",
+  "local": {
+    "calls": 611,
+    "prompt_tokens": 273047,
+    "completion_tokens": 15113,
+    "billed": 0.006913872,
+    "reserved": 0.012913872,
+    "errors": 2
+  },
+  "key_total_usd_at_check": 0.007835156,
+  "note": "OpenRouter key usage across all traffic on this key. Local ledger includes development, evaluation and timeouts. The two amounts overlap."
+}

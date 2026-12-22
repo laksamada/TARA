@@ -1,0 +1,68 @@
+{
+  "id": {
+    "file": "TARA-ID.mp4",
+    "seconds": 45,
+    "width": 1920,
+    "height": 1080,
+    "frames": 2700,
+    "fps": 60,
+    "captions": 19,
+    "audio_hz": 48000,
+    "decoded": true,
+    "video_sha256": "eb7d00bf64a78427bfe73d6b0f9766875e398f986f346b58f43e5ed95ada7b8d",
+    "audio_sha256": "bc9a9b422a80250b77219f8907f5309aa377a5c5517c9014674fa5ef02d528fa",
+    "sha256": "e5f7b5f093cfe5a32786e8fe580e55dbfbbd6d284dcfddd615e86ca944730fbf",
+    "bytes": 22462481,
+    "loudness": {
+      "lufsIntegrated": -15.2,
+      "lufsShortTermMax": -13.6,
+      "samplePeakDb": -1.8,
+      "truePeakDb": -1.8,
+      "clipping": {
+        "count": 0,
+        "firstAt": null
+      }
+    },
+    "hyperframes": {
+      "lint": true,
+      "layout": true,
+      "contrast": true,
+      "craft": true,
+      "runtime": true,
+      "motion": true
+    }
+  },
+  "en": {
+    "file": "TARA-EN.mp4",
+    "seconds": 41,
+    "width": 1920,
+    "height": 1080,
+    "frames": 2460,
+    "fps": 60,
+    "captions": 19,
+    "audio_hz": 48000,
+    "decoded": true,
+    "video_sha256": "5877fbdd1a175063eb10abc20bea1698394d75846ae67d85f9eaf5e320844f05",
+    "audio_sha256": "d218a22c070e6a7f70c668ab7b146772b1198354ff2402816d8d6ae742c8321e",
+    "sha256": "e23584bede7a5237a8fef0a96bd0c0a36f7588d6f33ed520e5535f36ef31ae8e",
+    "bytes": 21752574,
+    "loudness": {
+      "lufsIntegrated": -15.3,
+      "lufsShortTermMax": -14,
+      "samplePeakDb": -1.9,
+      "truePeakDb": -1.9,
+      "clipping": {
+        "count": 0,
+        "firstAt": null
+      }
+    },
+    "hyperframes": {
+      "lint": true,
+      "layout": true,
+      "contrast": true,
+      "craft": true,
+      "runtime": true,
+      "motion": true
+    }
+  }
+}

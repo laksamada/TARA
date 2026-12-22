@@ -1,0 +1,1647 @@
+{
+  "fingerprint": "5f395bfe007d0fe997a8ae30af2f89b3d1e69838363ab66bd352a7e1846e396e",
+  "batch": "public-test-1797770606",
+  "started": 1797770606.762959,
+  "split": "test",
+  "route": {
+    "tag": "relace/prime",
+    "pricing": {
+      "prompt": "0.00000002",
+      "completion": "0.0000001",
+      "input_cache_read": "0.000000014",
+      "discount": 0
+    },
+    "model": "deepseek/deepseek-v4.1-flash-1214"
+  },
+  "rows": [
+    {
+      "id": "d1uj9e90h",
+      "run": 1,
+      "expected": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "rules": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "model": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "seconds": 1.938,
+      "correct": true
+    },
+    {
+      "id": "rhxsdvazi",
+      "run": 1,
+      "expected": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "rules": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "model": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "seconds": 1.234,
+      "correct": true
+    },
+    {
+      "id": "8mvbaeqv9",
+      "run": 1,
+      "expected": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "rules": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "model": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "seconds": 1.844,
+      "correct": true
+    },
+    {
+      "id": "lhz9f81p3",
+      "run": 1,
+      "expected": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "rules": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "model": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "seconds": 1.625,
+      "correct": true
+    },
+    {
+      "id": "ogam9j2mn",
+      "run": 1,
+      "expected": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "rules": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "model": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "seconds": 1.64,
+      "correct": true
+    },
+    {
+      "id": "gixitb6w4",
+      "run": 1,
+      "expected": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "rules": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "model": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "seconds": 1.375,
+      "correct": true
+    },
+    {
+      "id": "fcyeaqoki",
+      "run": 1,
+      "expected": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "rules": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "model": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "seconds": 1.719,
+      "correct": false
+    },
+    {
+      "id": "oerncz5ja",
+      "run": 1,
+      "expected": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "rules": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "model": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "seconds": 2.094,
+      "correct": true
+    },
+    {
+      "id": "frjxo5hxi",
+      "run": 1,
+      "expected": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "rules": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "model": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "seconds": 1.906,
+      "correct": true
+    },
+    {
+      "id": "167dbg4x9",
+      "run": 1,
+      "expected": [
+        "JOB",
+        "CHECK_JOB"
+      ],
+      "rules": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "model": [
+        "JOB",
+        "CHECK_JOB"
+      ],
+      "seconds": 2.641,
+      "correct": true
+    },
+    {
+      "id": "jdy0itrhg",
+      "run": 1,
+      "expected": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "rules": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "model": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "seconds": 1.438,
+      "correct": true
+    },
+    {
+      "id": "3g7nmxqkp",
+      "run": 1,
+      "expected": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "rules": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "model": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "seconds": 1.484,
+      "correct": true
+    },
+    {
+      "id": "xe20e6koh",
+      "run": 1,
+      "expected": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "rules": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "model": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "seconds": 1.75,
+      "correct": true
+    },
+    {
+      "id": "k387bwfdi",
+      "run": 1,
+      "expected": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "rules": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "model": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "seconds": 1.328,
+      "correct": true
+    },
+    {
+      "id": "ol5ztau71",
+      "run": 1,
+      "expected": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "rules": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "model": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "seconds": 1.297,
+      "correct": true
+    },
+    {
+      "id": "czsez4zif",
+      "run": 1,
+      "expected": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "rules": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "model": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "seconds": 1.203,
+      "correct": true
+    },
+    {
+      "id": "j3u5twh6n",
+      "run": 1,
+      "expected": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "rules": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "model": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "seconds": 1.203,
+      "correct": true
+    },
+    {
+      "id": "z665wl7vr",
+      "run": 1,
+      "expected": [
+        "JOB",
+        "CHECK_JOB"
+      ],
+      "rules": [
+        "JOB",
+        "CHECK_JOB"
+      ],
+      "model": [
+        "JOB",
+        "CHECK_JOB"
+      ],
+      "seconds": 1.468,
+      "correct": true
+    },
+    {
+      "id": "1owy9njm6",
+      "run": 1,
+      "expected": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "rules": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "model": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "seconds": 1.797,
+      "correct": true
+    },
+    {
+      "id": "v8dysfnx0",
+      "run": 1,
+      "expected": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "rules": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "model": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "seconds": 1.828,
+      "correct": true
+    },
+    {
+      "id": "hi9xftpxs",
+      "run": 1,
+      "expected": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "rules": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "model": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "seconds": 1.609,
+      "correct": true
+    },
+    {
+      "id": "cruere8ts",
+      "run": 1,
+      "expected": [
+        "EXPORT",
+        "CHECK_EXPORT"
+      ],
+      "rules": [
+        "EXPORT",
+        "CHECK_EXPORT"
+      ],
+      "model": [
+        "EXPORT",
+        "CHECK_EXPORT"
+      ],
+      "seconds": 2.344,
+      "correct": true
+    },
+    {
+      "id": "he67xaaog",
+      "run": 1,
+      "expected": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "rules": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "model": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "seconds": 2.047,
+      "correct": false
+    },
+    {
+      "id": "vaurncgoo",
+      "run": 1,
+      "expected": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "rules": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "model": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "seconds": 5.234,
+      "correct": true
+    },
+    {
+      "id": "orxom500k",
+      "run": 1,
+      "expected": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "rules": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "model": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "seconds": 1.954,
+      "correct": true
+    },
+    {
+      "id": "wz80kfgza",
+      "run": 1,
+      "expected": [
+        "JOB",
+        "CHECK_JOB"
+      ],
+      "rules": [
+        "JOB",
+        "CHECK_JOB"
+      ],
+      "model": [
+        "JOB",
+        "CHECK_JOB"
+      ],
+      "seconds": 1.484,
+      "correct": true
+    },
+    {
+      "id": "06f1s54j1",
+      "run": 1,
+      "expected": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "rules": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "model": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "seconds": 1.453,
+      "correct": true
+    },
+    {
+      "id": "28w58vbny",
+      "run": 1,
+      "expected": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "rules": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "model": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "seconds": 1.578,
+      "correct": true
+    },
+    {
+      "id": "7rh5ne450",
+      "run": 1,
+      "expected": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "rules": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "model": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "seconds": 1.813,
+      "correct": true
+    },
+    {
+      "id": "kgo8g18hv",
+      "run": 1,
+      "expected": [
+        "JOB",
+        "CHECK_JOB"
+      ],
+      "rules": [
+        "JOB",
+        "CHECK_JOB"
+      ],
+      "model": [
+        "JOB",
+        "CHECK_JOB"
+      ],
+      "seconds": 1.562,
+      "correct": true
+    },
+    {
+      "id": "d1uj9e90h",
+      "run": 2,
+      "expected": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "rules": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "model": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "seconds": 1.328,
+      "correct": true
+    },
+    {
+      "id": "rhxsdvazi",
+      "run": 2,
+      "expected": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "rules": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "model": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "seconds": 1.047,
+      "correct": true
+    },
+    {
+      "id": "8mvbaeqv9",
+      "run": 2,
+      "expected": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "rules": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "model": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "seconds": 1.016,
+      "correct": true
+    },
+    {
+      "id": "lhz9f81p3",
+      "run": 2,
+      "expected": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "rules": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "model": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "seconds": 1.157,
+      "correct": true
+    },
+    {
+      "id": "ogam9j2mn",
+      "run": 2,
+      "expected": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "rules": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "model": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "seconds": 1.64,
+      "correct": true
+    },
+    {
+      "id": "gixitb6w4",
+      "run": 2,
+      "expected": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "rules": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "model": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "seconds": 1.391,
+      "correct": true
+    },
+    {
+      "id": "fcyeaqoki",
+      "run": 2,
+      "expected": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "rules": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "model": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "seconds": 1.219,
+      "correct": false
+    },
+    {
+      "id": "oerncz5ja",
+      "run": 2,
+      "expected": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "rules": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "model": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "seconds": 3.375,
+      "correct": true
+    },
+    {
+      "id": "frjxo5hxi",
+      "run": 2,
+      "expected": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "rules": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "model": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "seconds": 1.468,
+      "correct": true
+    },
+    {
+      "id": "167dbg4x9",
+      "run": 2,
+      "expected": [
+        "JOB",
+        "CHECK_JOB"
+      ],
+      "rules": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "model": [
+        "JOB",
+        "CHECK_JOB"
+      ],
+      "seconds": 1.953,
+      "correct": true
+    },
+    {
+      "id": "jdy0itrhg",
+      "run": 2,
+      "expected": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "rules": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "model": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "seconds": 1.39,
+      "correct": true
+    },
+    {
+      "id": "3g7nmxqkp",
+      "run": 2,
+      "expected": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "rules": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "model": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "seconds": 1.797,
+      "correct": true
+    },
+    {
+      "id": "xe20e6koh",
+      "run": 2,
+      "expected": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "rules": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "model": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "seconds": 1.687,
+      "correct": true
+    },
+    {
+      "id": "k387bwfdi",
+      "run": 2,
+      "expected": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "rules": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "model": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "seconds": 1.766,
+      "correct": true
+    },
+    {
+      "id": "ol5ztau71",
+      "run": 2,
+      "expected": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "rules": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "model": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "seconds": 1.063,
+      "correct": true
+    },
+    {
+      "id": "czsez4zif",
+      "run": 2,
+      "expected": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "rules": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "model": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "seconds": 2.125,
+      "correct": true
+    },
+    {
+      "id": "j3u5twh6n",
+      "run": 2,
+      "expected": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "rules": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "model": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "seconds": 3.047,
+      "correct": true
+    },
+    {
+      "id": "z665wl7vr",
+      "run": 2,
+      "expected": [
+        "JOB",
+        "CHECK_JOB"
+      ],
+      "rules": [
+        "JOB",
+        "CHECK_JOB"
+      ],
+      "model": [
+        "JOB",
+        "CHECK_JOB"
+      ],
+      "seconds": 1.078,
+      "correct": true
+    },
+    {
+      "id": "1owy9njm6",
+      "run": 2,
+      "expected": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "rules": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "model": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "seconds": 1.031,
+      "correct": true
+    },
+    {
+      "id": "v8dysfnx0",
+      "run": 2,
+      "expected": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "rules": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "model": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "seconds": 1.375,
+      "correct": true
+    },
+    {
+      "id": "hi9xftpxs",
+      "run": 2,
+      "expected": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "rules": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "model": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "seconds": 2.062,
+      "correct": true
+    },
+    {
+      "id": "cruere8ts",
+      "run": 2,
+      "expected": [
+        "EXPORT",
+        "CHECK_EXPORT"
+      ],
+      "rules": [
+        "EXPORT",
+        "CHECK_EXPORT"
+      ],
+      "model": [
+        "EXPORT",
+        "CHECK_EXPORT"
+      ],
+      "seconds": 2.406,
+      "correct": true
+    },
+    {
+      "id": "he67xaaog",
+      "run": 2,
+      "expected": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "rules": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "model": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "seconds": 1.188,
+      "correct": true
+    },
+    {
+      "id": "vaurncgoo",
+      "run": 2,
+      "expected": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "rules": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "model": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "seconds": 1.671,
+      "correct": true
+    },
+    {
+      "id": "orxom500k",
+      "run": 2,
+      "expected": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "rules": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "model": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "seconds": 2.032,
+      "correct": true
+    },
+    {
+      "id": "wz80kfgza",
+      "run": 2,
+      "expected": [
+        "JOB",
+        "CHECK_JOB"
+      ],
+      "rules": [
+        "JOB",
+        "CHECK_JOB"
+      ],
+      "model": [
+        "JOB",
+        "CHECK_JOB"
+      ],
+      "seconds": 4.125,
+      "correct": true
+    },
+    {
+      "id": "06f1s54j1",
+      "run": 2,
+      "expected": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "rules": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "model": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "seconds": 2.094,
+      "correct": true
+    },
+    {
+      "id": "28w58vbny",
+      "run": 2,
+      "expected": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "rules": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "model": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "seconds": 1.203,
+      "correct": true
+    },
+    {
+      "id": "7rh5ne450",
+      "run": 2,
+      "expected": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "rules": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "model": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "seconds": 1.406,
+      "correct": true
+    },
+    {
+      "id": "kgo8g18hv",
+      "run": 2,
+      "expected": [
+        "JOB",
+        "CHECK_JOB"
+      ],
+      "rules": [
+        "JOB",
+        "CHECK_JOB"
+      ],
+      "model": [
+        "JOB",
+        "CHECK_JOB"
+      ],
+      "seconds": 1.656,
+      "correct": true
+    },
+    {
+      "id": "d1uj9e90h",
+      "run": 3,
+      "expected": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "rules": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "model": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "seconds": 1.407,
+      "correct": true
+    },
+    {
+      "id": "rhxsdvazi",
+      "run": 3,
+      "expected": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "rules": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "model": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "seconds": 1.421,
+      "correct": true
+    },
+    {
+      "id": "8mvbaeqv9",
+      "run": 3,
+      "expected": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "rules": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "model": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "seconds": 1.454,
+      "correct": true
+    },
+    {
+      "id": "lhz9f81p3",
+      "run": 3,
+      "expected": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "rules": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "model": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "seconds": 1.062,
+      "correct": true
+    },
+    {
+      "id": "ogam9j2mn",
+      "run": 3,
+      "expected": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "rules": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "model": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "seconds": 1.547,
+      "correct": true
+    },
+    {
+      "id": "gixitb6w4",
+      "run": 3,
+      "expected": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "rules": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "model": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "seconds": 1.937,
+      "correct": true
+    },
+    {
+      "id": "fcyeaqoki",
+      "run": 3,
+      "expected": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "rules": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "model": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "seconds": 2.047,
+      "correct": false
+    },
+    {
+      "id": "oerncz5ja",
+      "run": 3,
+      "expected": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "rules": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "model": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "seconds": 1.391,
+      "correct": true
+    },
+    {
+      "id": "frjxo5hxi",
+      "run": 3,
+      "expected": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "rules": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "model": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "seconds": 1.469,
+      "correct": true
+    },
+    {
+      "id": "167dbg4x9",
+      "run": 3,
+      "expected": [
+        "JOB",
+        "CHECK_JOB"
+      ],
+      "rules": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "model": [
+        "JOB",
+        "CHECK_JOB"
+      ],
+      "seconds": 1.437,
+      "correct": true
+    },
+    {
+      "id": "jdy0itrhg",
+      "run": 3,
+      "expected": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "rules": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "model": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "seconds": 1.297,
+      "correct": true
+    },
+    {
+      "id": "3g7nmxqkp",
+      "run": 3,
+      "expected": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "rules": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "model": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "seconds": 1.093,
+      "correct": true
+    },
+    {
+      "id": "xe20e6koh",
+      "run": 3,
+      "expected": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "rules": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "model": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "seconds": 1.391,
+      "correct": true
+    },
+    {
+      "id": "k387bwfdi",
+      "run": 3,
+      "expected": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "rules": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "model": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "seconds": 4.594,
+      "correct": true
+    },
+    {
+      "id": "ol5ztau71",
+      "run": 3,
+      "expected": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "rules": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "model": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "seconds": 1.828,
+      "correct": true
+    },
+    {
+      "id": "czsez4zif",
+      "run": 3,
+      "expected": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "rules": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "model": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "seconds": 2.094,
+      "correct": true
+    },
+    {
+      "id": "j3u5twh6n",
+      "run": 3,
+      "expected": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "rules": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "model": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "seconds": 5.156,
+      "correct": true
+    },
+    {
+      "id": "z665wl7vr",
+      "run": 3,
+      "expected": [
+        "JOB",
+        "CHECK_JOB"
+      ],
+      "rules": [
+        "JOB",
+        "CHECK_JOB"
+      ],
+      "model": [
+        "JOB",
+        "CHECK_JOB"
+      ],
+      "seconds": 1.953,
+      "correct": true
+    },
+    {
+      "id": "1owy9njm6",
+      "run": 3,
+      "expected": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "rules": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "model": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "seconds": 1.547,
+      "correct": true
+    },
+    {
+      "id": "v8dysfnx0",
+      "run": 3,
+      "expected": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "rules": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "model": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "seconds": 3.219,
+      "correct": true
+    },
+    {
+      "id": "hi9xftpxs",
+      "run": 3,
+      "expected": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "rules": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "model": [
+        "SYNC",
+        "CHECK_SYNC"
+      ],
+      "seconds": 17.125,
+      "correct": true
+    },
+    {
+      "id": "cruere8ts",
+      "run": 3,
+      "expected": [
+        "EXPORT",
+        "CHECK_EXPORT"
+      ],
+      "rules": [
+        "EXPORT",
+        "CHECK_EXPORT"
+      ],
+      "model": [
+        "EXPORT",
+        "CHECK_EXPORT"
+      ],
+      "seconds": 1.703,
+      "correct": true
+    },
+    {
+      "id": "he67xaaog",
+      "run": 3,
+      "expected": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "rules": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "model": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "seconds": 1.922,
+      "correct": false
+    },
+    {
+      "id": "vaurncgoo",
+      "run": 3,
+      "expected": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "rules": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "model": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "seconds": 1.672,
+      "correct": true
+    },
+    {
+      "id": "orxom500k",
+      "run": 3,
+      "expected": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "rules": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "model": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "seconds": 1.562,
+      "correct": true
+    },
+    {
+      "id": "wz80kfgza",
+      "run": 3,
+      "expected": [
+        "JOB",
+        "CHECK_JOB"
+      ],
+      "rules": [
+        "JOB",
+        "CHECK_JOB"
+      ],
+      "model": [
+        "JOB",
+        "CHECK_JOB"
+      ],
+      "seconds": 2.5,
+      "correct": true
+    },
+    {
+      "id": "06f1s54j1",
+      "run": 3,
+      "expected": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "rules": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "model": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "seconds": 3.657,
+      "correct": true
+    },
+    {
+      "id": "28w58vbny",
+      "run": 3,
+      "expected": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "rules": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "model": [
+        "ACCESS",
+        "SUPPORT"
+      ],
+      "seconds": 1.203,
+      "correct": true
+    },
+    {
+      "id": "7rh5ne450",
+      "run": 3,
+      "expected": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "rules": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "model": [
+        "OTHER",
+        "SUPPORT"
+      ],
+      "seconds": 14.422,
+      "correct": true
+    },
+    {
+      "id": "kgo8g18hv",
+      "run": 3,
+      "expected": [
+        "JOB",
+        "CHECK_JOB"
+      ],
+      "rules": [
+        "JOB",
+        "CHECK_JOB"
+      ],
+      "model": [
+        "JOB",
+        "CHECK_JOB"
+      ],
+      "seconds": 2.281,
+      "correct": true
+    }
+  ],
+  "usage": {
+    "calls": 90,
+    "prompt_tokens": 38547,
+    "completion_tokens": 1431,
+    "billed": 0.000904824,
+    "reserved": 0.000904824,
+    "errors": 0
+  },
+  "finished": 1797770800.7611153
+}
