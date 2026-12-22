@@ -70,6 +70,20 @@ def test_reports_are_masked_and_kept():
     assert only_masks(mask("a@b.com https://x.test")[0]) and not only_masks("tidak bisa [email disamarkan]")
 
 
+@pytest.mark.parametrize("text,value", [
+    ("otp nya 771204", "771204"), ("otpnya 771204 kok ditolak", "771204"), ("kode otp saya 771204", "771204"),
+    ("pin saya 1234", "1234"), ("password saya kopi99", "kopi99"), ("my password is hunter2", "hunter2")])
+def test_casually_written_secrets_are_masked(text, value):
+    masked, kinds = mask(text)
+    assert value not in masked and kinds == ["rahasia"]
+
+
+@pytest.mark.parametrize("text", ["lupa password jadi tidak bisa masuk", "form password error 500 terus",
+                                  "ganti password gagal 3 kali", "OTP tidak masuk sejak jam 10"])
+def test_password_problems_stay_readable(text):
+    assert mask(text) == (text, [])
+
+
 def test_hidden_characters_are_removed():
     assert tidy("a\u200bb\u202e c\r\n\r\n\r\n\r\nd  e") == "ab c\n\nd e"
 

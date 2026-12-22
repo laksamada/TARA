@@ -27,6 +27,10 @@ ASSIGN = re.compile(r"(?i:" + NAME.replace("[A-Z0-9_]", "[A-Za-z0-9_]") + r")[\"
 BEARER = re.compile(r"(?i)\b(?:bearer|basic)\s+(?P<value>[A-Za-z0-9._~+/=-]{12,2000})")
 SPOKEN = re.compile(r"(?i)\b(?:password|kata sandi|sandi|otp|pin|cvv|token|kode masuk)(?:nya|ku|\s+saya)?"
                     r"\s*(?:adalah|yaitu|itu|is|:|=)\s*(?P<value>[^\s,;]{3,200})")
+# "otp nya 771204", "password saya kopi99": no separator, so the value must contain a digit.
+CASUAL = re.compile(r"(?i)\b(?:kode\s+)?(?:password|passwd|kata sandi|sandi|otp|pin|cvv|kode masuk|kode verifikasi)"
+                    r"(?:\s?nya|\s?ku|\s+(?:saya|aku|gue|gw|akun|my|is|code)){0,3}\s+"
+                    r"(?P<value>(?=[^\s,;]{0,60}\d)[^\s,;]{3,60})")
 # Names, lookups and placeholders are how careful code refers to a secret without containing one.
 REFERENCE = re.compile(r"(?i)^(?:os\.|process\.|env[.(\[]|getenv|settings\.|config\.|self\.|this\.|request\.|req\.|"
                        r"\$\{?|%\(|\{\{?|<|\[|\(|none\b|null\b|undefined\b|true\b|false\b|str\b|string\b|bytes\b|"
@@ -75,7 +79,7 @@ def mask(text):
     def hide(kind):
         def replace(match):
             kinds.add(kind)
-            if "value" in match.re.groupindex:
+            if "value" in match.re.groupindex:  # keep the words around the value
                 start, end = match.span("value")
                 return match[0][:start-match.start()] + MARK[kind] + match[0][end-match.start():]
             return MARK[kind]
@@ -83,7 +87,7 @@ def mask(text):
 
     for pattern in TOKENS:
         text = pattern.sub(hide("rahasia"), text)
-    for pattern in (BEARER, SPOKEN):
+    for pattern in (BEARER, SPOKEN, CASUAL):
         text = pattern.sub(lambda m: m[0] if m["value"].startswith("[") else hide("rahasia")(m), text)
     text = ASSIGN.sub(lambda m: hide("rahasia")(m) if _assigned(m, False) else m[0], text)
     text = URL.sub(hide("tautan"), text)
