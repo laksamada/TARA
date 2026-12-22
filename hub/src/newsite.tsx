@@ -5,7 +5,6 @@ import { put, useData, type Loaded } from "./data"
 import { LiveCheck, Snippets } from "./install"
 import { go, link } from "./route"
 import { Button, ErrorText, Failed, Field, Loading, useAction } from "./ui"
-import { host } from "./words"
 
 const STEPS = ["Nama dan alamat", "Pasang kode", "Periksa"]
 
@@ -49,7 +48,7 @@ export function NewSite({ query, projects }: { query: URLSearchParams; projects:
       )}
       {project.data && step === 3 && (
         <section aria-labelledby="langkah-3" className="stack">
-          <h2 id="langkah-3">Buka {project.data.origins[0] ? host(project.data.origins[0]) : "situsmu"}, Tara akan mengenalinya</h2>
+          <h2 id="langkah-3">Klik "Buka situs dan periksa"</h2>
           <LiveCheck project={project.data} watch />
           <div className="actions wizard-foot">
             <a className="button plain" href={link("tiket", { situs: project.data.id })}>Buka tiket situs ini</a>

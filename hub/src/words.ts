@@ -1,4 +1,4 @@
-import type { Citation, ProblemStatus, ProposalState, Role, TicketStatus } from "./api"
+import type { Citation, ProblemStatus, ProjectSummary, ProposalState, Role, TicketStatus } from "./api"
 
 export type Tone = "plain" | "wait" | "work" | "good" | "bad"
 /** done counts the finished parts of the route: reported, handled, released, confirmed. null means it ended another way. */
@@ -7,7 +7,7 @@ type State = { label: string; tone: Tone; done: number | null }
 export const TICKET: Record<TicketStatus, State & { next: string }> = {
   received: { label: "Diterima", tone: "plain", done: 1, next: "Tara sedang membaca laporan ini." },
   question: { label: "Perlu satu jawaban", tone: "wait", done: 1, next: "Menunggu pelapor menjawab satu pertanyaan. Kamu tetap bisa menanganinya sekarang." },
-  explained: { label: "Dijawab", tone: "good", done: null, next: "Pelapor sudah menerima penjelasan." },
+  explained: { label: "Dijawab", tone: "good", done: null, next: "Penjelasannya tampil di halaman laporan pelapor." },
   it: { label: "Diperiksa petugas", tone: "wait", done: 2, next: "Menunggu seseorang dari tim memeriksanya." },
   code: { label: "Perlu perbaikan", tone: "wait", done: 2, next: "Tampaknya perlu perubahan kode. Developer yang melanjutkan." },
   fixing: { label: "Sedang diperbaiki", tone: "work", done: 2, next: "Developer sedang mengerjakan perbaikannya." },
@@ -34,7 +34,12 @@ export const ROLE_CAN: Record<Role, string> = {
   developer: "Menangani tiket dan memutuskan usulan perbaikan kode",
   it: "Menangani tiket dan membalas pelapor, tanpa melihat kode",
 }
-export const SITE = { waiting: "Belum terpasang", connected: "Terpasang", disabled: "Dimatikan" }
+const SITE = { waiting: "Belum terpasang", connected: "Terpasang", disabled: "Dimatikan" }
+/** Tara serves the sample shop itself, so there is nothing to install. */
+export function siteState(site: Pick<ProjectSummary, "sample" | "status">) {
+  if (site.sample && site.status !== "disabled") return { name: "Siap dicoba", look: "connected" }
+  return { name: SITE[site.status], look: site.status }
+}
 export const QUESTION: Record<string, string> = {
   what_happened: "Apa yang terjadi?", where: "Terjadi di bagian mana?", when: "Seberapa sering terjadi?",
 }
@@ -45,9 +50,20 @@ export function processor(route: string) {
   const known: Record<string, string> = {
     scripted: "Tidak ada. Jawaban contoh dibuat di server ini",
     tinfoil: "Tinfoil (enclave terverifikasi)",
-    "openrouter-tee": "OpenRouter saat pengiriman, lalu Tinfoil (enclave terverifikasi)",
+    "openrouter-tee": "OpenRouter saat pengiriman, lalu enclave Tinfoil (tidak diperiksa langsung oleh Tara)",
   }
   return known[route] ?? route
+}
+/** Who reads every new report before a person does. The server decides this for all sites. */
+export function reader(route: string) {
+  const known: Record<string, string> = {
+    off: "Tidak ada model yang membaca laporan. Laporan baru diperiksa langsung oleh timmu.",
+    scripted: "Mode uji. Jawabannya sudah disiapkan di server ini, dan laporan tidak dikirim ke mana pun.",
+    local: "Laporan baru diperiksa otomatis oleh model di komputer atau jaringan server ini, bukan oleh perusahaan lain.",
+    openrouter: "Laporan baru yang sudah disamarkan diperiksa otomatis oleh Relace melalui OpenRouter, di luar server ini. "
+      + "Yang dikirim: isi laporan dan jawaban susulannya, alamat halaman, pesan error, permintaan yang gagal, catatan jawaban situs ini, dan judul masalah yang masih terbuka.",
+  }
+  return known[route] ?? "Laporan baru diperiksa otomatis oleh " + route + "."
 }
 export const active = (route: string) => Boolean(route) && route !== "off"
 

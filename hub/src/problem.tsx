@@ -1,15 +1,15 @@
-import { useEffect, useRef, useState, type FormEvent } from "react"
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { ArrowLeftIcon, CheckIcon, MagnifyingGlassIcon, StopIcon } from "@phosphor-icons/react"
-import { api, type Handoff, type Job, type ProblemDetail } from "./api"
+import { api, type Handoff, type Job, type ProblemDetail, type TicketStatus } from "./api"
 import { useData } from "./data"
 import { link } from "./route"
 import {
-  Button, ErrorText, Failed, Field, Loading, Notice, Old, Path, Status, Tag, toast, useAction, useAuth, useNow, When,
+  Button, Dialog, ErrorText, Failed, Field, Loading, Notice, Old, Path, Status, Tag, toast, useAction, useAuth, useNow, When,
 } from "./ui"
 import { Tara } from "./Tara"
 import { Citations, ProposalReview } from "./proposal"
 import { Evidence, Timeline, useDraft } from "./ticket"
-import { active, ago, clock, moment, PROBLEM, processor, PROPOSAL, TICKET } from "./words"
+import { active, ago, clock, moment, number, PROBLEM, processor, PROPOSAL, TICKET } from "./words"
 
 const STAGES = ["Membaca daftar berkas", "Mencari bagian terkait", "Memeriksa kode", "Menyusun usulan", "Memvalidasi usulan"]
 const working = (job: Job | null | undefined) => job?.state === "queued" || job?.state === "running"
@@ -116,13 +116,32 @@ function Current(props: PartProps) {
     return (
       <section aria-labelledby="langkah" className="step">
         <h2 id="langkah" ref={heading} tabIndex={-1}>Dikerjakan tanpa usulan Tara</h2>
-        <p>Setelah perbaikannya terpasang di situs, tandai di sini. Tara akan menanyai pelapor apakah sudah bisa.</p>
+        <p>Setelah perbaikannya terpasang di situs, tandai di sini. Pertanyaan "Sudah bisa?" lalu tampil di halaman laporan pelapor.</p>
         <Release {...props} />
+        <div className="alternative">
+          <p>Belum berhasil, atau masalah ini terambil tanpa sengaja?</p>
+          <Move {...props} to="reopen" label="Kembalikan ke daftar">
+            Masalah ini bisa dicari lagi penyebabnya, dan tiketnya kembali ke Perlu perbaikan. Alasanmu hanya dibaca tim.
+          </Move>
+        </div>
       </section>
     )
   }
   if (problem.status === "closed") {
-    return <section className="step"><h2 ref={heading} tabIndex={-1}>Masalah ini sudah ditutup</h2><p>Masalah terbuka lagi kalau gejala yang sama dilaporkan.</p></section>
+    const { closed } = problem
+    return (
+      <section aria-labelledby="langkah" className="step">
+        <h2 id="langkah" ref={heading} tabIndex={-1}>Masalah ini sudah ditutup</h2>
+        {closed && <><p>Ditutup {moment(closed.at)} oleh {closed.by}.</p>
+          <figure className="answer"><figcaption>Alasan yang dibaca pelapor</figcaption><blockquote>{closed.reason}</blockquote></figure></>}
+        <div className="alternative">
+          <p>Kalau error teknisnya sama persis, laporan baru masuk ke petugas bersama alasan ini. Masalahnya tidak terbuka sendiri.</p>
+          <Move {...props} to="reopen" label="Buka lagi">
+            Masalah ini kembali ke daftar yang perlu dikerjakan. Tiket yang ikut ditutup kembali ke Perlu perbaikan, dan pelapornya melihat status itu. Alasanmu hanya dibaca tim.
+          </Move>
+        </div>
+      </section>
+    )
   }
   return <Start {...props} />
 }
@@ -136,6 +155,7 @@ function Start({ problem, heading, changed, refresh }: PartProps) {
   const { ok, reason } = problem.can_analyse
   const project = useData("project/" + problem.project.id, signal => api.project(problem.project.id, signal))
   const access = project.data?.code_access
+  const closing = reporters(problem, "code", "it")
   const submit = (event: FormEvent) => {
     event.preventDefault()
     void start.run(async () => { await api.analyse(problem.id, instruction.trim() || undefined); setInstruction(""); await changed() })
@@ -172,6 +192,13 @@ function Start({ problem, heading, changed, refresh }: PartProps) {
           <summary>Perbaikannya sudah terpasang?</summary>
           <Release problem={problem} changed={changed} refresh={refresh} heading={heading} />
         </details>
+        <div className="alternative">
+          <p>Ternyata bukan kerusakan di situsmu, misalnya error dari ekstensi browser?</p>
+          <Move problem={problem} changed={changed} to="close" label="Tutup masalah">
+            {closing.count > 0 ? `Tiket yang masih terbuka ikut ditutup, dan ${closing.words} akan membaca alasanmu.`
+              : "Tidak ada tiket terbuka yang ikut ditutup."} Kalau error teknisnya sama persis, laporan baru masuk ke petugas bersama alasan ini.
+          </Move>
+        </div>
       </section>
     </>
   )
@@ -271,18 +298,81 @@ function Traceback({ problem, changed }: { problem: ProblemDetail; changed: () =
   )
 }
 
+/** The page holds the newest 200 reports, so a larger problem only gives a lower bound. */
+function reporters(problem: ProblemDetail, ...states: TicketStatus[]) {
+  const count = problem.tickets.filter(ticket => states.includes(ticket.status)).length
+  return { count, words: (problem.reports > problem.tickets.length ? "sedikitnya " : "") + number(count) + " pelapor" }
+}
+
+/** Moving a problem back or closing it needs a reason. Reporters only read the reason for closing. */
+export function Move({ problem, changed, to, label, children }: {
+  problem: ProblemDetail; changed: () => Promise<void>; to: "reopen" | "close"; label: string; children: ReactNode
+}) {
+  const [open, setOpen] = useState(false)
+  const [reason, setReason] = useDraft(to + "/" + problem.id)
+  const { busy, error, run } = useAction()
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    void run(async () => {
+      await (to === "close" ? api.closeProblem : api.reopen)(problem.id, reason.trim())
+      setReason("")
+      setOpen(false)
+      toast(to === "close" ? "Masalah ditutup" : "Masalah kembali ke daftar")
+      await changed()
+    })
+  }
+  return (
+    <>
+      <Button type="button" kind="plain" onClick={() => setOpen(true)}>{label}</Button>
+      {open && (
+        <Dialog title={label + "?"} onClose={() => setOpen(false)}>
+          <form onSubmit={submit} className="stack">
+            <p>{children}</p>
+            <Field label={to === "close" ? "Alasan untuk pelapor dan tim" : "Alasan untuk tim"}>
+              {props => <textarea {...props} rows={3} required minLength={3} maxLength={to === "close" ? 300 : 500} value={reason} onChange={event => setReason(event.target.value)} />}
+            </Field>
+            <ErrorText>{error}</ErrorText>
+            <div className="actions">
+              <Button type="submit" busy={busy}>{label}</Button>
+              <Button type="button" kind="quiet" onClick={() => setOpen(false)}>Batal</Button>
+            </div>
+          </form>
+        </Dialog>
+      )}
+    </>
+  )
+}
+
 export function Release({ problem, changed }: PartProps) {
   const [version, setVersion] = useState("")
+  const [asking, setAsking] = useState(false)
   const { busy, error, run } = useAction()
+  const asked = reporters(problem, "code", "fixing", "it")
   return (
-    <form className="release" onSubmit={event => {
-      event.preventDefault()
-      void run(async () => { await api.release(problem.id, version.trim() || undefined); toast("Ditandai sudah dirilis"); await changed() })
-    }}>
-      <Field label="Versi (opsional)">{props => <input {...props} maxLength={60} placeholder="misalnya 2.4.1" value={version} onChange={event => setVersion(event.target.value)} />}</Field>
-      <Button type="submit" busy={busy}>Tandai sudah dirilis</Button>
-      <ErrorText>{error}</ErrorText>
-    </form>
+    <>
+      <form className="release" onSubmit={event => { event.preventDefault(); setAsking(true) }}>
+        <Field label="Versi (opsional)">{props => <input {...props} maxLength={60} placeholder="misalnya 2.4.1" value={version} onChange={event => setVersion(event.target.value)} />}</Field>
+        <Button type="submit">Tandai sudah dirilis</Button>
+      </form>
+      {asking && (
+        <Dialog title="Perbaikannya sudah terpasang?" onClose={() => setAsking(false)}>
+          <div className="stack">
+            <p>{asked.count > 0 ? `Pertanyaan "Sudah bisa?" akan tampil di halaman laporan ${asked.words}.`
+              : "Tidak ada pelapor yang sedang menunggu, jadi tidak ada yang ditanya."} Lanjutkan hanya kalau versi barunya sudah bisa dipakai di situs.</p>
+            <ErrorText>{error}</ErrorText>
+            <div className="actions">
+              <Button type="button" busy={busy} onClick={() => void run(async () => {
+                await api.release(problem.id, version.trim() || undefined)
+                setAsking(false)
+                toast("Ditandai sudah dirilis")
+                await changed()
+              })}>Ya, sudah dirilis</Button>
+              <Button type="button" kind="quiet" onClick={() => setAsking(false)}>Batal</Button>
+            </div>
+          </div>
+        </Dialog>
+      )}
+    </>
   )
 }
 
@@ -290,15 +380,16 @@ function Released({ problem, heading, changed }: PartProps) {
   const [note, setNote] = useDraft("verify/" + problem.id)
   const { busy, error, run } = useAction()
   const verified = problem.status === "verified"
+  const asked = reporters(problem, "released", "unconfirmed")
   const { released } = problem
   return (
     <section aria-labelledby="langkah" className="step">
       <h2 id="langkah" ref={heading} tabIndex={-1}>{verified ? "Perbaikan sudah dipastikan" : "Menunggu kepastian"}</h2>
       {released && <p>Dirilis {moment(released.at)} oleh {released.by}{released.version && <> dalam versi <code>{released.version}</code></>}.</p>}
       {verified
-        ? <p>Pelapor atau tim sudah mencobanya setelah rilis dan hasilnya benar. Kalau gejala yang sama dilaporkan lagi, masalah ini terbuka kembali.</p>
+        ? <p>Pelapor atau tim sudah mencobanya setelah rilis dan hasilnya benar. Kalau ada laporan baru dengan error teknis yang sama persis, masalah ini terbuka kembali.</p>
         : <>
-            <p>Tara sudah bertanya "Sudah bisa?" ke pelapor. Masalah selesai kalau ada yang menjawab ya, atau kamu mencatat hasil pengujian sendiri.</p>
+            <p>{asked.count > 0 && `Pertanyaan "Sudah bisa?" sekarang tampil di halaman laporan pelapor. `}Masalah selesai kalau ada yang menjawab ya, atau kamu mencatat hasil pengujian sendiri.</p>
             <form className="stack" onSubmit={event => {
               event.preventDefault()
               void run(async () => { await api.verify(problem.id, note.trim()); setNote(""); toast("Hasil pengujian dicatat"); await changed() })
@@ -311,6 +402,12 @@ function Released({ problem, heading, changed }: PartProps) {
             </form>
           </>}
       {problem.proposal && <details className="files-read"><summary>Usulan yang dirilis</summary><p>{problem.proposal.summary}</p></details>}
+      <div className="alternative">
+        <p>Versi yang dirilis ternyata belum memperbaikinya, atau masalah ini salah ditandai?</p>
+        <Move problem={problem} changed={changed} to="reopen" label="Masih bermasalah">
+          Masalah ini kembali ke daftar, dan tiketnya kembali ke Perlu perbaikan, kecuali yang pelapornya sudah menjawab Ya. Pelapornya membaca lagi bahwa laporan ini perlu diperbaiki tim pengembang. Alasanmu hanya dibaca tim.
+        </Move>
+      </div>
     </section>
   )
 }

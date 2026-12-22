@@ -78,7 +78,8 @@ export type ProblemDetail = Omit<ProblemCard, "title"> & {
   title: string; project: Named; signature: string | null; regressions: number; tickets: TicketRow[]
   traceback: string | null; job: Job | null; proposal: Proposal | null; history: ProposalCard[]
   handoff: Handoff | null; can_analyse: { ok: boolean; reason: string | null }
-  released: { at: string; version: string | null; by: string } | null; timeline: TimelineEvent[]
+  released: { at: string; version: string | null; by: string } | null
+  closed: { at: string; by: string; reason: string } | null; timeline: TimelineEvent[]
 }
 export type WaitingProposal = { id: string; problem_id: string; title: string; summary: string; project: Named; created_at: string }
 export type KitSite = {
@@ -215,6 +216,8 @@ export const api = {
     post<Job>(at("problems", id, "analyse"), instruction ? { instruction } : {}),
   take: (id: string) => post(at("problems", id, "take")),
   release: (id: string, version?: string) => post(at("problems", id, "release"), version ? { version } : {}),
+  reopen: (id: string, reason: string) => post(at("problems", id, "reopen"), { reason }),
+  closeProblem: (id: string, reason: string) => post(at("problems", id, "close"), { reason }),
   verify: (id: string, note: string) => post(at("problems", id, "verify"), { note }),
   cancelJob: (id: string) => post<Job>(at("jobs", id, "cancel")),
   proposals: (signal?: AbortSignal) => get<WaitingProposal[]>("/proposals", signal),

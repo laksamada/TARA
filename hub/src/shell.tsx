@@ -7,7 +7,7 @@ import type { ProjectSummary } from "./api"
 import type { Loaded } from "./data"
 import { link } from "./route"
 import { can, Dialog, useAuth } from "./ui"
-import { initials, SITE } from "./words"
+import { initials, siteState } from "./words"
 
 type Props = { page: string; site?: string | null; projects: Loaded<ProjectSummary[]>; unread: number }
 
@@ -63,15 +63,15 @@ function Rail({ page, site, projects, unread }: Props) {
         <h2>Situs</h2>
         {projects.data?.map(project => (
           <div className="site-row" key={project.id} data-here={site === project.id || undefined}>
-            <a href={link("tiket", { situs: project.id })} title={`${project.name}. ${SITE[project.status]}`}
+            <a href={link("tiket", { situs: project.id })} title={`${project.name}. ${siteState(project).name}`}
               aria-current={site === project.id ? (page === "tiket" ? "page" : "true") : undefined}>
               <span className="monogram" aria-hidden="true">
                 {initials(project.name)}
-                {project.status === "waiting" && <PlugsIcon weight="fill" />}
+                {siteState(project).look === "waiting" && <PlugsIcon weight="fill" />}
                 {project.status === "disabled" && <ProhibitIcon weight="bold" />}
               </span>
               <span className="name">{project.name}</span>
-              {project.status !== "connected" && <span className="visually-hidden">{SITE[project.status]}</span>}
+              {siteState(project).look !== "connected" && <span className="visually-hidden">{siteState(project).name}</span>}
               {project.unread > 0 && <Count value={project.unread} />}
             </a>
             <a className="gear" href={link("situs/" + encodeURIComponent(project.id))} aria-label={"Pengaturan " + project.name}

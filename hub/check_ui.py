@@ -29,23 +29,25 @@ SITE = "situs/PJ-MELATI"
 
 # name, hash, person, stand-in options
 SCREENS = [
-    ("masuk", "masuk", None, {}), ("daftar", "daftar", None, {}), ("daftar-tutup", "daftar", None, {"signup": False}),
+    ("masuk", "masuk", None, {}), ("masuk-tutup", "masuk", None, {"signup": False}), ("daftar", "daftar", None, {}), ("daftar-tutup", "daftar", None, {"signup": False}),
     ("undangan", "undangan/Qm7uV0xk", None, {}), ("undangan-lama", "undangan/kedaluwarsa", None, {}), ("sandi", "sandi/H2nP8s", None, {}),
     ("ringkasan", "", OWNER, {}), ("ringkasan-petugas", "", IT, {}), ("ringkasan-kosong", "", OWNER, {"empty": True}),
     ("ringkasan-gagal", "", OWNER, {"fail": "GET /api/projects$"}),
     ("tiket", "tiket", OWNER, {}), ("tiket-kosong", "tiket", OWNER, {"empty": True}), ("tiket-gagal", "tiket", OWNER, {"fail": "GET /api/tickets"}),
     ("tiket-cari", "tiket?q=mesin+kopi", OWNER, {}),
     ("tiket-panjang", "tiket/TK-SLIP", IT, {}), ("tiket-voucher", "tiket/TK-VOUCHER2", OWNER, {}), ("tiket-obrolan", "tiket/TK-VOUCHER1", IT, {}),
+    ("tiket-uji", "tiket/TK-UJI?status=semua", OWNER, {}), ("tiket-contoh", "tiket?situs=PJ-CONTOH", OWNER, {"empty": True}),
     ("tiket-dijawab", "tiket/TK-KERANJANG?status=done", OWNER, {}), ("tiket-hilang", "tiket/TK-TIDAKADA", OWNER, {}),
     ("masalah-usulan", "masalah/PB-ONGKIR", CODER, {}), ("masalah-berjalan", "masalah/PB-CARI", CODER, {}),
     ("masalah-gagal", "masalah/PB-GAMBAR", CODER, {}), ("masalah-serah", "masalah/PB-STOK", CODER, {}),
-    ("masalah-disetujui", "masalah/PB-CSV", CODER, {}), ("masalah-dirilis", "masalah/PB-EMAIL", CODER, {}),
+    ("masalah-disetujui", "masalah/PB-CSV", CODER, {}), ("masalah-dirilis", "masalah/PB-EMAIL", CODER, {}), ("masalah-ditutup", "masalah/PB-TUTUP", CODER, {}),
     ("masalah-tanpa-akses", "masalah/PB-CUTI", OWNER, {}), ("masalah-contoh", "masalah/PB-CONTOH", OWNER, {"cloud": "scripted"}),
     ("situs-baru", "situs/baru", OWNER, {}), ("situs-baru-2", "situs/baru?id=PJ-KOPERASI&langkah=2", OWNER, {}),
     ("situs-baru-3", "situs/baru?id=PJ-KOPERASI&langkah=3", OWNER, {}),
     *[("situs-" + part, f"{SITE}/{part}", OWNER, {}) for part in
       ("umum", "pasang", "kode", "catatan", "identitas", "batas", "notifikasi", "bahaya")],
-    ("situs-kode-kosong", "situs/PJ-PORTAL/kode", OWNER, {"cloud": "off"}), ("situs-petugas", "situs/PJ-PORTAL", IT, {}),
+    ("situs-kode-kosong", "situs/PJ-PORTAL/kode", OWNER, {"cloud": "off", "triage": "openrouter"}),
+    ("situs-kode-pilih", "situs/PJ-PORTAL/kode?pilih=1", OWNER, {}), ("situs-petugas", "situs/PJ-PORTAL", IT, {}),
     ("tim", "tim", OWNER, {}), ("aktivitas", "aktivitas", OWNER, {}), ("akun", "akun", OWNER, {}), ("uji", "uji", OWNER, {}),
     ("tidak-ada", "entah", OWNER, {}),
 ]
@@ -222,10 +224,10 @@ def inbox(browser, url):
     page = hub.open("tiket?status=semua")
     expect(page.locator(".rows > li")).to_have_count(50)
     page.get_by_role("button", name="Tampilkan tiket lebih lama").click()
-    expect(page.locator(".rows > li")).to_have_count(75)
+    expect(page.locator(".rows > li")).to_have_count(77)
     with page.expect_response(re.compile(r"/api/tickets($|\?)"), timeout=9000):
         pass
-    expect(page.locator(".rows > li")).to_have_count(75)
+    expect(page.locator(".rows > li")).to_have_count(77)
 
     # Decisions
     page = hub.open("tiket/TK-SLIP", IT)
@@ -295,6 +297,11 @@ def approval(browser, url):
     assert "+++ b/toko/ongkir.py" in Path(pending.value.path()).read_text(encoding="utf8")
     page.get_by_label("Versi").fill("2.4.1")
     page.get_by_role("button", name="Tandai sudah dirilis").click()
+    expect(page.get_by_role("dialog")).to_contain_text("2 pelapor")
+    page.get_by_role("dialog").get_by_role("button", name="Batal").click()
+    expect(page.get_by_role("heading", name="Disetujui, belum dirilis")).to_be_visible()
+    page.get_by_role("button", name="Tandai sudah dirilis").click()
+    page.get_by_role("button", name="Ya, sudah dirilis").click()
     expect(page.get_by_role("heading", name="Menunggu kepastian")).to_be_focused()
     page.get_by_role("textbox", name="Apa yang kamu uji").fill("Checkout dengan voucher di versi 2.4.1 berhasil.")
     page.get_by_role("button", name="Catat pengujian berhasil").click()
@@ -342,6 +349,147 @@ def approval(browser, url):
     print("PASS approval, stale code, rejection, cancel, download, release, verification")
 
 
+def moves(browser, url):
+    """Every way back to the list, and closing, asks for a reason first."""
+    hub = Hub(browser, url, viewport={"width": 1440, "height": 900})
+    issues = []
+
+    def move(page, button, reason, picture=None):
+        page.get_by_role("button", name=button).click()
+        dialog = page.get_by_role("dialog")
+        focused(page, "dialog textarea")
+        if picture:
+            for theme in ("light", "dark"):
+                page.emulate_media(color_scheme=theme)
+                for width, height in ((1440, 900), (360, 780)):
+                    page.set_viewport_size({"width": width, "height": height})
+                    page.wait_for_timeout(200)
+                    no_page_scroll(page, f"{picture} {width}")
+                    page.screenshot(path=SHOTS / f"{picture}-{width}-{theme}.png")
+                issues.extend(axe(page, f"{picture} {theme}"))
+            page.emulate_media(color_scheme="light")
+            page.set_viewport_size({"width": 1440, "height": 900})
+        dialog.get_by_role("textbox").fill(reason)
+        dialog.get_by_role("button", name=button).click()
+
+    page = hub.open("masalah/PB-CSV", CODER)
+    move(page, "Kembalikan ke daftar", "Unduhan masih terpotong di staging.", "dialog-kembalikan")
+    expect(page.get_by_role("heading", name="Cari penyebabnya di kode")).to_be_focused()
+    expect(page.locator(".history")).to_contain_text("Tidak berlaku lagi")
+    assert page.get_by_text("Pernah muncul lagi").count() == 0
+
+    page.get_by_role("button", name="Kerjakan sendiri").click()
+    expect(page.get_by_role("heading", name="Dikerjakan tanpa usulan Tara")).to_be_focused()
+    page.set_viewport_size({"width": 360, "height": 780})
+    no_page_scroll(page, "manual 360")
+    page.screenshot(path=SHOTS / "masalah-sendiri-360-light.png", full_page=True)
+    page.set_viewport_size({"width": 1440, "height": 900})
+    page.screenshot(path=SHOTS / "masalah-sendiri-1440-light.png", full_page=True)
+    move(page, "Kembalikan ke daftar", "Salah pencet.")
+    expect(page.get_by_role("heading", name="Cari penyebabnya di kode")).to_be_focused()
+
+    page = hub.open("masalah/PB-EMAIL", CODER)
+    expect(page.locator(".step")).to_contain_text("sekarang tampil di halaman laporan pelapor")
+    page.get_by_role("button", name="Masih bermasalah").click()
+    expect(page.get_by_role("dialog")).to_contain_text("Pelapornya membaca lagi bahwa laporan ini perlu diperbaiki tim pengembang.")
+    page.keyboard.press("Escape")
+    move(page, "Masih bermasalah", "Email uji tetap tidak sampai.", "dialog-masih")
+    expect(page.get_by_text("Pernah muncul lagi 1 kali")).to_be_visible()
+
+    page = hub.open("masalah/PB-GAMBAR", CODER)
+    page.get_by_role("button", name="Tutup masalah").click()
+    expect(page.get_by_role("dialog")).to_contain_text("1 pelapor akan membaca alasanmu")
+    expect(page.get_by_role("dialog")).to_contain_text("Kalau error teknisnya sama persis, laporan baru masuk ke petugas")
+    page.keyboard.press("Escape")
+    expect(page.get_by_role("button", name="Tutup masalah")).to_be_focused()
+    move(page, "Tutup masalah", "Foto itu memang belum diunggah penjualnya.", "dialog-tutup")
+    expect(page.get_by_role("heading", name="Masalah ini sudah ditutup")).to_be_focused()
+    expect(page.locator(".step")).to_contain_text("belum diunggah penjualnya")
+    expect(page.locator(".step")).to_contain_text("Kalau error teknisnya sama persis, laporan baru masuk ke petugas")
+    page.get_by_role("button", name="Buka lagi").click()
+    expect(page.get_by_role("dialog")).to_contain_text("Tiket yang ikut ditutup kembali ke Perlu perbaikan")
+    page.keyboard.press("Escape")
+    move(page, "Buka lagi", "Fotonya ternyata ada.", "dialog-buka")
+    expect(page.get_by_role("heading", name="Lanjutkan pencarian")).to_be_focused()
+    page.get_by_role("link", name="Buka tiket").click()
+    expect(page.get_by_role("main")).to_contain_text("Perlu perbaikan")
+
+    # One click must not tell reporters that a repair is out.
+    page = hub.open("masalah/PB-CSV", CODER)
+    page.get_by_role("button", name="Tandai sudah dirilis").click()
+    for theme in ("light", "dark"):
+        page.emulate_media(color_scheme=theme)
+        for width, height in ((1440, 900), (360, 780)):
+            page.set_viewport_size({"width": width, "height": height})
+            page.wait_for_timeout(200)
+            page.screenshot(path=SHOTS / f"dialog-rilis-{width}-{theme}.png")
+        issues += axe(page, "release dialog " + theme)
+    expect(page.get_by_role("dialog")).to_contain_text("1 pelapor")
+    page.keyboard.press("Escape")
+    expect(page.get_by_role("heading", name="Disetujui, belum dirilis")).to_be_visible()
+    hub.close()
+    assert not issues
+    print("PASS reopen, close and release ask first")
+
+
+# address, person, stand-in options, selector, words that must be there, words that must not
+SAYS = [
+    ("masuk", None, {"signup": False}, "main", "minta pengelola server membuatnya", "juga lewat pemilik"),
+    ("tiket/TK-UJI?status=semua", OWNER, {}, ".now", "Laporan uji sudah masuk", "sedang membaca"),
+    ("tiket/TK-SLIP", IT, {}, ".composer-foot", "Tara tidak mengirim pesan ke kontaknya", "akan membaca"),
+    ("tiket?situs=PJ-CONTOH", OWNER, {"empty": True}, ".list", "toko latihan", "belum terpasang"),
+    ("", OWNER, {"empty": True}, ".sites-table", "Siap dicoba", "Belum terpasang"),
+    ("situs/PJ-CONTOH", OWNER, {}, ".site-sub", "Siap dicoba", "Belum terpasang"),
+    ("situs/baru?id=PJ-KOPERASI&langkah=3", OWNER, {}, "main", 'Klik "Buka situs dan periksa"', "akan mengenalinya"),
+    ("situs/baru?id=PJ-KOPERASI&langkah=3", OWNER, {}, ".checks > li:first-child", "alamat yang belum terdaftar", "Menunggu"),
+    (SITE + "/bahaya", OWNER, {}, "main", "Tombolnya tetap terlihat", "hilang dari situsmu"),
+    ("situs/PJ-ARSIP/bahaya", OWNER, {}, "main", "bisa dipakai lagi tanpa mengubah kode", "muncul lagi di situsmu"),
+    (SITE + "/kode", OWNER, {"triage": "openrouter"}, "main", "Relace melalui OpenRouter", "enclave terverifikasi"),
+    (SITE + "/kode", OWNER, {"triage": "off"}, "main", "Tidak ada model yang membaca laporan", "Relace"),
+    (SITE + "/kode", OWNER, {}, ".access", "Perlu model lokal yang sudah berjalan", "enclave terverifikasi"),
+    ("masalah/PB-EMAIL", CODER, {}, ".step", "sekarang tampil di halaman laporan pelapor", "sudah bertanya"),
+]
+
+
+def wording(browser, url):
+    hub = Hub(browser, url, viewport={"width": 1280, "height": 900})
+    wrong = []
+    for address, person, options, selector, there, gone in SAYS:
+        page = hub.open(address, person, **options)
+        try:
+            expect(page.locator(selector).first).to_contain_text(there, timeout=2500)
+            expect(page.locator(selector).first).not_to_contain_text(gone, timeout=500)
+        except AssertionError:
+            wrong.append((address, there))
+    assert not wrong, wrong
+
+    page = hub.open("tiket?situs=PJ-CONTOH", OWNER, empty=True)
+    assert "/sample/pk_" in page.get_by_role("link", name="Buka toko latihan").get_attribute("href")
+    page = hub.open("tiket?status=waiting", OWNER)
+    assert page.locator('[data-id="TK-TANYA"]').count() == 1 and page.locator('[data-id="TK-UJI"]').count() == 0
+
+    # The last message decides who is waited for.
+    page = hub.open("tiket/TK-SLIP", IT)
+    page.get_by_role("textbox", name="Balasan untuk pelapor").fill("Coba buka dari Edge ya.")
+    page.get_by_role("button", name="Kirim balasan").click()
+    expect(page.locator(".now")).to_contain_text("Sudah dibalas. Menunggu tanggapan pelapor.")
+
+    # A button that is switched off under the pointer looks switched off.
+    page = hub.open(SITE + "/batas", OWNER)
+    page.get_by_label("Laporan per hari").fill("150")
+    save = page.get_by_role("button", name="Simpan batas")
+    save.click()
+    expect(save).to_be_disabled()
+    page.wait_for_timeout(300)
+    color = "e => getComputedStyle(e).backgroundColor"
+    under = save.evaluate(color)
+    page.mouse.move(0, 0)
+    page.wait_for_timeout(300)
+    assert under == save.evaluate(color), under
+    hub.close()
+    print("PASS sentences that must match what Tara does")
+
+
 def sites(browser, url):
     hub = Hub(browser, url, viewport={"width": 1280, "height": 900})
     hub.page.add_init_script("""Object.defineProperty(navigator, 'clipboard',
@@ -363,7 +511,8 @@ def sites(browser, url):
     page.get_by_role("radio", name="WordPress").check()
     expect(page.locator(".snippet")).to_contain_text("wp_footer")
     page.get_by_role("button", name="Salin instruksi untuk developer").click()
-    assert "frame-src" in page.evaluate("copied")
+    copied = page.evaluate("copied")
+    assert "frame-src" in copied and "klik tombol laporan" in copied and "judul halaman" in copied and "hanya mencatat" not in copied
 
     # Minutes pass without a sign of the script.
     page.clock.install()
@@ -373,6 +522,7 @@ def sites(browser, url):
     page.clock.run_for(62_000)
     expect(page.get_by_text("Belum terlihat setelah satu menit")).to_be_visible()
     expect(page.locator(".check")).to_contain_text("Content-Security-Policy")
+    expect(page.locator(".check")).to_contain_text("Tombolnya sudah terlihat? Klik sekali")
     page.screenshot(path=SHOTS / "situs-baru-lambat-1280-light.png", full_page=True)
 
     page = hub.open("situs/PJ-PORTAL/kode", OWNER, cloud="tinfoil")
@@ -380,12 +530,15 @@ def sites(browser, url):
     page.get_by_role("button", name="Hubungkan GitHub").click()
     page.get_by_role("textbox", name="Kata sandi").fill(PASSWORD)
     page.get_by_role("button", name="Lanjutkan").click()
+    # A repository of another account needs the app there first.
+    expect(page.get_by_role("link", name="Pasang atau atur aplikasinya di GitHub")).to_have_attribute("href", "https://github.com/apps/contoh")
     page.get_by_label("Repository situs ini").select_option(label="nusantara/portal")
     page.get_by_role("button", name="Hubungkan repository").click()
     expect(page.get_by_text("Hanya membaca")).to_be_visible()
     page.get_by_role("radio", name=re.compile("^Cloud")).check()
     expect(page.locator(".access")).to_contain_text("Tinfoil")
     expect(page.locator(".access")).to_contain_text("pihak ketiga")
+    expect(page.locator(".access + .notice")).to_contain_text("Isi laporan")
     page.get_by_role("button", name="Simpan pilihan").click()
     expect(page.get_by_text("Akses kode menyala")).to_be_visible()
 
@@ -496,7 +649,7 @@ def run():
             if what in ("all", "shots"):
                 shots(browser, url, only)
             if what in ("all", "flows"):
-                for check in (inbox, approval, sites, account):
+                for check in (inbox, approval, moves, wording, sites, account):
                     if not only or only == check.__name__:
                         check(browser, url)
         finally:

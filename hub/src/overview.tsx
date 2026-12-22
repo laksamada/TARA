@@ -4,7 +4,7 @@ import { api, type ProjectSummary, type TicketRow } from "./api"
 import { useData, type Loaded } from "./data"
 import { link } from "./route"
 import { can, Empty, Failed, Loading, Old, Tag, useAuth, When } from "./ui"
-import { ago, host, number, SITE, TICKET } from "./words"
+import { ago, host, number, siteState, TICKET } from "./words"
 
 export function Overview({ projects }: { projects: Loaded<ProjectSummary[]> }) {
   const { session } = useAuth()
@@ -108,21 +108,22 @@ function Sites({ sites, code }: { sites: ProjectSummary[]; code: boolean }) {
         </tr>
       </thead>
       <tbody>
-        {sites.map(site => (
-          <tr key={site.id}>
+        {sites.map(site => {
+          const state = siteState(site)
+          return <tr key={site.id}>
             <th scope="row">
               <a href={link("tiket", { situs: site.id })}>{site.name}</a>{site.sample && <Tag>Contoh</Tag>}
               <small>{site.origins[0] ? host(site.origins[0]) : "Tanpa alamat"}</small>
             </th>
             <td data-label="Status">
-              <a className={"site-state " + site.status} href={link("situs/" + site.id + (site.status === "waiting" ? "/pasang" : ""))}>{SITE[site.status]}<span className="visually-hidden">, pengaturan {site.name}</span></a>
+              <a className={"site-state " + state.look} href={link("situs/" + site.id + (state.look === "waiting" ? "/pasang" : ""))}>{state.name}<span className="visually-hidden">, pengaturan {site.name}</span></a>
             </td>
             <td data-label="Belum dibaca" className="num" data-zero={!site.unread || undefined}>{number(site.unread)}</td>
             <td data-label="Terbuka" className="num" data-zero={!site.open || undefined}>{number(site.open)}</td>
             {code && <td data-label="Usulan" className="num" data-zero={!site.proposals || undefined}>{number(site.proposals)}</td>}
             <td data-label="Laporan terakhir">{site.last_report_at ? <When at={site.last_report_at}>{ago(site.last_report_at)}</When> : <span className="muted">Belum ada</span>}</td>
           </tr>
-        ))}
+        })}
       </tbody>
     </table>
   )

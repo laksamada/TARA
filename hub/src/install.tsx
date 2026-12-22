@@ -34,8 +34,8 @@ export function Snippets({ project }: { project: Project }) {
     `Tolong pasang tombol laporan Tara di ${project.name} (${project.origins.join(", ")}).`,
     "", "1. Tempel kode ini di semua halaman, tepat sebelum </body>:", "", project.snippet, "",
     "2. Kalau situs memakai Content-Security-Policy, tambahkan alamat ini ke script-src dan frame-src:", "", session.intake_origin, "",
-    "3. Deploy, lalu buka situsnya sekali. Tombol laporan akan muncul di pojok halaman.", "",
-    "Kode ini bukan rahasia, jadi aman ada di HTML. Tara hanya mencatat pesan error dan alamat permintaan yang gagal, bukan isi formulir, cookie, atau kata sandi.",
+    "3. Deploy, buka situsnya, lalu klik tombol laporan di pojok halaman sekali supaya Tara mengenalinya.", "",
+    "Kode ini bukan rahasia, jadi aman ada di HTML. Saat seseorang mengirim laporan, Tara ikut menerima alamat dan judul halaman, jenis browser, ukuran layar, bahasa, versi situs, pesan error beserta lokasinya di kode, dan alamat permintaan yang gagal. Isi formulir, cookie, dan kata sandi di situs tidak diambil.",
   ].join("\n")
   return (
     <div className="stack">
@@ -89,7 +89,9 @@ export function LiveCheck({ project, watch = false }: { project: Project; watch?
   return (
     <div className="check">
       <ul className="checks" aria-live="polite">
-        <Check step={data.script} waiting={waiting} title="Kode Tara terbaca di situsmu" />
+        <Check step={data.script} waiting={waiting && !refused} title="Kode Tara terbaca di situsmu">
+          {refused && "Terbaca, tetapi dari alamat yang belum terdaftar."}
+        </Check>
         <Check step={data.origin} waiting={waiting} bad={Boolean(refused && !data.origin.ok)} title="Alamat situsnya terdaftar" />
         <Check step={data.report} waiting={waiting} title="Laporan pertama masuk">
           {!data.report.ok && data.origin.ok && "Klik tombol laporan di situsmu dan kirim satu pesan uji."}
@@ -102,6 +104,7 @@ export function LiveCheck({ project, watch = false }: { project: Project; watch?
       {refused && (
         <Notice tone="wait" title="Ada alamat yang belum terdaftar">
           <p>Kode Tara dibuka dari <code>{refused.origin}</code> <When at={refused.at}>{ago(refused.at)}</When> dan ditolak. Daftarkan hanya kalau itu memang situsmu.</p>
+          {!data.script.ok && project.origins[0] && <p>Kalau bukan, pastikan kodenya sudah terbit di <code>{project.origins[0]}</code>.</p>}
           {can(session.role, "owner") && <Button type="button" kind="plain" busy={add.busy} onClick={() => void add.run(async () => {
             await api.addOrigin(project.id, refused.origin)
             await install.refresh()
@@ -114,6 +117,7 @@ export function LiveCheck({ project, watch = false }: { project: Project; watch?
         <Notice tone="wait" title="Belum terlihat setelah satu menit">
           <ul className="plain-list">
             {!data.script.ok && <>
+              <li>Tombolnya sudah terlihat? Klik sekali supaya Tara mengenalinya.</li>
               <li>Perubahannya mungkin belum terbit. Buka sumber halaman, lalu cari kata "tara".</li>
               <li>Halaman yang terbuka masih versi lama dari cache. Coba muat ulang dengan Ctrl+Shift+R.</li>
               <li>Situsmu memakai Content-Security-Policy. Tambahkan <code>{session.intake_origin}</code> ke <code>script-src</code> dan <code>frame-src</code>.</li>

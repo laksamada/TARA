@@ -5,7 +5,7 @@ import { useData } from "./data"
 import { go, link } from "./route"
 import type { SiteProps } from "./site"
 import { Button, Dialog, ErrorText, Field, Loading, Notice, Tag, toast, useAction, useAuth } from "./ui"
-import { active, moment, processor } from "./words"
+import { active, moment, processor, reader } from "./words"
 
 const KIND = { github: "GitHub", local: "Folder di server ini", sample: "Repository contoh bawaan Tara" }
 
@@ -19,7 +19,7 @@ export function CodeAccess({ project, update, refresh, owner, query }: SiteProps
   const cloudReady = active(models.cloud)
   const options: { value: Access; name: string; text: string; blocked: string | null }[] = [
     { value: "off", name: "Mati", text: "Tara tidak membaca kode. Tiket tetap berjalan, dan developer mencari penyebabnya sendiri.", blocked: null },
-    { value: "local", name: "Lokal saja", text: "Dibaca model di komputer atau jaringanmu sendiri. Kode tidak dikirim ke perusahaan lain.",
+    { value: "local", name: "Lokal saja", text: "Dibaca model di komputer atau jaringanmu sendiri. Kode tidak dikirim ke perusahaan lain. Perlu model lokal yang sudah berjalan.",
       blocked: !repo ? "Hubungkan repository dulu." : !models.local ? "Server ini belum terhubung ke model lokal." : null },
     { value: "cloud", name: "Cloud tanpa penyimpanan",
       text: !cloudReady ? "Potongan kode dikirim ke model di luar servermu, dengan syarat tidak disimpan dan tidak dipakai melatih model."
@@ -66,7 +66,7 @@ export function CodeAccess({ project, update, refresh, owner, query }: SiteProps
           ))}
         </fieldset>
         {choice === "cloud" && project.code_access !== "cloud" && models.cloud !== "scripted" && (
-          <Notice tone="wait" title="Kode akan keluar dari servermu"><p>Berkas yang relevan dari <code>{repo?.name}</code> dikirim setiap kali pencarian dimulai. Pastikan kamu berhak membagikannya.</p></Notice>
+          <Notice tone="wait" title="Kode akan keluar dari servermu"><p>Setiap pencarian mengirim berkas yang relevan dari <code>{repo?.name}</code> dan paling banyak 500 nama berkas. Isi laporan, error yang tercatat, jejak error, dan petunjuk dari developer ikut dikirim. Pastikan kamu berhak membagikannya.</p></Notice>
         )}
         {owner
           ? <><ErrorText>{save.error}</ErrorText>
@@ -74,7 +74,11 @@ export function CodeAccess({ project, update, refresh, owner, query }: SiteProps
           : <p className="hint">Hanya pemilik yang bisa mengubah pilihan ini.</p>}
       </form>
 
-      <div className="block"><h3>Yang tidak pernah dibaca</h3>
+      <div className="block"><h3>Siapa yang membaca laporan</h3>
+        <p>{reader(models.triage)}</p>
+        <p className="hint">Ini diatur pengelola server dan tidak berubah oleh pilihan akses kode di atas.</p>
+      </div>
+      <div className="block"><h3>Yang tidak pernah dibaca dari repository</h3>
         <ul className="plain-list">
           <li>Berkas <code>.env</code>, kunci, sertifikat, dan berkas kredensial</li>
           <li>Database, hasil dump, arsip, dan berkas biner</li>
@@ -89,6 +93,8 @@ export function CodeAccess({ project, update, refresh, owner, query }: SiteProps
   )
 }
 
+const viaGitHub = (connected: boolean) => connected ? "Ganti lewat GitHub" : "Hubungkan GitHub"
+
 function Connect({ project, connected, picking, update, refresh }: {
   project: string; connected: boolean; picking: boolean; update: SiteProps["update"]; refresh: () => Promise<void>
 }) {
@@ -96,12 +102,12 @@ function Connect({ project, connected, picking, update, refresh }: {
   const [local, setLocal] = useState(false)
   const [leaving, setLeaving] = useState(false)
   const { busy, error, run } = useAction()
-  if (picking) return <Pick project={project} update={update} />
+  if (picking) return <Pick project={project} connected={connected} update={update} />
   return (
     <>
       <div className="actions">
         <Button type="button" kind={connected ? "plain" : "main"} busy={busy && !leaving} disabled={!session.github.configured} icon={<GithubLogoIcon aria-hidden="true" />}
-          onClick={() => void run(() => guarded(async () => { location.assign((await api.githubRepo(project)).url) }))}>{connected ? "Ganti lewat GitHub" : "Hubungkan GitHub"}</Button>
+          onClick={() => void run(() => guarded(async () => { location.assign((await api.githubRepo(project)).url) }))}>{viaGitHub(connected)}</Button>
         <Button type="button" kind="plain" onClick={() => setLocal(true)}>Pakai folder di server</Button>
         {connected && <Button type="button" kind="quiet" onClick={() => setLeaving(true)}>Lepas repository</Button>}
       </div>
@@ -145,16 +151,18 @@ function LocalFolder({ project, close, update }: { project: string; close: () =>
   )
 }
 
-function Pick({ project, update }: { project: string; update: SiteProps["update"] }) {
-  const { guarded } = useAuth()
+function Pick({ project, connected, update }: { project: string; connected: boolean; update: SiteProps["update"] }) {
+  const { session, guarded } = useAuth()
   const choices = useData("choices/" + project, signal => api.repoChoices(project, signal))
   const [id, setId] = useState("")
   const [branch, setBranch] = useState("")
   const { busy, error, run } = useAction()
   const back = link("situs/" + project + "/kode")
+  const { install_url } = session.github
+  const missing = install_url && <p className="hint">Repository tidak ada di daftar? <a href={install_url} target="_blank" rel="noreferrer">Pasang atau atur aplikasinya di GitHub</a>. Setelah itu <a href={back}>kembali ke pengaturan kode</a> dan tekan {viaGitHub(connected)} lagi.</p>
   if (choices.loading) return <Loading rows={2} label="Memuat repository dari GitHub" />
   if (!choices.data?.repos.length) {
-    return <Notice tone="wait"><p>{choices.error?.message ?? "Pemasangan GitHub ini belum memberi akses ke repository mana pun."}</p><p><a href={back}>Hubungkan ulang</a></p></Notice>
+    return <Notice tone="wait"><p>{choices.error?.message ?? "Pemasangan GitHub ini belum memberi akses ke repository mana pun."}</p><p><a href={back}>Hubungkan ulang</a></p>{missing}</Notice>
   }
   return (
     <form className="stack" onSubmit={event => {
@@ -167,6 +175,7 @@ function Pick({ project, update }: { project: string; update: SiteProps["update"
           {choices.data!.repos.map(repo => <option key={repo.id} value={repo.id}>{repo.name}</option>)}
         </select>}
       </Field>
+      {missing}
       <Field label="Cabang yang terpasang di situs">{props => <input {...props} className="mono" required spellCheck={false} value={branch} onChange={event => setBranch(event.target.value)} />}</Field>
       <ErrorText>{error}</ErrorText>
       <div className="actions"><Button type="submit" busy={busy}>Hubungkan repository</Button><a className="button quiet" href={back}>Batal</a></div>

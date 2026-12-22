@@ -12,7 +12,7 @@ export type Ticket = {
 export type Problem = {
   id: string; project: string; title: string; status: ProblemStatus; signature: string | null; traceback: string | null; regressions: number
   job: Job | null; started?: number; proposal: Proposal | null; history: Proposal[]; handoff: Handoff | null
-  released: { at: string; version: string | null; by: string } | null; timeline: TimelineEvent[]; staleOnApprove?: boolean
+  released: { at: string; version: string | null; by: string } | null; closed?: { at: string; by: string; reason: string }; timeline: TimelineEvent[]; staleOnApprove?: boolean
 }
 export type State = ReturnType<typeof build>
 
@@ -99,6 +99,8 @@ function project(id: string, name: string, origin: string, rest: Partial<Project
   }
 }
 
+const EXTENSION = "Error ini datang dari ekstensi di browsermu, bukan dari toko. Matikan ekstensinya, lalu coba lagi."
+
 export function build() {
   const members: (Member & { password: string })[] = [
     { id: "US-RANI", name: "Rani Wijaya", email: "pemilik@contoh.test", role: "owner", projects: null, you: false, password: "contoh-uji-lokal" },
@@ -115,7 +117,7 @@ export function build() {
     project("PJ-KOPERASI", "Koperasi Harapan Jaya Sejahtera Cabang Bandung Selatan", "https://koperasi-harapan-jaya-sejahtera.test", { status: "waiting" }),
     project("PJ-ARSIP", "Arsip Lama", "http://arsip.nusantara.test:8443", { status: "disabled" }),
     project("PJ-CONTOH", "Toko contoh", "http://127.0.0.1:8080", {
-      sample: true, code_access: "cloud", repo: { kind: "sample", name: "toko-contoh", branch: "main", connected_at: ago(60_000) },
+      sample: true, status: "waiting", code_access: "cloud", repo: { kind: "sample", name: "toko-contoh", branch: "main", connected_at: ago(60_000) },
     }),
   ]
   const notes: Record<string, Note[]> = {
@@ -155,6 +157,8 @@ export function build() {
       released: { at: ago(700), version: "2.4.0", by: "Bagas Pratama" }, timeline: [event(700, "released", "Bagas Pratama", "Dirilis dalam versi 2.4.0.")] },
     { id: "PB-CUTI", project: "PJ-PORTAL", title: "Pengajuan cuti berhenti di langkah terakhir", status: "open", signature: "POST /cuti/kirim 500", regressions: 0, traceback: null, job: null, proposal: null, history: [], handoff: null, released: null,
       timeline: [event(220, "problem", "Sinta Lestari", "Masalah dicatat dari TK-CUTI.")] },
+    { id: "PB-TUTUP", project: "PJ-MELATI", title: "Error dari ekstensi browser di halaman barang", status: "closed", signature: "Error: Extension context invalidated @ /inject.js", regressions: 0, traceback: null, job: null, proposal: null, history: [], handoff: null, released: null,
+      closed: { at: ago(3000), by: "Bagas Pratama", reason: EXTENSION }, timeline: [event(3300, "problem", "Tara", "Masalah dicatat dari TK-EKSTENSI."), event(3000, "closed", "Bagas Pratama", EXTENSION)] },
     { id: "PB-CONTOH", project: "PJ-CONTOH", title: "Tombol bayar tidak merespons", status: "proposed", signature: "TypeError: Cannot read properties of null @ /checkout.js", regressions: 0, traceback: null, job: null, history: [], handoff: null, released: null,
       proposal: proposal("PR-CONTOH", "PB-CONTOH", SHOP, { scripted: true, model: "scripted", processor: "Jawaban contoh", summary: "Keranjang tanpa voucher membuat total gagal dihitung.", reason: "cart.voucher bernilai null.", files: [{ path: "src/checkout.js", added: 1, removed: 1, sensitive: false }],
         citations: [cite("src/checkout.js", 23, "Cannot read properties of null", "  return sum - cart.voucher.amount")], tests: ["Bayar tanpa voucher"], files_read: ["src/checkout.js"] }), timeline: [event(60, "problem", "Tara", "Masalah dicatat dari TK-CONTOH.")] },
@@ -182,6 +186,8 @@ export function build() {
     { id: "TK-LAMA", project: "PJ-MELATI", message: "Filter harga tidak jalan", status: "unconfirmed", unread: false, page: "/katalog", problem: null, name: null, created: 30_000, signals: null, timeline: [event(30_000, "received", "Tara", "Laporan diterima."), event(4000, "unconfirmed", "Tara", "Tidak ada konfirmasi selama 14 hari.", true)] },
     { id: "TK-KERANJANG", project: "PJ-MELATI", message: "Keranjang saya di HP kok kosong", status: "explained", unread: false, page: "/keranjang", problem: null, name: "Fitri", created: 2600, signals: signals("/keranjang", null, null), outcome: "Keranjang disimpan di perangkat yang kamu pakai. Kalau pindah ke ponsel, pilih lagi barangnya di sana.", timeline: [event(2600, "received", "Tara", "Laporan diterima."), event(2599, "explained", "Tara", "Dijawab dengan catatan \"Isi keranjang berbeda di perangkat lain\".")] },
     { id: "TK-BERES", project: "PJ-PORTAL", message: "Tanggal lahir di profil mundur sehari", status: "verified", unread: false, page: "/profil", problem: null, name: "Sari", created: 9000, signals: null, timeline: [event(9000, "received", "Tara", "Laporan diterima."), event(5000, "confirmed", "Sari", "Pelapor memastikan sudah bisa.", true)] },
+    { id: "TK-EKSTENSI", project: "PJ-MELATI", message: "Muncul tulisan error merah di halaman barang", status: "closed", unread: false, page: "/barang/:id", problem: "PB-TUTUP", name: "Yoga", created: 3301, signals: signals("/barang/:id", "Error: Extension context invalidated", null), outcome: EXTENSION, timeline: [event(3301, "received", "Tara", "Laporan diterima."), event(3000, "closed", "Bagas Pratama", EXTENSION, true)] },
+    { id: "TK-UJI", project: "PJ-PORTAL", message: "Uji pemasangan Tara.", status: "received", unread: false, page: "/", problem: null, name: null, test: true, created: 14_000, signals: signals("/", null, null), timeline: [event(14_000, "received", "Tara", "Laporan uji diterima.")] },
     { id: "TK-TUTUP", project: "PJ-PORTAL", message: "tes tes 123", status: "closed", unread: false, page: "/", problem: null, name: null, test: true, created: 12_000, signals: null, outcome: "Laporan percobaan.", timeline: [event(12_000, "received", "Tara", "Laporan uji diterima."), event(11_990, "closed", "Sinta Lestari", "Laporan percobaan.", true)] },
     { id: "TK-CONTOH", project: "PJ-CONTOH", message: "Tombol bayar tidak bisa diklik", status: "code", unread: false, page: "/checkout", problem: "PB-CONTOH", name: "Contoh pelapor", test: true, created: 61, signals: signals("/checkout", "TypeError: Cannot read properties of null (reading 'amount')", stack), timeline: [event(61, "received", "Tara", "Laporan contoh.")] },
   ]

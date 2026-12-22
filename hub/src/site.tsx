@@ -7,7 +7,7 @@ import { toOrigin } from "./newsite"
 import { go, link } from "./route"
 import { CodeAccess } from "./site-code"
 import { Button, can, Dialog, Empty, ErrorText, Failed, Field, Loading, Notice, Old, Snippet, Tag, toast, useAction, useAuth, When } from "./ui"
-import { ago, dollars, host, number, SITE } from "./words"
+import { ago, dollars, host, number, siteState } from "./words"
 
 export type SiteProps = { project: Project; update: (project: Project) => void; refresh: () => Promise<void>; owner: boolean; query: URLSearchParams }
 type Section = { name: string; roles: Role[]; view: (props: SiteProps) => ReactNode }
@@ -33,13 +33,14 @@ export function SitePage({ id, section, query, projects }: { id: string; section
       {project.error ? <Failed error={project.error} retry={() => void project.refresh()} /> : <Loading rows={6} label="Memuat situs" />}</div>
   }
   const current = SECTIONS[section]
+  const state = siteState(data)
   const refresh = async () => { await Promise.all([project.refresh(), projects.refresh()]) }
   const update = (next: Project) => { put("project/" + id, next); void projects.refresh() }
   return (
     <div className="page site">
       <header className="page-head">
         <h1>{data.name} {data.sample && <Tag>Contoh</Tag>}</h1>
-        <p className="site-sub"><span className={"site-state " + data.status}>{SITE[data.status]}</span>{data.origins[0] && <span>{host(data.origins[0])}</span>}<a href={link("tiket", { situs: id })}>Buka tiketnya</a></p>
+        <p className="site-sub"><span className={"site-state " + state.look}>{state.name}</span>{data.origins[0] && <span>{host(data.origins[0])}</span>}<a href={link("tiket", { situs: id })}>Buka tiketnya</a></p>
         {project.error && <Old error={project.error} />}
       </header>
       <div className="site-body">
@@ -378,7 +379,7 @@ function Danger({ project, update }: SiteProps) {
   return (
     <>
       <div className="block risk"><h3>{off ? "Terima laporan lagi" : "Berhenti menerima laporan"}</h3>
-        <p>{off ? "Tombol laporan akan muncul lagi di situsmu tanpa mengubah kode." : "Tombol laporan hilang dari situsmu dan halaman laporan ditutup. Tiket lama tetap ada."}</p>
+        <p>{off ? "Formulir laporan bisa dipakai lagi tanpa mengubah kode." : "Tombolnya tetap terlihat, tetapi formulirnya tidak menerima laporan dan halaman laporan ditutup. Tiket lama tetap ada."}</p>
         <Button type="button" kind="plain" busy={busy && !asking} onClick={() => { if (off) void key("enable"); else ask("disable") }}>{off ? "Nyalakan laporan" : "Matikan laporan"}</Button>
         {!asking && <ErrorText>{error}</ErrorText>}
       </div>

@@ -3,7 +3,7 @@ import { GearSixIcon, MagnifyingGlassIcon, SealCheckIcon } from "@phosphor-icons
 import { api, type Page, type ProjectSummary, type TicketRow } from "./api"
 import { useData, type Loaded } from "./data"
 import { go, link } from "./route"
-import { Button, Empty, ErrorText, Failed, Loading, Old, Segments, Status, Tag, useAction, When } from "./ui"
+import { Button, Empty, ErrorText, Failed, Loading, Old, Segments, Status, Tag, useAction, useAuth, When } from "./ui"
 import { Ticket } from "./ticket"
 import { ago, TICKET } from "./words"
 
@@ -169,6 +169,7 @@ function Nothing({ q, status, site, keep }: { q: string; status: Filter; site?: 
       </Empty>
     )
   }
+  if (site?.sample && site.status !== "disabled" && status !== "done") return <Practice site={site} keep={keep} />
   if (site?.status === "waiting") {
     return (
       <Empty title="Situs ini belum terpasang" action={<a className="button main" href={link("situs/" + site.id + "/pasang")}>Lanjutkan pemasangan</a>}>
@@ -186,6 +187,20 @@ function Nothing({ q, status, site, keep }: { q: string; status: Filter; site?: 
     <Empty title={text[0]} mood={status === "todo" ? "idle" : undefined}
       action={status !== "semua" && <a className="button plain" href={link("tiket", { ...keep, status: "semua" })}>Lihat semua tiket</a>}>
       {text[1]}
+    </Empty>
+  )
+}
+
+/** The sample shop needs no installation. Its report is the quickest way to see what Tara does. */
+function Practice({ site, keep }: { site: ProjectSummary; keep: Record<string, string> }) {
+  const { session } = useAuth()
+  const project = useData("project/" + site.id, signal => api.project(site.id, signal))
+  return (
+    <Empty title="Coba laporkan masalah di toko latihan" mood="idle" action={<>
+      {project.data && <a className="button main" href={`${session.intake_origin}/sample/${project.data.site_key}`} target="_blank" rel="noreferrer noopener">Buka toko latihan</a>}
+      <a className="button plain" href={link("tiket", { ...keep, status: "done" })}>Lihat contoh tiket selesai</a>
+    </>}>
+      Tombol Bayar di sana sengaja dibuat gagal sampai perbaikannya dirilis. Klik, lalu laporkan lewat tombol di pojok halaman. Laporanmu masuk ke daftar ini.
     </Empty>
   )
 }

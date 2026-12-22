@@ -3,7 +3,7 @@ import { DownloadSimpleIcon, FlaskIcon } from "@phosphor-icons/react"
 import { api, ApiError, type Citation, type ProblemDetail, type Proposal } from "./api"
 import { useData } from "./data"
 import { Diff } from "./diff"
-import { FilesRead, Release } from "./problem"
+import { FilesRead, Move, Release } from "./problem"
 import { Button, Dialog, ErrorText, Field, Loading, Notice, Snippet, toast, useAction, useAuth } from "./ui"
 import { useDraft } from "./ticket"
 import { ago, CONFIDENCE, moment, place } from "./words"
@@ -204,10 +204,16 @@ function Approved({ proposal, problem, heading, changed, refresh }: Props) {
           <Snippet label="Perintah untuk menerapkan patch" code={"git apply " + file} />
         </li>
         <li><h3>Uji dan rilis</h3>
-          <p>Setelah versi baru terpasang di situs, tandai di sini. Tara akan bertanya ke pelapor apakah sudah bisa.</p>
+          <p>Setelah versi baru terpasang di situs, tandai di sini. Pertanyaan "Sudah bisa?" lalu tampil di halaman laporan pelapor.</p>
           <Release problem={problem} heading={heading} changed={changed} refresh={refresh} />
         </li>
       </ol>
+      <div className="alternative">
+        <p>Perbaikannya tidak lolos uji? Kembalikan supaya penyebabnya bisa dicari lagi.</p>
+        <Move problem={problem} changed={changed} to="reopen" label="Kembalikan ke daftar">
+          Usulan yang sudah disetujui tidak berlaku lagi, dan tiketnya kembali ke Perlu perbaikan. Alasanmu hanya dibaca tim.
+        </Move>
+      </div>
     </section>
   )
 }

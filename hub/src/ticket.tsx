@@ -71,7 +71,7 @@ function Detail({ ticket, heading, changed, stale }: {
       <section className="now" aria-label="Status">
         <div className="now-state">
           <Status state={TICKET[ticket.status]} />
-          <p>{TICKET[ticket.status].next}</p>
+          <p>{outlook(ticket)}</p>
         </div>
         {ticket.outcome_note && <figure className="answer"><figcaption>Yang dibaca pelapor</figcaption><blockquote>{ticket.outcome_note}</blockquote></figure>}
         <Path state={TICKET[ticket.status]} />
@@ -93,6 +93,15 @@ function Detail({ ticket, heading, changed, stale }: {
       <Conversation ticket={ticket} changed={changed} />
     </>
   )
+}
+
+/** What happens next, in words. */
+function outlook(ticket: TicketDetail) {
+  if (ticket.test && ticket.status === "received") return "Laporan uji sudah masuk. Tidak ada yang perlu ditangani."
+  const last = ticket.timeline.filter(event => event.public && SPOKEN.includes(event.kind)).at(-1)
+  if (ticket.status === "it" && last?.author === "team") return "Sudah dibalas. Menunggu tanggapan pelapor."
+  if (["released", "unconfirmed", "verified"].includes(ticket.status) && last?.kind === "reply" && last.author === "reporter") return "Pelapor menulis lagi. Baca pesannya di bawah."
+  return TICKET[ticket.status].next
 }
 
 /** What staff can do now. Decisions that are already settled show no buttons. */
@@ -348,7 +357,7 @@ function Conversation({ ticket, changed }: { ticket: TicketDetail; changed: () =
           placeholder={kind === "reply" ? "Tulis dengan bahasa sehari-hari" : "Tulis yang perlu diketahui rekanmu"} />
         <ErrorText>{error}</ErrorText>
         <div className="composer-foot">
-          <p>{kind === "reply" ? "Pelapor akan membaca pesan ini." : "Hanya tim yang bisa melihat."}</p>
+          <p>{kind === "reply" ? "Terlihat di halaman laporan pelapor. Tara tidak mengirim pesan ke kontaknya." : "Hanya tim yang bisa melihat."}</p>
           <Button type="submit" busy={busy} icon={kind === "reply" ? <PaperPlaneRightIcon aria-hidden="true" /> : undefined}>
             {kind === "reply" ? "Kirim balasan" : "Simpan catatan"}
           </Button>

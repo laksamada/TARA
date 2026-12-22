@@ -3,8 +3,8 @@ import type { Connect } from "vite"
 import type { ProblemDetail, Project, Role, Session, TicketDetail, TicketRow } from "../src/api"
 import { ago, build, nextProposal, type Problem, type State, type Ticket } from "./data.ts"
 
-type Options = { empty: boolean; fail: string; delay: number; cloud: string; local: boolean; stopped: boolean; kit: boolean; signup: boolean; freshAuth: boolean; diff: string }
-const normal: Options = { empty: false, fail: "", delay: 0, cloud: "openrouter-tee", local: false, stopped: false, kit: true, signup: true, freshAuth: false, diff: "" }
+type Options = { empty: boolean; fail: string; delay: number; cloud: string; local: boolean; stopped: boolean; kit: boolean; signup: boolean; triage: string; freshAuth: boolean; diff: string }
+const normal: Options = { empty: false, fail: "", delay: 0, cloud: "openrouter-tee", local: false, stopped: false, kit: true, signup: true, triage: "scripted", freshAuth: false, diff: "" }
 const OPEN = ["received", "question", "it", "code", "fixing", "released"]
 const STATUS: Record<string, string[]> = {
   todo: ["it", "code", "fixing"], waiting: ["received", "question", "released"], done: ["explained", "verified", "unconfirmed", "closed"],
@@ -43,7 +43,7 @@ export function mock(): Connect.NextHandleFunction {
     user: { id: me().id, name: me().name, email: me().email }, org: { id: "OR-1", name: "Nusantara Digital" }, role: me().role, csrf: "mock-token",
     orgs: [{ id: "OR-1", name: "Nusantara Digital", role: me().role }, { id: "OR-2", name: "Studio Kecil", role: "owner" }],
     reauth_until: reauth > Date.now() ? new Date(reauth).toISOString() : null, kit: options.kit, intake_origin: "http://127.0.0.1:8080",
-    models: { triage: "scripted", cloud: options.cloud, local: options.local, stopped: options.stopped }, github: { configured: true, install_url: "https://github.com/apps/contoh" },
+    models: { triage: options.triage, cloud: options.cloud, local: options.local, stopped: options.stopped }, github: { configured: true, install_url: "https://github.com/apps/contoh" },
   })
   const summary = (project: Project) => {
     const own = state.tickets.filter(ticket => ticket.project === project.id)
@@ -91,7 +91,7 @@ export function mock(): Connect.NextHandleFunction {
   const blocked = (problem: Problem) => {
     const project = state.projects.find(entry => entry.id === problem.project)!
     if (options.stopped) return "Pembacaan kode sedang dihentikan oleh pengelola server."
-    if (!project.repo) return "Hubungkan repository situs ini dulu."
+    if (!project.repo) return "Repository situs ini belum terhubung. Pemilik bisa menghubungkannya di pengaturan kode."
     if (project.code_access === "off") return "Akses kode situs ini masih mati. Pemilik bisa menyalakannya di pengaturan kode."
     return problem.status === "open" ? null : "Pencarian penyebab sedang berjalan."
   }
@@ -101,7 +101,7 @@ export function mock(): Connect.NextHandleFunction {
     return { ...card(problem), title: problem.title, project: named(problem.project), signature: problem.signature, regressions: problem.regressions,
       tickets: state.tickets.filter(entry => entry.problem === problem.id).map(row), traceback: problem.traceback, job: problem.job, proposal: problem.proposal,
       history: problem.history.map(({ id, state, summary, created_at }) => ({ id, state, summary, created_at })), handoff: problem.handoff,
-      can_analyse: { ok: !reason, reason }, released: problem.released, timeline: problem.timeline }
+      can_analyse: { ok: !reason, reason }, released: problem.released, closed: problem.closed ?? null, timeline: problem.timeline }
   }
   const page = <T,>(items: T[], before: string | null) => {
     const start = Number(before ?? 0)
@@ -180,7 +180,7 @@ export function mock(): Connect.NextHandleFunction {
         const pending = project.status === "waiting"
         const seen = !pending || (project.id === "PJ-BARU" && checked > 0 && Date.now() - checked > 1200)
         const step = (ok: boolean) => ({ ok, at: ok ? ago(2) : null })
-        return { script: step(seen || pending && project.id === "PJ-KOPERASI"), origin: step(seen), report: step(!pending), identity: step(project.identity_enabled),
+        return { script: step(seen), origin: step(seen), report: step(!pending), identity: step(project.identity_enabled),
           refused: project.id === "PJ-KOPERASI" ? { origin: "https://www.koperasi-harapan-jaya-sejahtera.test", at: ago(4) } : null, checked_at: checked ? ago((Date.now() - checked) / 60_000) : null }
       }
       if (part === "notes") {
@@ -211,7 +211,7 @@ export function mock(): Connect.NextHandleFunction {
 
     if (area === "tickets" && !id) {
       const [project, status, q] = ["project", "status", "q"].map(name => query.get(name) ?? "")
-      return page(state.tickets.filter(entry => sees(entry.project) && (!project || entry.project === project) && (!status || STATUS[status].includes(entry.status))
+      return page(state.tickets.filter(entry => sees(entry.project) && (!project || entry.project === project) && (!status || STATUS[status].includes(entry.status) && !(status === "waiting" && entry.test))
         && entry.message.toLowerCase().includes(q.toLowerCase())).sort((a, b) => a.created - b.created).map(row), query.get("before"))
     }
     if (area === "tickets") {
@@ -253,6 +253,28 @@ export function mock(): Connect.NextHandleFunction {
         for (const entry of state.tickets) if (entry.problem === id) entry.status = "released"
       }
       if (part === "verify") problem.status = "verified"
+      if (part === "reopen") {
+        const before = problem.status
+        if (!["fixing", "released", "verified", "closed"].includes(before)) throw new Refusal(409, "Masalah ini sudah ada di daftar.", "state")
+        if (problem.proposal) problem.history.unshift({ ...problem.proposal, state: "stale" })
+        if (before === "released" || before === "verified") problem.regressions++
+        const reason = problem.closed?.reason
+        Object.assign(problem, { status: "open", proposal: null, released: null, closed: undefined })
+        for (const entry of state.tickets) if (entry.problem === id && (["fixing", "released", "unconfirmed"].includes(entry.status)
+          || entry.status === "closed" && entry.outcome === reason)) entry.status = "code"
+        say(problem, "reopened", body.reason)
+      }
+      if (part === "close") {
+        if (problem.status !== "open") throw new Refusal(409, "Hanya masalah yang belum dikerjakan yang bisa ditutup.", "state")
+        problem.status = "closed"
+        problem.closed = { at: ago(0), by: me().name, reason: body.reason }
+        for (const entry of state.tickets) if (entry.problem === id && ["code", "it"].includes(entry.status)) {
+          entry.status = "closed"
+          entry.outcome = body.reason
+          say(entry, "closed", body.reason, true)
+        }
+        say(problem, "closed", body.reason)
+      }
       return detail(problem)
     }
     if (area === "jobs") {

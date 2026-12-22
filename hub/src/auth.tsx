@@ -63,7 +63,7 @@ export function LoginPage({ signup, expired, enter }: { signup: boolean; expired
       <p className="aside-text">
         {signup
           ? <>Baru pertama memasang Tara? <a href={link("daftar")}>Buat akun pemilik</a></>
-          : "Belum punya akun? Minta tautan undangan ke pemilik organisasimu. Lupa kata sandi juga lewat pemilik."}
+          : "Belum punya akun? Minta tautan undangan ke pemilik organisasimu. Lupa kata sandi? Minta tautan dari pemilik. Kalau kamu pemilik satu-satunya, minta pengelola server membuatnya."}
       </p>
     </Door>
   )
