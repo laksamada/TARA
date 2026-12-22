@@ -5,7 +5,7 @@ Starts the optional local model for Tara on this computer only.
   powershell -ExecutionPolicy Bypass -File scripts/local_model.ps1
 
 Nothing is downloaded before you answer the question. Stop the server with Ctrl+C.
-See docs/Local_Model.md.
+See "Use a model on your own computer" in README.md.
 #>
 param(
     [int]$Port = 8081,

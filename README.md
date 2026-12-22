@@ -8,7 +8,7 @@ The interface is in Indonesian. Code and documentation are in English.
 
 ## What happens to a report
 
-1. A visitor presses the button and describes the problem. The form also sends the page's address and title, the browser type, window size and language, the app version if the site sets one, and recent script errors and failed requests of that page. If the site passes the identity of a signed-in visitor to Tara, that is sent too. It does not collect request contents, headers, cookies, storage, page text or anything typed into the site.
+1. A visitor presses the button and describes the problem. The form also sends the page's address and title, the browser type, window size and language, the app version if the site sets one, and the script errors and failed requests of that page since Tara's script started. If the site passes the identity of a signed-in visitor to Tara, that is sent too. It does not collect request contents, headers, cookies, storage, page text or anything typed into the site.
 2. The visitor receives a link that shows the status and any reply. No account is needed.
 3. Tara masks email addresses, links, long numbers and secrets in the text. With a model switched on, it sorts the report: answered by one of your notes, needs a person, or probably a code fault. Without a model, every report goes straight to staff.
 4. For a code fault, a developer presses **Cari penyebab di kode**. Tara reads one commit of the connected repository and returns a proposed diff with the lines it relied on, or a handoff that lists what it checked.
@@ -38,7 +38,7 @@ The first start installs packages and builds the pages, so it needs the internet
 | `http://localhost:8080` | Tara for staff. The test panel is at `http://localhost:8080/#/uji` |
 | `http://127.0.0.1:8080` | Report forms and status pages |
 | `http://127.0.0.1:5101` | A small shop with a fault in its shipping costs, not connected yet |
-| `http://127.0.0.1:5102` | A leave request site, already connected |
+| `http://127.0.0.1:5102` | A leave request site with the tag and repository already in place. Tara shows it as installed after you open its report form once |
 | `http://127.0.0.1:5103` | A copy of the shop at an address that Tara does not know |
 
 The accounts and their generated passwords are in `var\kit\accounts.txt`. The test panel leads you from pasting the tag to installing a fix. The kit uses prepared answers instead of a model and labels them. It needs no keys and does not read your `.env`. Add `-Reset` to delete the kit's data and start over.
@@ -53,11 +53,39 @@ Add the site and its address in Tara. Tara shows the tag for that site. It looks
 <script src="https://report.example.com/widget/v1.js" data-site="pk_YOUR_SITE_KEY" crossorigin async></script>
 ```
 
-Paste it on every page, just before `</body>`. The key is not a secret. The form opens only on the addresses you listed for the site. If the site has a Content Security Policy, allow the report address in `script-src` and `frame-src`.
+Paste it on every page, just before `</body>`. For Next.js and other frameworks, use the snippet on the site's **Pemasangan** page: a framework that renders the whole document can remove a plain tag. The key is not a secret. The form opens only on the addresses you listed for the site. If the site has a Content Security Policy, allow the report address in `script-src` and `frame-src`.
+
+The tag loads without holding up the page. That has two consequences:
+
+- Script errors and failed requests from before Tara's script has loaded are not in the report. The **Pemasangan** page has an optional snippet for the start of `<head>` that keeps them.
+- If the Tara server accepts connections but never answers, the browser delays the page's `load` event until the connection ends. This matters only for a site that waits for `load`, for example to remove a loading screen. The **Pemasangan** page has a replacement for the tag that starts Tara after `load`. It misses more of the early errors. In Next.js, use `strategy="lazyOnload"`.
+
+Both snippets are inline scripts, so a Content Security Policy must allow them.
 
 Each site also has a report page of its own, `https://report.example.com/r/<site key>`, for when the site itself is down.
 
 To let Tara read code, connect a repository on the site's page and turn code access on. Access is off by default and set per site. `cloud` sends the relevant files to the configured provider. `local` uses a model in your own network. Files such as `.env`, keys and database dumps are never read.
+
+### Pass on who is signed in
+
+This is optional. It lets a signed-in visitor see their own reports on any device, and shows staff a verified name. An owner creates the secret under **Identitas pelapor** on the site's page, which also shows how your server builds the token. In the browser, hand Tara a function that fetches a fresh token:
+
+```js
+function connectTara() {
+  Tara.identify(async () => {
+    const answer = await fetch("/api/tara-token") // your own endpoint
+    if (answer.status === 401) return null        // nobody is signed in
+    if (!answer.ok) throw new Error("no token")
+    return await answer.text()
+  })
+}
+if (window.Tara?.identify) connectTara()
+else addEventListener("tara:ready", connectTara, { once: true })
+```
+
+- Return `null` only when nobody is signed in. A function that fails or takes longer than 4 seconds means "unknown", and the report is still sent without an identity.
+- Call `Tara.logout()` when someone signs out without a page load. Otherwise the next person at the same computer can see the earlier reports until Tara asks again.
+- `Tara.setContext({ release: "2.4.1" })` adds your app version to reports. It needs no identity.
 
 ## Run it for real
 
@@ -78,7 +106,7 @@ Put a reverse proxy with HTTPS in front of it that passes the original `Host` he
 
 ### Settings
 
-Tara reads environment variables. A local start without Docker also reads `.env` in the project folder.
+Tara reads environment variables. A local start without Docker also reads `.env` in the project folder. [.env.example](.env.example) lists the common ones first. The rest of that file belongs to the older programs.
 
 | Variable | Meaning |
 | --- | --- |
