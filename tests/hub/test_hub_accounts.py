@@ -25,6 +25,7 @@ def test_first_signup_creates_everything_once(world):
     assert all(part in cookie for part in ("HttpOnly", "SameSite=lax", "Path=/api")) and "Secure" not in cookie
     assert session["user"]["email"] == "ani@contoh.id" and session["user"]["name"] == "Ani S" and session["role"] == "owner"
     assert session["reauth_until"] and session["models"] == {"triage": "off", "cloud": "scripted", "local": True, "stopped": False}
+    assert session["local_repos"] is False
     [sample] = guest.ok("GET", "/projects")
     assert sample["sample"] and sample["unread"] == sample["open"] == 0 and sample["status"] == "waiting"
     [ticket] = guest.ok("GET", "/tickets")["items"]

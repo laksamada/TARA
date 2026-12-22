@@ -57,6 +57,14 @@ def plain_errors(app):
 
 class Pages(StaticFiles):
     """The compiled staff interface. Screens live in the URL fragment, so any page address opens the same file."""
+    def lookup_path(self, path):
+        try:
+            return super().lookup_path(path)
+        except PermissionError:
+            raise
+        except OSError:     # Windows reports an over-long or forbidden name this way.
+            return "", None
+
     async def get_response(self, path, scope):
         try:
             response = await super().get_response(path, scope)

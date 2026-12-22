@@ -3,14 +3,17 @@ import json
 from datetime import datetime, timezone
 from urllib.parse import urlsplit
 
-from tara.core.flow import REPLIED, closing, iso
+from tara.core.flow import ANSWERED, REPLIED, WORKING, closing, iso
 from tara.core.settings import Settings, loopback
 
 ROLES = {"owner": "pemilik", "developer": "pengembang", "it": "petugas IT"}
 # The list a ticket belongs to: todo, waiting or done. Expects the ticket as `t`.
-# Nothing is awaited for an installation test, because triage never reads it.
-STAGE = f"""CASE WHEN t.status IN ('it','code','fixing') OR {REPLIED} THEN 'todo'
-    WHEN t.status IN ('received','question','released') AND t.test=0 THEN 'waiting' ELSE 'done' END"""
+# Nothing is awaited for an installation test, because triage never reads it. A confirmed report stands for its problem
+# when that is open again and no other report does.
+STAGE = f"""CASE WHEN t.status IN ('it','code','fixing') AND NOT {ANSWERED} OR {REPLIED}
+    OR t.status='verified' AND EXISTS (SELECT 1 FROM problems b WHERE b.id=t.problem_id AND b.status IN {WORKING})
+        AND NOT EXISTS (SELECT 1 FROM tickets o WHERE o.problem_id=t.problem_id AND o.status IN ('it','code','fixing')) THEN 'todo'
+    WHEN t.status IN ('received','question','it','released') AND t.test=0 THEN 'waiting' ELSE 'done' END"""
 # Unread means changed since this person last opened it. Expects the ticket as `t` and one user id.
 UNREAD = "NOT EXISTS (SELECT 1 FROM reads r WHERE r.ticket_id=t.id AND r.user_id=? AND r.seen>=t.updated)"
 
@@ -34,7 +37,7 @@ def session(ctx, db, who):
         "user": {"id": who.user_id, "name": who.name, "email": who.email},
         "org": {"id": who.org_id, "name": who.org}, "orgs": [dict(row) for row in orgs], "role": who.role,
         "csrf": who.csrf, "reauth_until": iso(who.reauth) if who.recent else None, "kit": settings.kit,
-        "intake_origin": settings.intake_origin,
+        "intake_origin": settings.intake_origin, "local_repos": settings.local_repos is not None,
         "models": {"triage": settings.triage_route, "cloud": settings.cloud_route, "local": local_ready(settings),
                    "stopped": settings.stopped},
         "github": {"configured": github,
@@ -118,14 +121,14 @@ def note(row):
 
 # Tickets
 
-TICKETS = f"""SELECT t.*,p.name AS project,s.page,{UNREAD} AS unread FROM tickets t
-    JOIN projects p ON p.id=t.project_id LEFT JOIN signals s ON s.ticket_id=t.id"""
+TICKETS = f"""SELECT t.*,p.name AS project,s.page,b.status AS problem_status,{UNREAD} AS unread FROM tickets t
+    JOIN projects p ON p.id=t.project_id LEFT JOIN signals s ON s.ticket_id=t.id LEFT JOIN problems b ON b.id=t.problem_id"""
 
 
 def ticket_row(row):
     return {"id": row["id"], "project": {"id": row["project_id"], "name": row["project"]}, "message": row["message"],
             "status": row["status"], "unread": bool(row["unread"]), "verified_identity": row["reporter_sub"] is not None,
-            "page": row["page"], "problem_id": row["problem_id"], "test": bool(row["test"]),
+            "page": row["page"], "problem_id": row["problem_id"], "problem_status": row["problem_status"], "test": bool(row["test"]),
             "created_at": iso(row["created"]), "updated_at": iso(row["updated"])}
 
 

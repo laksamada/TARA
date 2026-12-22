@@ -171,6 +171,7 @@ def test_a_day_counts_from_the_question(tmp_path):
     with h.db.write() as db:
         assert triage.unanswered(db, h.now + 86399) == 0
         assert triage.unanswered(db, h.now + 86400) == 1
+        assert db.execute("SELECT question_answer FROM tickets").fetchone()[0] == ""
     assert h.rows("SELECT status FROM tickets") == [{"status": "received"}]
 
 
@@ -195,8 +196,10 @@ def test_route_off(tmp_path):
     row = h.triage("T1")
     assert (row["status"], row["reason"]) == ("it", triage.FAILURES["off"]) and row["title"].startswith("Tombol bayar")
     assert h.triage("T2", signals={"requests": [failure(403)]})["status"] == "it"
-    assert h.triage("T3", signals=FAULT)["status"] == "code"
-    assert not h.rows("SELECT * FROM calls")
+    # Nobody has read this report yet, so a recorded error is a hint for staff and not a decision.
+    row = h.triage("T3", signals=FAULT)
+    assert row["status"] == "it" and row["reason"].startswith("Browser mencatat") and row["reason"].endswith(triage.FAILURES["off"])
+    assert not h.rows("SELECT * FROM calls") and not h.rows("SELECT * FROM problems")
 
 
 @pytest.mark.parametrize("code", [c for c in ModelError.CODES if c != "off"])
@@ -205,6 +208,22 @@ def test_every_model_error_reaches_a_person(tmp_path, code):
     row = h.triage("T1", signals=FAULT)
     assert (row["status"], row["reason"]) == ("it", triage.FAILURES[code])
     assert job(h, "T1")["state"] == "done" and not h.rows("SELECT * FROM problems")
+
+
+def test_an_odd_problem_title_does_not_block_other_reports(tmp_path):
+    """Titles are cut after masking. The rest of a cut word can look like a password."""
+    from tara.ai.models import leaks
+    from tara.ai.remote import OpenRouter
+    h = hub(tmp_path, choice("it"))
+    title = triage.snippet("Muncul tulisan " + "merah " * 8 + "x password: tidak sesuai padahal benar")
+    assert title.endswith("password: tida…")
+    h.triage("T1")
+    with h.db.write() as db:
+        flow.to_problem(db, h.now, db.execute("SELECT * FROM tickets WHERE id='T1'").fetchone(), title=title)
+    h.triage("T2", "Tombol bayar diam saja")
+    assert h.fake.data["open_problems"]
+    body = OpenRouter("k").prepare("triage", triage.SYSTEM, h.fake.data, triage.Triage, LIMITS["triage"])
+    assert not leaks(body)
 
 
 def test_an_old_report_does_not_wait_for_the_model(tmp_path):

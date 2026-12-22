@@ -13,7 +13,7 @@ logging.getLogger("httpx").setLevel(logging.WARNING)
 ALLOWED = re.compile(r"https://(?:hooks\.slack\.com/services/[A-Za-z0-9/_-]{10,200}"
                      r"|discord\.com/api/webhooks/\d{5,30}/[A-Za-z0-9_-]{10,200})")
 TRANSPORT = None    # Replaced in tests.
-TEXT = {"it": "menunggu diperiksa petugas", "code": "perlu perbaikan kode"}
+TEXT = {"it": "menunggu diperiksa petugas", "code": "perlu perbaikan kode", "fixing": "masih bermasalah menurut pelapor"}
 REPLY = "menunggu balasan petugas"
 
 
@@ -45,7 +45,8 @@ def send(ctx, project_id, text):
 
 
 # One message per ticket, and another one only after its own reporter brought it back.
-WAITING = f"""FROM tickets t JOIN projects p ON p.id=t.project_id WHERE (t.status IN ('it','code') OR {flow.REPLIED})
+WAITING = f"""FROM tickets t JOIN projects p ON p.id=t.project_id WHERE (t.status IN ('it','code') OR {flow.REPLIED}
+        OR t.status='fixing' AND EXISTS (SELECT 1 FROM events e WHERE e.ticket_id=t.id AND e.kind='still_broken'))
     AND NOT EXISTS (SELECT 1 FROM events e WHERE e.ticket_id=t.id AND e.kind='alerted' AND e.id>coalesce(
         (SELECT max(b.id) FROM events b WHERE b.ticket_id=t.id AND b.kind IN ('still_broken','returned')),0))"""
 

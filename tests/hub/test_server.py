@@ -66,6 +66,13 @@ def test_an_unknown_host_gets_nothing(app, host):
     assert seen.status_code == 421 and seen.json() == UNSERVED
 
 
+def test_an_impossible_file_name_opens_the_staff_page(app):
+    staff = visit(app, HUB)
+    for path in ("a" * 300, "a" * 3000, "a%3Cb", "a%7Cb", "a%22b"):
+        assert staff.get("/" + path).text == staff.get("/").text, path[:20]
+    assert staff.get("/" + "a" * 300 + ".js").status_code == 404
+
+
 def test_two_host_headers_are_refused(app):
     seen = visit(app, HUB).get("/", headers=[("Host", "localhost:8080"), ("Host", "evil.example")])
     assert seen.status_code == 421

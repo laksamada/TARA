@@ -33,7 +33,7 @@ RULES = {
     ("POST", T + "/close"): (MEMBER, {"reason": "Selesai"}), ("POST", T + "/link"): (CODER, {"problem_id": "{problem}"}),
     ("GET", B): (CODER, None), ("POST", B + "/traceback"): (CODER, {"text": "Error"}), ("POST", B + "/analyse"): (CODER, {}),
     ("POST", B + "/take"): (CODER, {}), ("POST", B + "/release"): (CODER, {}),
-    ("POST", B + "/reopen"): (CODER, {"reason": "Uji gagal"}), ("POST", B + "/close"): (CODER, {"reason": "Bukan kerusakan"}),
+    ("POST", B + "/reopen"): (CODER, {"reason": "Uji gagal", "from": "fixing"}), ("POST", B + "/close"): (CODER, {"reason": "Bukan kerusakan"}),
     ("POST", B + "/verify"): (CODER, {"note": "Sudah diuji di produksi"}), ("POST", "/jobs/{job_id}/cancel"): (CODER, {}),
     ("GET", "/proposals"): (CODER, None), ("GET", R): (CODER, None), ("POST", R + "/approve"): (CODER, {"diff_hash": "{hash}", "base_commit": "c0ffee"}),
     ("POST", R + "/reject"): (CODER, {"reason": "Salah"}), ("GET", R + "/patch"): (CODER, None),

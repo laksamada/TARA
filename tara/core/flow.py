@@ -23,12 +23,16 @@ ANSWERS = {
 SHIPPED = "Perbaikan dirilis. Menunggu konfirmasi pelapor."
 WORKING = ("open", "analysing", "proposed", "fixing")
 # True while a reporter's message on a released report waits for staff. Expects the ticket as `t`.
-# What Tara announces by itself, such as the 14-day notice, answers nothing.
+# The outcome of a fix, such as the reporter's own yes, a check or the 14-day notice, answers no message. Neither does 'joined':
+# Tara itself linked the report to a problem that was released in the meantime.
 REPLIED = """(t.status IN ('released','unconfirmed','verified') AND coalesce((SELECT e.kind='reply' AND e.author='you'
-    FROM events e WHERE e.ticket_id=t.id AND e.public=1 AND NOT (e.author='tara' AND e.actor='Tara')
+    FROM events e WHERE e.ticket_id=t.id AND e.public=1 AND e.kind NOT IN ('confirmed','verified','unconfirmed','reopened','joined')
     ORDER BY e.id DESC LIMIT 1),0))"""
-
-
+# True while a report that staff answered waits for its reporter. Sending it to staff again ends that. Expects `t`.
+ANSWERED = """(t.status='it' AND coalesce((SELECT e.kind='reply' AND e.author='team' FROM events e WHERE e.ticket_id=t.id
+    AND e.kind IN ('reply','routed','returned','still_broken') ORDER BY e.id DESC LIMIT 1),0))"""
+# Every change moves the ticket's time by at least what the API shows, also when the clock stands still or goes back.
+LATER = "updated=max(?,updated+0.001)"
 
 
 class Conflict(Exception):
@@ -53,7 +57,7 @@ def audit(db, now, org, action, target, detail="", *, actor_id=None, actor="Tara
 
 def set_ticket(db, now, ticket_id, status, *, kind=None, answer=None, note=None):
     """kind selects the template in ANSWERS, or 'note' and 'staff' for text written by a person."""
-    db.execute("""UPDATE tickets SET status=?,answer_kind=?,answer=?,note_id=?,updated=?,
+    db.execute(f"""UPDATE tickets SET status=?,answer_kind=?,answer=?,note_id=?,{LATER},
                   released=CASE WHEN ?='released' THEN ? ELSE released END WHERE id=?""",
                (status, kind or status, answer, note, now, status, now, ticket_id))
 
@@ -78,8 +82,9 @@ def known(db, project, signature):
                       (project, signature)).fetchone() or row
 
 
-def to_problem(db, now, ticket, *, title, signature=None, problem_id=None, actor="Tara"):
-    """Link a ticket to a problem. A matching signature is the only automatic reason to share one."""
+def to_problem(db, now, ticket, *, title, signature=None, problem_id=None, actor=None):
+    """Link a ticket to a problem. A matching signature is the only automatic reason to share one. No actor means Tara."""
+    by_staff, actor = actor is not None, actor or "Tara"
     org, project = ticket["org_id"], ticket["project_id"]
     row = None
     if problem_id:
@@ -108,7 +113,7 @@ def to_problem(db, now, ticket, *, title, signature=None, problem_id=None, actor
     if old != key:
         event(db, now, org, "linked", "Dihubungkan ke " + key + ".", ticket=ticket["id"], actor=actor)
     if late:
-        event(db, now, org, "released", SHIPPED, ticket=ticket["id"], actor=actor, public=True)
+        event(db, now, org, "released" if by_staff else "joined", SHIPPED, ticket=ticket["id"], actor=actor, public=True)
     db.execute("UPDATE problems SET updated=? WHERE id=?", (now, key))
     return key
 
@@ -199,7 +204,8 @@ def confirm(db, now, ticket, works, detail=None):
     if problem and problem["status"] in ("released", "verified"):
         reopen(db, now, problem, "Pelapor " + ticket["id"] + " menyatakan masih bermasalah.")
     # Nobody works on a closed problem, so a person has to look at this report first.
-    set_ticket(db, now, ticket["id"], "code" if problem and problem["status"] != "closed" else "it")
+    status = "it" if not problem or problem["status"] == "closed" else "fixing" if problem["status"] == "fixing" else "code"
+    set_ticket(db, now, ticket["id"], status)
     event(db, now, org, "still_broken", detail or "Masih bermasalah.", ticket=ticket["id"], actor=who,
           author="you", public=True)
 
@@ -207,12 +213,12 @@ def confirm(db, now, ticket, works, detail=None):
 def wrote(db, now, ticket, text):
     """A reporter's message. After an answer or a release it asks for a person again."""
     back = ticket["status"] in ("explained", "closed")
-    late = ticket["status"] in ("released", "unconfirmed", "verified") and not db.execute(
-        f"SELECT {REPLIED} FROM tickets t WHERE t.id=?", (ticket["id"],)).fetchone()[0]
+    replied, answered = db.execute(f"SELECT {REPLIED},{ANSWERED} FROM tickets t WHERE t.id=?", (ticket["id"],)).fetchone()
+    late = answered or ticket["status"] in ("released", "unconfirmed", "verified") and not replied
     event(db, now, ticket["org_id"], "reply", text, ticket=ticket["id"], actor=ticket["reporter_name"] or "Pelapor",
           author="you", public=True)
     # Not through set_ticket: the earlier answer stays readable for both sides.
-    db.execute("UPDATE tickets SET status=?,updated=? WHERE id=?", ("it" if back else ticket["status"], now, ticket["id"]))
+    db.execute(f"UPDATE tickets SET status=?,{LATER} WHERE id=?", ("it" if back else ticket["status"], now, ticket["id"]))
     if back or late:
         event(db, now, ticket["org_id"], "returned", "Pelapor menulis lagi, jadi laporan ini perlu ditangani.",
               ticket=ticket["id"])

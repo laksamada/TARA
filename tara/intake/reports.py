@@ -304,7 +304,7 @@ def answer(value):
             text = options[value]
         else:
             text = words(value, 1, 120, "Tulis jawabannya paling banyak 120 karakter.")[0]
-        db.execute("UPDATE tickets SET question_answer=?,asked=1 WHERE id=?", (text or None, held["id"]))
+        db.execute("UPDATE tickets SET question_answer=?,asked=1 WHERE id=?", (text, held["id"]))
         flow.set_ticket(db, now, held["id"], "received")
         if text:
             _say(db, now, held, "answer", text)

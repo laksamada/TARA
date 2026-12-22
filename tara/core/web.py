@@ -144,7 +144,7 @@ def read_identity(secret, value, site_key, now=None):
                 or not isinstance(subject, str) or not 1 <= len(subject) <= 128
                 or not (name is None or isinstance(name, str))):
             raise ValueError
-    except (ValueError, KeyError, TypeError, AttributeError, UnicodeError):
+    except (ValueError, KeyError, TypeError, AttributeError, UnicodeError, RecursionError):
         raise Refused(401, "Identitas dari situs tidak dapat diperiksa. Muat ulang halaman.", "identity") from None
     return subject, " ".join((name or "").split())[:80] or None
 

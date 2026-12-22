@@ -1,5 +1,8 @@
 """What a developer does with a problem: evidence, analysis, release and verification."""
 import re
+from typing import Literal
+
+from pydantic import Field
 
 from tara.core import flow, jobs
 from tara.core.db import pack
@@ -30,6 +33,7 @@ class Release(Input):
 
 
 class Reopen(Input):
+    seen: Literal["fixing", "released", "verified", "closed"] = Field(alias="from")
     reason: Text("Alasan", 3, 500, lines=True)
 
 
@@ -147,6 +151,10 @@ def routes(api, ctx, gate):
     def reopen(problem_id: str, body: Reopen, who: gate.coder):
         with who.write() as db:
             row = who.find(db, "problems", problem_id)
+            # A reporter's yes in between does not change what "Masih bermasalah" means.
+            shipped = {"released", "verified"}
+            if body.seen != row["status"] and not {body.seen, row["status"]} <= shipped:
+                raise Refused(409, "Status masalah ini baru saja berubah. Lihat status terbarunya.", "state")
             what = {"fixing": "Dikembalikan ke daftar", "closed": "Dibuka lagi"}.get(row["status"], "Masih bermasalah")
             try:
                 with own_change(db, who, problem_id):

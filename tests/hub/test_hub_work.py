@@ -284,10 +284,119 @@ def test_reports_that_came_during_the_repair_are_not_announced_again(shop, sent,
         with shop.db.write() as db:
             flow.confirm(db, shop.now, db.execute("SELECT * FROM tickets WHERE id='TK-2'").fetchone(), False)
     else:
-        shop.dev.ok("POST", f"/problems/{shop.pb}/reopen", {"reason": "Uji otomatis gagal"})
+        shop.dev.ok("POST", f"/problems/{shop.pb}/reopen", {"reason": "Uji otomatis gagal", "from": "fixing"})
     announce(shop)
     assert [text.split()[3] for text in sent[1:]] == (["TK-2"] if released else [])
     assert {t["status"] for t in shop.it.ok("GET", "/tickets")["items"]} == {"code"}
+
+
+def confirmed(shop, key, works=True):
+    with shop.db.write() as db:
+        flow.confirm(db, shop.now, db.execute("SELECT * FROM tickets WHERE id=?", (key,)).fetchone(), works)
+
+
+@pytest.mark.parametrize("settle", ["yes", "check"])
+def test_the_outcome_of_a_fix_does_not_answer_a_message(shop, sent, settle):
+    path = f"/problems/{shop.pb}/"
+    shop.dev.ok("POST", path + "release")
+    written(shop, "TK-1", "Uang saya terpotong dua kali")
+    if settle == "yes":
+        confirmed(shop, "TK-1")
+    else:
+        shop.dev.ok("POST", path + "verify", {"note": "Sudah diuji di kasir"})
+    assert lists(shop)["todo"] == ["TK-1"] and shop.it.ok("GET", "/tickets/TK-1")["status"] == "verified"
+    announce(shop)
+    assert len(sent) == 1 and "menunggu balasan petugas" in sent[0]
+    shop.it.ok("POST", "/tickets/TK-1/reply", {"body": "Uangnya sudah kami kembalikan"})
+    assert lists(shop)["done"] == ["TK-1"]
+
+
+def test_an_automatic_link_to_a_released_problem_does_not_answer_a_message(shop, sent):
+    """The reporter wrote before triage ended, and the problem was released in between. No person has read that message."""
+    key = "POST /api/pay 500"
+    shop.run("UPDATE problems SET signature=? WHERE id=?", key, shop.pb)
+    for ticket in ("TK-2", "TK-3"):
+        shop.ticket("A", shop.p, ticket, status="received")
+    written(shop, "TK-2", "Uang saya terpotong dua kali")
+    shop.now += 5
+    shop.dev.ok("POST", f"/problems/{shop.pb}/release")
+    with shop.db.write() as db:
+        for ticket in ("TK-2", "TK-3"):
+            flow.to_problem(db, shop.now, db.execute("SELECT * FROM tickets WHERE id=?", (ticket,)).fetchone(), title="", signature=key)
+    assert lists(shop) == {"todo": ["TK-2"], "waiting": ["TK-3", "TK-1"], "done": []}
+    announce(shop)
+    assert len(sent) == 1 and "TK-2 menunggu balasan petugas" in sent[0]
+
+
+def test_a_colleague_called_tara_is_a_person(shop):
+    tara = shop.user("A", "Tara", "developer")
+    written(shop, "TK-1", "Tolong cepat ya")
+    tara.ok("POST", f"/problems/{shop.pb}/release")
+    assert lists(shop)["waiting"] == ["TK-1"]
+
+
+def test_an_answered_report_waits_for_its_reporter(shop, sent):
+    shop.ticket("A", shop.p, "TK-2")
+    announce(shop)
+    sent.clear()
+    shop.it.ok("POST", "/tickets/TK-2/reply", {"body": "Coba cek menu Cuti"})
+    shop.it.ok("POST", "/tickets/TK-2/note", {"body": "Menunggu kabar"})
+    assert lists(shop) == {"todo": ["TK-1"], "waiting": ["TK-2"], "done": []}
+    assert shop.it.ok("GET", "/projects/" + shop.p)["open"] == 2
+    written(shop, "TK-2", "Masih kosong")
+    written(shop, "TK-2", "Halo?")
+    assert lists(shop)["todo"] == ["TK-2", "TK-1"]
+    announce(shop)
+    assert len(sent) == 1 and "TK-2 menunggu diperiksa petugas" in sent[0]
+    # An older reply does not hide a report that a colleague hands over later.
+    shop.it.ok("POST", "/tickets/TK-2/reply", {"body": "Kami teruskan"})
+    assert lists(shop)["waiting"] == ["TK-2"]
+    shop.dev.ok("POST", "/tickets/TK-2/route", {"to": "it"})
+    assert lists(shop)["todo"] == ["TK-2", "TK-1"]
+
+
+def test_an_open_problem_stays_in_the_list_after_its_reporter_said_yes(shop):
+    path = f"/problems/{shop.pb}/"
+    shop.dev.ok("POST", path + "release")
+    confirmed(shop, "TK-1")
+    assert lists(shop)["done"] == ["TK-1"]
+    shop.dev.ok("POST", path + "reopen", {"reason": "Gagal di toko lain", "from": "verified"})
+    (row,) = shop.it.ok("GET", "/tickets?status=todo")["items"]
+    assert (row["id"], row["status"], row["problem_status"]) == ("TK-1", "verified", "open")
+    assert shop.it.ok("GET", "/projects/" + shop.p)["open"] == 1
+    # Another report on the same problem is enough.
+    shop.ticket("A", shop.p, "TK-2")
+    shop.dev.ok("POST", "/tickets/TK-2/link", {"problem_id": shop.pb})
+    assert lists(shop) == {"todo": ["TK-2"], "waiting": [], "done": ["TK-1"]}
+
+
+def test_still_broken_while_the_problem_is_being_fixed(shop, sent):
+    path = f"/problems/{shop.pb}/"
+    announce(shop)
+    shop.dev.ok("POST", path + "release")
+    confirmed(shop, "TK-1")
+    shop.dev.ok("POST", path + "reopen", {"reason": "Gagal di toko lain", "from": "verified"})
+    shop.dev.ok("POST", path + "take")
+    confirmed(shop, "TK-1", False)
+    assert shop.it.ok("GET", "/tickets/TK-1")["status"] == "fixing"
+    announce(shop)
+    assert len(sent) == 2 and "TK-1 masih bermasalah menurut pelapor" in sent[1]
+
+
+def test_a_message_that_crosses_a_reading_is_unread(shop):
+    unread = lambda: shop.it.ok("GET", "/tickets")["items"][0]["unread"]
+    before = shop.now
+    shop.now += 5
+    shop.it.ok("GET", "/tickets/TK-1")
+    assert not unread()
+    # The reporter's request took its time before the staff read, or the clock was set back.
+    shop.now = before - 60
+    written(shop, "TK-1")
+    assert unread()
+    seen = shop.it.ok("GET", "/tickets/TK-1")
+    assert not unread()
+    shop.dev.ok("POST", "/tickets/TK-1/note", {"body": "Kasir 2"})
+    assert unread() and shop.it.ok("GET", "/tickets/TK-1")["updated_at"] > seen["updated_at"]
 
 
 def test_the_history_keeps_what_the_reporter_was_told(shop):
@@ -316,6 +425,26 @@ def test_close_and_link(shop):
     closed = shop.it.ok("POST", "/tickets/TK-3/close", {"reason": "Laporan ganda"})
     assert closed["status"] == "closed" and closed["outcome_note"] == "Laporan ganda"
     assert shop.it.no(409, "POST", "/tickets/TK-3/close", {"reason": "Lagi"})["code"] == "state"
+
+
+def test_a_merge_does_not_undo_a_decision(shop):
+    shop.ticket("A", shop.p, "TK-2")
+    pb = fresh(shop)
+    shop.dev.ok("POST", f"/problems/{pb}/close", {"reason": "Berasal dari ekstensi browser"})
+    link = lambda ticket, problem, status: getattr(shop.dev, "ok" if status == 200 else "no")(
+        *(() if status == 200 else (status,)), "POST", f"/tickets/{ticket}/link", {"problem_id": problem})
+    assert "Buka lagi dulu" in link("TK-2", pb, 409)["detail"]
+    assert link("TK-7", pb, 200)["status"] == "closed"
+    assert shop.dev.ok("GET", "/problems/" + pb)["status"] == "closed"
+    # The reporter said yes to the fix of one problem. That says nothing about another one.
+    shop.dev.ok("POST", f"/problems/{shop.pb}/release")
+    confirmed(shop, "TK-1")
+    other = fresh(shop, "TK-8")
+    assert link("TK-1", other, 409)["code"] == "state"
+    assert shop.it.ok("GET", "/tickets/TK-1")["status"] == "verified"
+    # An answer by staff may still turn out to be a known fault.
+    shop.it.ok("POST", "/tickets/TK-2/route", {"to": "explained", "body": "Sudah normal"})
+    assert link("TK-2", other, 200)["status"] == "code"
 
 
 # Problems
@@ -406,10 +535,10 @@ def test_release_and_verify(shop):
 
 def test_reopen_after_an_approval_that_failed(shop):
     path = f"/problems/{shop.pb}/reopen"
-    assert shop.dev.no(409, "POST", path, {"reason": "Belum apa-apa"})["code"] == "state"
+    assert shop.dev.no(409, "POST", path, {"reason": "Belum apa-apa", "from": "fixing"})["code"] == "state"
     shop.dev.ok("POST", "/proposals/PR-1/approve", shop.exact)
-    shop.dev.no(422, "POST", path, {"reason": "x"})
-    back = shop.dev.ok("POST", path, {"reason": "Uji otomatis gagal"})
+    shop.dev.no(422, "POST", path, {"reason": "x", "from": "fixing"})
+    back = shop.dev.ok("POST", path, {"reason": "Uji otomatis gagal", "from": "fixing"})
     assert (back["status"], back["regressions"], back["proposal"], back["closed"]) == ("open", 0, None, None)
     assert back["history"][0]["state"] == "stale" and back["tickets"][0]["status"] == "code" and back["can_analyse"]["ok"]
     assert back["timeline"][-1]["text"] == "Dikembalikan ke daftar: Uji otomatis gagal" and back["timeline"][-1]["actor"] == "Budi"
@@ -427,24 +556,38 @@ def test_staff_say_that_a_release_failed(shop, verified):
     if verified:
         with shop.db.write() as db:
             flow.confirm(db, shop.now, db.execute("SELECT * FROM tickets").fetchone(), True)
-    back = shop.dev.ok("POST", f"/problems/{shop.pb}/reopen", {"reason": "Rilis ditarik lagi"})
+    back = shop.dev.ok("POST", f"/problems/{shop.pb}/reopen", {"reason": "Rilis ditarik lagi", "from": "verified" if verified else "released"})
     assert (back["status"], back["regressions"], back["released"]) == ("open", 1, None)
     # A reporter who said yes is not contradicted.
     assert back["tickets"][0]["status"] == ("verified" if verified else "code")
+
+
+def test_an_outdated_page_cannot_undo_a_release(shop):
+    path = f"/problems/{shop.pb}/"
+    shop.dev.ok("POST", "/proposals/PR-1/approve", shop.exact)
+    shop.owner.ok("POST", path + "release", {"version": "2.1"})
+    late = {"reason": "Belum sempat", "from": "fixing"}
+    assert shop.dev.no(409, "POST", path + "reopen", late)["code"] == "state"
+    shop.dev.no(422, "POST", path + "reopen", {"reason": "Belum sempat"})
+    now = shop.dev.ok("GET", "/problems/" + shop.pb)
+    assert (now["status"], now["regressions"], now["released"]["version"]) == ("released", 0, "2.1")
+    # A yes in between is no reason to refuse "Masih bermasalah".
+    confirmed(shop, "TK-1")
+    assert shop.dev.ok("POST", path + "reopen", {"reason": "Gagal di toko lain", "from": "released"})["regressions"] == 1
 
 
 def test_a_check_by_staff_that_proved_wrong_asks_the_reporter_again(shop):
     path = f"/problems/{shop.pb}/"
     shop.dev.ok("POST", path + "release")
     shop.dev.ok("POST", path + "verify", {"note": "Sudah diuji di kasir"})
-    back = shop.dev.ok("POST", path + "reopen", {"reason": "Ternyata masih gagal"})
+    back = shop.dev.ok("POST", path + "reopen", {"reason": "Ternyata masih gagal", "from": "verified"})
     assert (back["status"], back["regressions"], back["tickets"][0]["status"]) == ("open", 1, "code")
     assert "belum menyelesaikan" in shop.it.ok("GET", "/tickets/TK-1")["timeline"][-1]["text"]
     assert shop.dev.ok("POST", path + "release")["tickets"][0]["status"] == "released"
     # A yes from the reporter counts again, also after an earlier check by staff.
     with shop.db.write() as db:
         flow.confirm(db, shop.now, db.execute("SELECT * FROM tickets").fetchone(), True)
-    assert shop.dev.ok("POST", path + "reopen", {"reason": "Gagal di toko lain"})["tickets"][0]["status"] == "verified"
+    assert shop.dev.ok("POST", path + "reopen", {"reason": "Gagal di toko lain", "from": "verified"})["tickets"][0]["status"] == "verified"
 
 
 def test_close_and_reopen_a_problem(shop):
@@ -464,7 +607,7 @@ def test_close_and_reopen_a_problem(shop):
         assert ticket["timeline"][-1]["public"]
     for action, body in (("close", {"reason": "Sekali lagi"}), ("release", {}), ("take", {}), ("analyse", {})):
         shop.dev.no(409, "POST", f"/problems/{pb}/{action}", body)
-    back = shop.dev.ok("POST", f"/problems/{pb}/reopen", {"reason": "Ternyata dari situs"})
+    back = shop.dev.ok("POST", f"/problems/{pb}/reopen", {"reason": "Ternyata dari situs", "from": "closed"})
     assert (back["status"], back["regressions"], back["closed"]) == ("open", 0, None)
     # The reports that were closed with the problem return. The one that staff closed by itself does not.
     assert {t["id"]: t["status"] for t in back["tickets"]} == {"TK-7": "code", "TK-8": "code", "TK-9": "closed"}
@@ -479,8 +622,8 @@ def test_a_closed_problem_does_not_take_reports_back_by_itself(shop):
     row = lambda db: db.execute("SELECT * FROM tickets WHERE id='TK-1'").fetchone()
     with shop.db.write() as db:
         flow.confirm(db, shop.now, row(db), True)
-    for action in ("reopen", "close"):
-        shop.dev.ok("POST", f"/problems/{shop.pb}/{action}", {"reason": "Salah tekan"})
+    for action, seen in (("reopen", {"from": "verified"}), ("close", {})):
+        shop.dev.ok("POST", f"/problems/{shop.pb}/{action}", {"reason": "Salah tekan"} | seen)
     with shop.db.write() as db:
         flow.confirm(db, shop.now, row(db), False)
     assert shop.it.ok("GET", "/tickets/TK-1")["status"] == "it"
@@ -497,7 +640,7 @@ def test_own_decisions_leave_read_tickets_read(shop):
     unread = lambda person: [t["id"] for t in person.ok("GET", "/tickets")["items"] if t["unread"]]
     assert unread(shop.dev) == ["TK-3"]
     path = f"/problems/{shop.pb}/"
-    for url, body in (("/proposals/PR-1/approve", shop.exact), (path + "release", {}), (path + "reopen", {"reason": "Gagal"}),
+    for url, body in (("/proposals/PR-1/approve", shop.exact), (path + "release", {}), (path + "reopen", {"reason": "Gagal", "from": "released"}),
                       (path + "take", {}), (path + "release", {}), (path + "verify", {"note": "Sudah diuji di kasir"})):
         shop.now += 5
         shop.dev.ok("POST", url, body)
@@ -641,7 +784,7 @@ class Guess:
             same_as=None))
 
 
-@pytest.mark.parametrize("seed", [1, 3])
+@pytest.mark.parametrize("seed", [1, 3, 122])
 def test_random_work_keeps_every_report_in_sight(shop, seed):
     """Staff, reporters and the clock act in any order. Refusals are fine. A report that nobody can find is not."""
     rng = random.Random(seed)
@@ -675,7 +818,10 @@ def test_random_work_keeps_every_report_in_sight(shop, seed):
         name, act = rng.choice([("reply", reports.reply("Masih macet")), ("reply", reports.reply("Halo?")), ("yes", reports.confirm(True, None)),
                                 ("no", reports.confirm(False, None)), ("answer", reports.answer("Di keranjang"))])
         reports.change(ctx, receipt, "10.0.0.1", act)
-        (owed.add if name == "reply" else owed.discard)(ticket)
+        if name in ("no", "answer"):    # Both send the report on by themselves.
+            owed.discard(ticket)
+        elif name == "reply":
+            owed.add(ticket)
 
     def on_ticket():
         ticket, other = some("SELECT id FROM tickets ORDER BY rowid")["id"], some("SELECT id FROM problems ORDER BY rowid")["id"]
@@ -692,8 +838,8 @@ def test_random_work_keeps_every_report_in_sight(shop, seed):
             return shop.proposal("A", shop.p, row["id"], f"PR-{rng.getrandbits(40)}")
         linked = {t["id"] for t in every("SELECT id FROM tickets WHERE problem_id=?", row["id"])}
         action, body = rng.choice([("take", {}), ("release", {}), ("verify", {"note": "Sudah diuji di kasir"}),
-                                   ("reopen", {"reason": "Masih gagal"}), ("close", {"reason": "Bukan kerusakan"})])
-        if press(f"/problems/{row['id']}/{action}", body) and action in ("release", "verify", "close"):
+                                   ("reopen", {"reason": "Masih gagal", "from": row["status"]}), ("close", {"reason": "Bukan kerusakan"})])
+        if press(f"/problems/{row['id']}/{action}", body) and action in ("release", "close"):
             owed.difference_update(linked)
 
     def on_proposal():
@@ -705,7 +851,7 @@ def test_random_work_keeps_every_report_in_sight(shop, seed):
 
     def press(path, body):
         status = dev.call("POST", path, body).status_code
-        assert status in (200, 409), (path, body, status)
+        assert status in (200, 409) or status == 422 and body.get("from") in ("open", "analysing", "proposed"), (path, body, status)
         return status == 200
 
     def clock():
@@ -751,4 +897,8 @@ def test_random_work_keeps_every_report_in_sight(shop, seed):
         # A question or an unread report reaches a person within a day by itself.
         soon = {t["id"] for t in shown["waiting"] if t["status"] in ("received", "question")}
         assert owed <= {t["id"] for t in shown["todo"]} | soon, (here, owed)
+        # A fault that came back after a confirmation stays in sight through its reports.
+        sight = {t["problem_id"] for t in shown["todo"] + shown["waiting"]}
+        lost = {t["problem_id"] for t in shown["done"] if t["status"] == "verified" and t["problem_status"] in flow.WORKING} - sight
+        assert not lost, (here, lost)
     assert len(receipts) > 10

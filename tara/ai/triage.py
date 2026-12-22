@@ -89,14 +89,16 @@ def _size(data):
 def evidence(ticket, signals, notes, problems):
     """Build the model input. Least relevant context is dropped first when it does not fit."""
     said = words(ticket["message"])
+    # A title or error that was shortened after masking, or stored under older rules, could stop this and every later report.
+    again = lambda text: mask(text)[0]
     near = lambda text: -len(said & words(text))
     data = {
-        "message": ticket["message"], "page": signals.get("page") or None,
-        "errors": [e["message"] for e in signals.get("errors", [])],
+        "message": again(ticket["message"]), "page": signals.get("page") or None,
+        "errors": [again(e["message"]) for e in signals.get("errors", [])],
         "failed_requests": [{k: r[k] for k in ("method", "path", "status")} for r in signals.get("requests", [])],
         "notes": sorted(({k: n[k] for k in ("id", "title", "body")} for n in notes),
                         key=lambda n: near(n["title"] + " " + n["body"])),
-        "open_problems": sorted(({"id": p["id"], "title": p["title"]} for p in problems), key=lambda p: near(p["title"])),
+        "open_problems": sorted(({"id": p["id"], "title": again(p["title"])} for p in problems), key=lambda p: near(p["title"])),
         "follow_up": {"question": ticket["question"], "answer": ticket["question_answer"]}
                      if ticket["question_answer"] else None,
         "may_ask": not ticket["asked"] and not useful(signals)}
@@ -213,10 +215,8 @@ def _store(db, now, ticket, signals, mark, data, answer, processor, failure):
         reason = " ".join(filter(None, [line(answer.reason, 300) or "Tidak ada alasan yang ditulis.", changed]))
         # Only ever a suggestion for staff. The hub looks the title up again when it is shown.
         similar = answer.same_as if answer.same_as in {p["id"] for p in data["open_problems"]} else None
-    elif failure == "off" and mark:
-        outcome, reason = "code", "Browser mencatat kegagalan teknis di situs. " + FAILURES["off"]
     else:
-        reason = FAILURES[failure]
+        reason = ("Browser mencatat kegagalan teknis di situs. " if failure == "off" and mark else "") + FAILURES[failure]
     db.execute("UPDATE tickets SET title=?,reason=?,similar_id=? WHERE id=?", (title, reason, similar, key))
     if processor:
         say("triage", f"Diperiksa otomatis oleh {processor}.")
@@ -254,7 +254,7 @@ def unanswered(db, now):
         (SELECT max(created) FROM events e WHERE e.ticket_id=t.id AND e.kind='question'),updated)<=?""",
                       (now - PATIENCE,)).fetchall()
     for row in rows:
-        db.execute("UPDATE tickets SET asked=1 WHERE id=?", (row["id"],))
+        db.execute("UPDATE tickets SET asked=1,question_answer='' WHERE id=?", (row["id"],))
         flow.set_ticket(db, now, row["id"], "received")
         flow.event(db, now, row["org_id"], "answer", "Pertanyaan tidak dijawab selama satu hari.", ticket=row["id"])
         flow.enqueue(db, now, "triage", row["id"], row["org_id"], row["project_id"])

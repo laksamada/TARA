@@ -49,10 +49,10 @@ def routes(api, ctx, gate):
     def finish(db, now, who, ticket_id, touched=True):
         """A person's own change must not make the ticket unread for them."""
         if touched:
-            db.execute("UPDATE tickets SET updated=? WHERE id=?", (now, ticket_id))
-        db.execute("""INSERT INTO reads SELECT ?,id,max(updated,?) FROM tickets WHERE id=?
+            db.execute(f"UPDATE tickets SET {flow.LATER} WHERE id=?", (now, ticket_id))
+        db.execute("""INSERT INTO reads SELECT ?,id,updated FROM tickets WHERE id=?
                       ON CONFLICT(user_id,ticket_id) DO UPDATE SET seen=max(seen,excluded.seen)""",
-                   (who.user_id, now, ticket_id))
+                   (who.user_id, ticket_id))
         return views.ticket(db, who, ticket_id)
 
     def stop_triage(db, now, who, ticket_id):
@@ -165,10 +165,16 @@ def routes(api, ctx, gate):
         now = ctx.clock()
         with who.write() as db:
             row = who.find(db, "tickets", ticket_id)
-            if who.find(db, "problems", body.problem_id)["project_id"] != row["project_id"]:
+            problem = who.find(db, "problems", body.problem_id)
+            if problem["project_id"] != row["project_id"]:
                 raise missing()
+            if row["problem_id"] != problem["id"]:
+                if problem["status"] == "closed":
+                    raise Refused(409, "Masalah ini sudah ditutup. Buka lagi dulu.", "state")
+                if row["status"] == "verified":
+                    raise Refused(409, "Laporan ini sudah selesai.", "state")
             stop_triage(db, now, who, ticket_id)
-            if row["problem_id"] == body.problem_id:
+            if row["problem_id"] == problem["id"]:
                 # Linking again would reopen a released problem for no reason.
                 return finish(db, now, who, ticket_id, touched=False)
             flow.to_problem(db, now, row, title="", problem_id=body.problem_id, actor=who.name)
