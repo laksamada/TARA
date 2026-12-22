@@ -1,0 +1,26 @@
+# Sela, the demonstration shop. Unlike the older Dockerfile it builds its pages itself, so it deploys straight from the repository.
+FROM node:24-slim AS web
+WORKDIR /src
+COPY storefront/package.json storefront/package-lock.json storefront/
+COPY portal/package.json portal/package-lock.json portal/
+RUN npm --prefix storefront ci --no-audit --no-fund && npm --prefix portal ci --no-audit --no-fund
+COPY storefront storefront
+COPY portal portal
+ENV NEXT_TELEMETRY_DISABLED=1
+RUN npm --prefix storefront run build && npm --prefix portal run build
+
+FROM python:3.12-slim
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 DATA_DIR=/data
+WORKDIR /app
+COPY requirements.txt ./
+RUN pip install --disable-pip-version-check --no-cache-dir --requirement requirements.txt \
+    && useradd --system --uid 10001 --user-group --no-create-home --shell /usr/sbin/nologin sela && mkdir /data && chown sela /data
+COPY backend backend
+COPY shop shop
+COPY tara tara
+COPY workapps workapps
+COPY --from=web /src/portal/dist portal/dist
+COPY --from=web /src/storefront/out storefront/out
+EXPOSE 8080
+# A mounted volume belongs to root, so the start hands it over and then drops root for good.
+CMD ["sh", "-c", "set -- python -m uvicorn shop.main:create_app --factory --host 0.0.0.0 --port ${PORT:-8080} --workers 1 --no-access-log --no-server-header; if [ $(id -u) = 0 ]; then chown -R sela \"$DATA_DIR\" && exec setpriv --reuid=sela --regid=sela --clear-groups --no-new-privs \"$@\"; fi; exec \"$@\""]
