@@ -414,7 +414,7 @@ function Released({ problem, heading, changed }: PartProps) {
       <div className="alternative">
         <p>Versi yang dirilis ternyata belum memperbaikinya, atau masalah ini salah ditandai?</p>
         <Move problem={problem} changed={changed} to="reopen" label="Masih bermasalah">
-          Masalah ini kembali ke daftar, dan tiketnya kembali ke Perlu perbaikan, kecuali yang pelapornya sudah menjawab Ya. Pelapornya membaca lagi bahwa laporan ini perlu diperbaiki tim pengembang. Alasanmu hanya dibaca tim.
+          Masalah ini kembali ke daftar, dan tiketnya kembali ke Perlu perbaikan, kecuali yang pelapornya sudah menjawab Ya. Pelapornya membaca lagi bahwa laporan ini perlu diperbaiki tim pengembang. {problem.proposal ? "Alasanmu dibaca tim dan dipakai Tara saat mencari lagi." : "Alasanmu hanya dibaca tim."}
         </Move>
       </div>
     </section>

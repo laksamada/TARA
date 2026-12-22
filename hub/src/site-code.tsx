@@ -66,7 +66,7 @@ export function CodeAccess({ project, update, refresh, owner, query }: SiteProps
           ))}
         </fieldset>
         {choice === "cloud" && project.code_access !== "cloud" && models.cloud !== "scripted" && (
-          <Notice tone="wait" title="Kode akan keluar dari servermu"><p>Setiap pencarian mengirim berkas yang relevan dari <code>{repo?.name}</code> dan paling banyak 500 nama berkas. Isi laporan, error yang tercatat, jejak error, dan petunjuk dari developer ikut dikirim. Pastikan kamu berhak membagikannya.</p></Notice>
+          <Notice tone="wait" title="Kode akan keluar dari servermu"><p>Setiap pencarian mengirim berkas yang relevan dari <code>{repo?.name}</code> dan paling banyak 500 nama berkas. Isi laporan, error yang tercatat, jejak error, petunjuk dari developer, dan alasan usulan sebelumnya dikembalikan ikut dikirim. Pastikan kamu berhak membagikannya.</p></Notice>
         )}
         {owner
           ? <><ErrorText>{save.error}</ErrorText>

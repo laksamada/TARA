@@ -64,7 +64,7 @@ Both snippets are inline scripts, so a Content Security Policy must allow them.
 
 Each site also has a report page of its own, `https://report.example.com/r/<site key>`, for when the site itself is down.
 
-To let Tara read code, connect a repository on the site's page and turn code access on. Access is off by default and set per site. `cloud` sends the relevant files to the configured provider. `local` uses a model in your own network. Files such as `.env`, keys and database dumps are never read.
+To let Tara read code, connect a repository on the site's page and turn code access on. Access is off by default and set per site. `cloud` sends the relevant files, the reports and your notes on earlier proposals to the configured provider. `local` uses a model in your own network. Files such as `.env`, keys and database dumps are never read.
 
 ### Pass on who is signed in
 

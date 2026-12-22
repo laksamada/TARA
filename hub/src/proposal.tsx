@@ -149,7 +149,7 @@ function Reject({ proposal, changed, close }: Props & { close: () => void }) {
   return (
     <Dialog title="Kembalikan usulan" onClose={close}>
       <form onSubmit={submit} className="stack">
-        <Field label="Apa yang belum tepat?" hint="Alasan ini tersimpan di riwayat masalah dan membantu orang berikutnya.">
+        <Field label="Apa yang belum tepat?" hint="Alasan ini tersimpan di riwayat masalah dan dipakai Tara saat mencari lagi.">
           {props => <textarea {...props} rows={4} required minLength={3} maxLength={500} value={reason} onChange={event => setReason(event.target.value)} />}
         </Field>
         <ErrorText>{error}</ErrorText>
@@ -214,7 +214,7 @@ function Approved({ proposal, problem, heading, changed, refresh }: Props) {
       <div className="alternative">
         <p>Perbaikannya tidak lolos uji? Kembalikan supaya penyebabnya bisa dicari lagi.</p>
         <Move problem={problem} changed={changed} to="reopen" label="Kembalikan ke daftar">
-          Usulan yang sudah disetujui tidak berlaku lagi, dan tiketnya kembali ke Perlu perbaikan. Alasanmu hanya dibaca tim.
+          Usulan yang sudah disetujui tidak berlaku lagi, dan tiketnya kembali ke Perlu perbaikan. Alasanmu dibaca tim dan dipakai Tara saat mencari lagi.
         </Move>
       </div>
     </section>
