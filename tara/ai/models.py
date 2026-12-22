@@ -53,6 +53,7 @@ def leaks(body):
 class Models:
     def __init__(self, settings, db, clock=time.time):
         self.settings, self.db, self.clock = settings, db, clock
+        self.down = False       # The test kit sets this to rehearse an outage of the scripted routes.
 
     def route(self, name):
         s = self.settings
@@ -83,6 +84,8 @@ class Models:
         """
         if self.settings.stopped:
             raise ModelError("stopped")
+        if self.down and route.name == "scripted":
+            raise ModelError("unavailable", "switched off in the test kit")
         limits = LIMITS[task]
         if seconds is not None:
             limits = replace(limits, seconds=min(limits.seconds, seconds))

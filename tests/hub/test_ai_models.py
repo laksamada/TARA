@@ -196,3 +196,12 @@ def test_a_shorter_deadline_is_passed_on(hub):
     assert fake.limits.seconds == 12
     run(hub, fake, seconds=500)
     assert fake.limits.seconds == 45
+
+
+def test_the_kit_can_switch_scripted_answers_off(hub):
+    route = Scripted()
+    hub.models.down = True
+    refused(hub, route, "unavailable")
+    assert not calls(hub), "Nothing is reserved for a call that never starts"
+    # The switch belongs to the kit. A real route does not know it.
+    assert run(hub, Fake({"word": "ya"})).value.word == "ya"

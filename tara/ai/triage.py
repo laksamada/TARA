@@ -13,6 +13,7 @@ from .scripted import words
 from .signature import signature
 
 DEADLINE = 60
+PATIENCE = 86400    # A question nobody answers must not keep the report away from staff for longer than this.
 LEAST = 5           # Fewer seconds than this are not worth a paid call.
 FRAMING = 1500      # Request settings around the prompt, the schema and the data.
 OPEN_PROBLEMS = 20
@@ -241,3 +242,15 @@ def failed(db, job, message):
                (snippet(ticket["message"]), message, ticket["id"]))
     flow.set_ticket(db, now, ticket["id"], "it")
     flow.event(db, now, ticket["org_id"], "routed", "Diteruskan ke petugas. " + message, ticket=ticket["id"])
+
+
+def unanswered(db, now):
+    """Treat a day of silence like a skipped question, so the report reaches a person."""
+    rows = db.execute("SELECT id,org_id,project_id FROM tickets WHERE status='question' AND updated<=?",
+                      (now - PATIENCE,)).fetchall()
+    for row in rows:
+        db.execute("UPDATE tickets SET asked=1 WHERE id=?", (row["id"],))
+        flow.set_ticket(db, now, row["id"], "received")
+        flow.event(db, now, row["org_id"], "answer", "Pertanyaan tidak dijawab selama satu hari.", ticket=row["id"])
+        flow.enqueue(db, now, "triage", row["id"], row["org_id"], row["project_id"])
+    return len(rows)
