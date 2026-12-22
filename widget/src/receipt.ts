@@ -1,4 +1,4 @@
-import { action, app, busy, call, h, Problem, when, words } from "./shared";
+import { action, app, boot, busy, call, h, Problem, when, words } from "./shared";
 import type { Question, Ticket } from "./types";
 
 const MASKED: Record<string, string> = {
@@ -150,13 +150,15 @@ export function showReceipt(receipt: string, first: Ticket, options: { fresh?: b
   again?.addEventListener("click", options.back![1]);
   app.replaceChildren(
     title,
-    h("p", { className: "number" }, "Nomor laporan ", h("strong", null, first.id)),
-    options.fresh ? h("p", null, "Kamu boleh menutup halaman ini.") : "",
+    h("p", { className: "number" }, "Nomor laporan ", h("strong", null, first.id), `. Untuk ${first.site}, dikirim ${when(first.created_at)}`),
+    options.fresh ? h("p", null, "Kamu boleh menutup halaman ini." + (first.test ? ""
+      : " Untuk melihat jawabannya, buka lagi formulir ini di peramban yang sama atau simpan tautan laporan.")) : "",
     status.node, stale, alert, question.node, confirm.node, thread.node, reply,
     h("section", { className: "yours" }, h("h2", null, "Yang kamu tulis"), h("p", { className: "words" }, first.message),
       masked.length > 0 && h("p", { className: "hint" },
         `Kami menyamarkan ${new Intl.ListFormat("id").format(masked)} sebelum menyimpannya.`)),
     h("div", { className: "row foot" }, copy, again ?? ""), copied);
+  if (boot.mode === "receipt") document.title = "Laporanmu di " + first.site;
   update(ticket);
   title.focus();
   void watch();

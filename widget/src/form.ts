@@ -3,7 +3,7 @@ import { app, boot, busy, call, h, Problem, receipts, stored, tell, when, words,
 import { leave, showReceipt } from "./receipt";
 import type { PageSignals, Signals, Ticket } from "./types";
 
-type Draft = { message: string; contact: string; name: string; attempt?: { nonce: string; input: string } };
+type Draft = { message: string; contact: string; name: string; sub?: string; attempt?: { nonce: string; input: string } };
 
 function browserName() {
   const agent = navigator.userAgent;
@@ -17,7 +17,10 @@ function browserName() {
 }
 
 /** One request holds at most 32 KB. Older stacks go first, and before the list is shown. */
-function fit(signals: Signals) {
+function fit(found: Signals) {
+  // A text cut in the middle of an emoji leaves half a character, and the server refuses the whole report.
+  const signals = JSON.parse(JSON.stringify(found), (_, value) =>
+    typeof value === "string" ? value.replace(/\p{Surrogate}/gu, "") : value) as Signals;
   for (const error of signals.errors) {
     if (new TextEncoder().encode(JSON.stringify(signals)).length < 20_000) break;
     error.stack = null;
@@ -34,7 +37,9 @@ function startForm() {
     locale: navigator.language.slice(0, 35), release: null, errors: [], requests: [],
   } : null;
   let test = false, greeted = false;
-  let sub: string | undefined;
+  // The signed-in account, and the account that the words in the form belong to. After a page load
+  // the page may be unable to say who is here, so a stored draft does not sign anyone in.
+  let sub: string | undefined, writer = saved.sub;
   let account: Listed[] = [];
   let asked: Promise<string | null> | null = null;
   let answerIdentity: ((token: string | null) => void) | null = null;
@@ -69,7 +74,8 @@ function startForm() {
   const view = [form, recent];
 
   function keep() {
-    return draft.set({ message: message.value, contact: contact.value, name: name.value, attempt });
+    // Without a message nothing is lost, and the next person does not find a contact of someone else.
+    return draft.set(message.value ? { message: message.value, contact: contact.value, name: name.value, sub: writer, attempt } : null);
   }
 
   function measure() {
@@ -112,6 +118,18 @@ function startForm() {
     });
   }
 
+  /** The next person must not read or continue what the previous one wrote. */
+  function reset() {
+    leave();
+    for (const field of [message, contact, name]) field.value = "";
+    attempt = undefined;
+    account = [];
+    recent.hidden = true;
+    error.textContent = "";
+    measure();
+    app.replaceChildren(...view);
+  }
+
   function know(token: string | null) {
     try {
       // Only used to choose which saved receipts to show. The server checks the signature.
@@ -119,7 +137,9 @@ function startForm() {
       sub = JSON.parse(atob(part)).sub || undefined;
     } catch { sub = undefined; }
     nameField.hidden = !!sub;
-    if (!token) account = [];
+    if (writer && writer !== sub) reset();
+    writer = sub;
+    keep();
     attached();
   }
 
@@ -137,22 +157,29 @@ function startForm() {
       attempt = { nonce: Array.from(bytes, b => b.toString(16).padStart(2, "0")).join(""), input };
     }
     const safe = keep();
+    let owner = writer;
     try {
       const token = await identity();
+      // Someone else signed in while this was being sent. The form is empty again.
+      if (owner && owner !== writer) return void mine();
+      owner = writer;
       const { receipt, ticket } = await call<{ receipt: string; ticket: Ticket }>(`/intake/${encodeURIComponent(boot.key)}/reports`,
-        { token: boot.token, nonce: attempt.nonce, ...body, identity: token, signals: technical.checked ? signals : null });
-      receipts.add({ receipt, id: ticket.id, key: boot.key, at: ticket.created_at, ...(token && sub ? { sub } : {}) });
-      attempt = undefined;
-      message.value = "";
-      measure();
-      draft.set({ message: "", contact: contact.value, name: name.value });
+        { token: boot.token, nonce: attempt!.nonce, ...body, identity: token, signals: technical.checked ? signals : null });
+      receipts.add({ receipt, id: ticket.id, key: boot.key, at: ticket.created_at, ...(owner ? { sub: owner } : {}) });
+      tell("sent", { id: ticket.id });
       if (signals) signals = { ...signals, errors: [], requests: [] };
       more.open = false;
       attached();
-      tell("sent", { id: ticket.id });
-      showReceipt(receipt, ticket, { fresh: true, back: ["Tulis laporan lain", home] });
       setTest(false);
+      // The account changed after the report left. The form already belongs to the next person.
+      if (owner && owner !== writer) return;
+      attempt = undefined;
+      message.value = "";
+      measure();
+      keep();
+      showReceipt(receipt, ticket, { fresh: true, back: ["Tulis laporan lain", home] });
     } catch (problem) {
+      if (owner && owner !== writer) return;
       if (problem instanceof Problem && problem.code === "nonce") attempt = undefined;
       if (problem instanceof Problem && problem.code === "frame") {
         const kept = safe ? "Tulisanmu tetap ada." : "Salin tulisanmu dulu supaya tidak hilang.";
@@ -180,6 +207,7 @@ function startForm() {
   }
 
   async function showRecent() {
+    const reader = sub;
     const local = receipts.all().filter(item => item.key === boot.key && (!item.sub || item.sub === sub)).slice(0, 5);
     const known = new Set(account.map(item => item.id));
     const loaded = await Promise.all(local.filter(item => !known.has(item.id)).map(async (item: Kept) => {
@@ -190,6 +218,7 @@ function startForm() {
         return null;
       }
     }));
+    if (reader !== sub) return;
     const items = [...account, ...loaded.filter((item): item is Listed => item !== null)]
       .sort((a, b) => (a.created_at < b.created_at ? 1 : -1)).slice(0, 5);
     recent.hidden = !items.length;
@@ -212,10 +241,13 @@ function startForm() {
 
   async function mine() {
     const token = await identity();
-    know(token);
+    const reader = sub;
+    let found: Listed[] = [];
     if (token) try {
-      account = await call<Listed[]>(`/intake/${encodeURIComponent(boot.key)}/mine`, { token: boot.token, identity: token });
-    } catch { account = []; }
+      found = await call<Listed[]>(`/intake/${encodeURIComponent(boot.key)}/mine`, { token: boot.token, identity: token });
+    } catch { /* The reports kept in this browser are still listed. */ }
+    if (reader !== sub) return;
+    account = found;
     if (form.isConnected) await showRecent();
   }
 
@@ -237,13 +269,18 @@ function startForm() {
       signals = fit({ ...page, browser: browserName(), ...(boot.capture ? {} : { errors: [], requests: [] }) });
       attached();
       if (!greeted) { greeted = true; void sayHello(data.check); void mine(); }
-      if (form.isConnected) message.focus();
     } else if (data.type === "identity") {
-      const token = typeof data.token === "string" ? data.token : null;
-      if (answerIdentity) answerIdentity(token);
+      // false: the page could not say who this is, so nobody signed in or out.
+      if (data.token !== false) know(data.token);
+      if (answerIdentity) answerIdentity(data.token || null);
       // The page signed someone in or out while the form was loaded.
-      else { know(token); void mine(); }
+      else if (data.token !== false) void mine();
     }
+  });
+  // The page behind sends news while the panel is open. Only opening the panel moves the cursor.
+  // A click from the page also lands here, before the button is released. Scrolling would lose that click.
+  addEventListener("focus", () => {
+    if (boot.mode === "frame" && form.isConnected && document.activeElement === document.body) message.focus({ preventScroll: true });
   });
 
   attached();

@@ -19,14 +19,14 @@ function start() {
 
   const origin = new URL(script.src).origin;
   const label = script.dataset.label?.trim().slice(0, 40) || "Laporkan masalah";
-  const recorder = script.dataset.capture === "off" ? null : record(origin);
+  const recorder = script.dataset.capture === "off" ? null : record(origin, noticed);
   const host = document.createElement("tara-widget");
   const shadow = host.attachShadow({ mode: "open" });
   let release: string | null = null;
   let getToken: (() => Token | Promise<Token>) | null = null;
   let check = checkCode();
   let frame: HTMLIFrameElement | null = null;
-  let ready = false, born = 0, timer = 0;
+  let ready = false, born = 0, timer = 0, soon = 0, asked = "";
   let back: HTMLElement | null = null;
 
   // Built with DOM calls because some pages forbid HTML strings through Trusted Types.
@@ -90,12 +90,24 @@ function start() {
 
   const greet = () => send("init", { signals: signals(), check, page_origin: location.origin });
 
+  /** What fails while the panel is open belongs in this report too. */
+  function noticed() {
+    if (dialog.open && !soon) soon = window.setTimeout(() => { soon = 0; greet(); }, 500);
+  }
+
   async function identity() {
-    let token: Token = null;
+    const source = getToken;
+    // null means nobody is signed in. false means the page could not say, so the form keeps what it has.
+    let token: Token | false = false;
     try {
-      token = getToken && await Promise.race([getToken(), new Promise<null>(done => setTimeout(done, 4000, null))]);
+      token = source && await Promise.race([source(), new Promise<false>(done => setTimeout(done, 4000, false))]);
     } catch { /* The report is still worth sending without an identity. */ }
-    send("identity", { token: typeof token === "string" ? token : null });
+    // A slow answer about the previous person must not arrive after a sign-out.
+    if (source !== getToken) return;
+    // A report leaves as soon as the form has this answer, so the page and its failures are read now.
+    asked = new Date().toISOString();
+    greet();
+    send("identity", { token: typeof token === "string" || token === false ? token : null });
   }
 
   function load() {
@@ -110,7 +122,7 @@ function start() {
     frame.src = `${origin}/frame/${encodeURIComponent(site!)}`;
     dialog.append(frame);
     timer = window.setTimeout(() => {
-      message.textContent = "Formulir belum bisa dibuka. Periksa koneksimu, lalu coba lagi.";
+      message.textContent = "Formulir belum bisa dibuka di sini. Coba lagi, atau buka di halaman baru.";
       actions.hidden = false;
     }, 8000);
   }
@@ -146,12 +158,13 @@ function start() {
       note.hidden = true;
       frame.className = "";
       greet();
-      if (dialog.open && shadow.activeElement) frame.focus();
+      // A person who already went on typing in the page keeps the cursor.
+      if (dialog.open && (shadow.activeElement || document.activeElement === document.body)) frame.focus();
     } else if (data.type === "need-identity") void identity();
     else if (data.type === "close") close();
     else if (data.type === "resize" && data.height > 0) frame.style.height = Math.min(data.height, 4000) + "px";
     // These failures now belong to a report. The next one should only carry what happens later.
-    else if (data.type === "sent") { recorder?.forget(); check = undefined; }
+    else if (data.type === "sent") { recorder?.forget(asked); check = undefined; }
   }
   addEventListener("message", onMessage);
 

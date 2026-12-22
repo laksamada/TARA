@@ -7,7 +7,7 @@ const now = () => new Date().toISOString();
  * Remembers recent failures in memory. Every hook calls the original first with the same arguments,
  * never throws, and can be switched off.
  */
-export function record(origin: string) {
+export function record(origin: string, noticed: () => void) {
   let errors: { message: string; stack: string; at: string }[] = [];
   let requests: FailedRequest[] = [];
   let off = false;
@@ -24,10 +24,12 @@ export function record(origin: string) {
     const lines = typeof stack === "string" ? stack.slice(0, 6000).split("\n").filter(line => !line.includes(origin + "/widget/")) : [];
     errors.push({ message, stack: lines.join("\n"), at: now() });
     if (errors.length > 5) errors.shift();
+    noticed();
   };
 
   const onError = (event: ErrorEvent) => quietly(() => {
-    if (!event.message || event.filename?.startsWith(origin + "/widget/")) return;
+    // Browsers report a harmless layout delay as an error. It would tie unrelated reports together.
+    if (!event.message || /^ResizeObserver loop/.test(event.message) || event.filename?.startsWith(origin + "/widget/")) return;
     const error = event.error;
     failed((error instanceof Error ? `${error.name}: ${error.message}` : event.message).slice(0, 1000), error?.stack);
   });
@@ -46,11 +48,13 @@ export function record(origin: string) {
 
   const request = (method: unknown, address: unknown, status: number) => {
     const url = new URL(String(address), document.baseURI);
-    if (!/^https?:$/.test(url.protocol)) return;
+    // Some servers answer with numbers above 599, which Tara does not accept.
+    if (!/^https?:$/.test(url.protocol) || status > 599) return;
     if (url.origin === origin && /^\/(widget|frame|intake)\//.test(url.pathname)) return;
     const verb = String(method || "GET").toUpperCase();
     requests.push({ method: /^[A-Z]{3,10}$/.test(verb) ? verb : "GET", path: cleanPath(url.pathname), status, at: now() });
     if (requests.length > 10) requests.shift();
+    noticed();
   };
 
   quietly(() => {
@@ -116,7 +120,12 @@ export function record(origin: string) {
       message: shorten(message).slice(0, 300), stack: shorten(stack).slice(0, 2000) || null, at,
     })),
     requests: () => requests.slice(),
-    forget() { errors = []; requests = []; },
+    /** Failures up to this moment belong to a report that was sent. */
+    forget(until: string) {
+      const later = ({ at }: { at: string }) => at > until;
+      errors = errors.filter(later);
+      requests = requests.filter(later);
+    },
     stop() { off = true; undo.forEach(step => { try { step(); } catch { /* Already replaced by the page. */ } }); },
   };
 }

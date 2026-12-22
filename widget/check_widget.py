@@ -283,7 +283,7 @@ def check_plain(browser, tara):
         assert {(r["method"], r["path"], r["status"]) for r in signals["requests"]} == {
             ("POST", "/api/s500/orders/:id", 500), ("GET", "/pay", 0), ("PUT", "/api/s503/stock", 503),
             ("DELETE", "/api/s422/cart", 422), ("GET", "/lost", 0)}, signals["requests"]
-        for text in (row["id"], "Kamu boleh menutup halaman ini.", "Kami menyamarkan alamat email", "[email disamarkan]"):
+        for text in (row["id"], "Untuk Toko Melati, dikirim", "Kamu boleh menutup halaman ini.", "di peramban yang sama", "Kami menyamarkan alamat email", "[email disamarkan]"):
             expect(visit.frame.locator("main")).to_contain_text(text)
         visit.shot("receipt-new")
         audit(visit.raw_frame(), "receipt")
@@ -381,6 +381,7 @@ def check_single_page_app(browser, tara):
         expect(visit.frame.get_by_label("Nama (boleh kosong)")).to_be_hidden()
         field = visit.frame.get_by_label("Apa yang terjadi?")
         field.fill("Pesanan saya hilang")
+        page.wait_for_timeout(200)  # The list of earlier reports still changes the height of the panel.
         visit.frame.get_by_role("button", name="Kirim laporan", exact=True).click()
         expect(visit.frame.get_by_role("heading", name="Laporanmu sudah masuk")).to_be_visible()
         row, signals = tara.last()
@@ -401,6 +402,238 @@ def check_single_page_app(browser, tara):
         # Removing everything, including the button, is repaired by the next open().
         page.evaluate("document.querySelector('tara-widget').remove(); Tara.open()")
         expect(visit.panel).to_be_visible()
+        visit.close()
+
+
+def check_shared_computer(browser, tara):
+    """Two people use one browser. The second must not see or continue what the first wrote."""
+    with site({"/": html(FORM + tag(tara, "shared"))}) as origin:
+        tara.project("shared", origin, secret=IDENTITY)
+        visit = Visit(browser)
+        page = visit.open(origin)
+        ani, budi = jwt("pk_shared", "ani", "Ani"), jwt("pk_shared", "budi", "Budi")
+        sign_in = "t => Tara.identify(async () => t)"
+        page.evaluate(sign_in, ani)
+        visit.button.click()
+        field, contact = visit.frame.get_by_label("Apa yang terjadi?"), visit.frame.get_by_label("Kontak (boleh kosong)")
+        expect(visit.frame.get_by_label("Nama (boleh kosong)")).to_be_hidden()
+        field.fill("Gaji saya bulan ini salah")
+        contact.fill("ani@kantor.example")
+        page.wait_for_timeout(200)  # The panel still grows to its full height. A click in that moment can miss.
+        visit.frame.get_by_role("button", name="Kirim laporan").click()
+        expect(visit.frame.get_by_role("heading", name="Laporanmu sudah masuk")).to_be_visible()
+        page.keyboard.press("Escape")
+        expect(visit.button).to_be_focused()
+        page.focus("#address")
+        page.evaluate("Tara.logout()")
+        page.evaluate(sign_in, budi)
+        page.wait_for_timeout(500)
+        assert page.evaluate("document.activeElement.id") == "address", "The closed panel took the cursor"
+        visit.button.click()
+        expect(field).to_be_focused()
+        expect(visit.frame.locator("main")).not_to_contain_text("Gaji saya")
+        expect(contact).to_have_value("")
+        visit.shot("next-person")
+
+        # A failed answer from the page is not a sign-out. A real change also clears words that were never sent.
+        field.fill("Tulisan Budi")
+        page.evaluate("Tara.identify(() => { throw new Error('x'); })")
+        page.wait_for_timeout(300)
+        expect(field).to_have_value("Tulisan Budi")
+        page.evaluate("Tara.logout()")
+        expect(field).to_have_value("")
+        # Words written before signing in belong to the person who signs in.
+        field.fill("Belum masuk")
+        page.evaluate(sign_in, ani)
+        expect(visit.frame.get_by_label("Nama (boleh kosong)")).to_be_hidden()
+        expect(field).to_have_value("Belum masuk")
+        # The same holds on a site that loads a new page to sign someone out.
+        page.reload()
+        page.wait_for_function("!!window.Tara")
+        page.evaluate(sign_in, budi)
+        visit.button.click()
+        expect(visit.frame.get_by_label("Nama (boleh kosong)")).to_be_hidden()
+        expect(field).to_have_value("")
+        visit.close()
+
+    def send(visit, words):
+        visit.frame.get_by_label("Apa yang terjadi?").fill(words)
+        visit.page.wait_for_timeout(200)
+        visit.frame.get_by_role("button", name="Kirim laporan").click()
+
+    earlier = "Laporanmu sebelumnya"
+    failing = "Tara.identify(() => { throw new Error('x'); })"
+    received = lambda visit: expect(visit.frame.get_by_role("heading", name="Laporanmu sudah masuk")).to_be_visible()
+    kept = "() => JSON.parse(localStorage['tara:receipts'] ?? '[]').map(r => r.sub ?? null)"
+    with site({"/": html(FORM + tag(tara, "shared"))}) as origin:
+        with tara.db.write() as db:
+            db.execute("INSERT INTO origins VALUES('shared',?,1)", (origin,))
+        # The account changes while a report is on its way, by a sign-in or only a sign-out.
+        for change in ("t => { Tara.logout(); Tara.identify(async () => t); }", "() => Tara.logout()"):
+            visit = Visit(browser)
+            page = visit.open(origin)
+            page.evaluate(sign_in, ani)
+            visit.button.click()
+            expect(visit.frame.get_by_label("Nama (boleh kosong)")).to_be_hidden()
+            held = []
+            page.route("**/intake/*/reports", lambda route: held.append(route))
+            send(visit, "Gaji saya bulan ini salah")
+            while not held:
+                page.wait_for_timeout(50)
+            page.evaluate(change, budi)
+            field = visit.frame.get_by_label("Apa yang terjadi?")
+            expect(field).to_have_value("")
+            field.fill("Tulisan berikutnya")
+            with page.expect_response("**/intake/*/reports"):
+                held[0].continue_()
+            page.wait_for_timeout(500)
+            expect(field).to_have_value("Tulisan berikutnya")
+            expect(visit.frame.locator("main")).not_to_contain_text("Gaji saya")
+            assert visit.raw_frame().evaluate(kept) == ["ani"], "The receipt has the wrong owner"
+            visit.close()
+
+        # The page cannot say who is signed in at the moment of sending. The receipt still belongs to Ani.
+        visit = Visit(browser)
+        page = visit.open(origin)
+        page.evaluate(sign_in, ani)
+        visit.button.click()
+        name, contact = visit.frame.get_by_label("Nama (boleh kosong)"), visit.frame.get_by_label("Kontak (boleh kosong)")
+        expect(name).to_be_hidden()
+        page.evaluate(failing)
+        contact.fill("ani@kantor.example")
+        send(visit, "Gaji Ani")
+        received(visit)
+        assert visit.raw_frame().evaluate(kept) == ["ani"]
+        # A new page whose callback fails says nothing about who is here now.
+        page.reload()
+        page.wait_for_function("!!window.Tara")
+        page.evaluate(failing)
+        visit.button.click()
+        expect(name).to_be_visible()
+        page.wait_for_timeout(500)
+        expect(visit.frame.get_by_text(earlier)).to_be_hidden()
+        expect(contact).to_have_value("")
+        name.fill("Cici")
+        send(visit, "Tidak bisa masuk")
+        received(visit)
+        assert tara.last()[0]["reporter_name"] == "Cici"
+        # Words that Ani left unsent stay hers, also when the next page cannot name her.
+        page.evaluate(sign_in, ani)
+        visit.frame.get_by_role("button", name="Tulis laporan lain").click()
+        expect(name).to_be_hidden()
+        visit.frame.get_by_label("Apa yang terjadi?").fill("Lembur saya hilang")
+        page.reload()
+        page.wait_for_function("!!window.Tara")
+        page.evaluate(failing)
+        visit.button.click()
+        expect(visit.frame.get_by_label("Apa yang terjadi?")).to_have_value("Lembur saya hilang")
+        page.wait_for_timeout(200)
+        visit.frame.get_by_role("button", name="Kirim laporan").click()
+        received(visit)
+        assert visit.raw_frame().evaluate(kept) == ["ani", None, "ani"]
+        page.evaluate(sign_in, budi)
+        expect(visit.frame.get_by_label("Apa yang terjadi?")).to_be_visible()
+        expect(visit.frame.get_by_text(earlier)).to_be_visible()
+        expect(visit.frame.locator("main")).not_to_contain_text("Lembur saya")
+        visit.close()
+
+
+def check_open_panel(browser, tara):
+    """The person repeats the failing step while the panel is open."""
+    with site({"/": html(FORM + tag(tara, "live"))}) as origin:
+        tara.project("live", origin)
+        visit = Visit(browser, expected=["status of 500", "rusak"])
+        page = visit.open(origin + "/keranjang")
+        visit.button.click()
+        field = visit.frame.get_by_label("Apa yang terjadi?")
+        expect(field).to_be_focused()
+        field.fill("Bayar gagal")
+        page.click("#address")
+        fail = """async () => { await fetch('/api/s500/bayar', {method: 'POST'}); setTimeout(() => { throw new TypeError('rusak'); }); }"""
+        page.evaluate("history.pushState(null, '', '/bayar')")
+        page.evaluate(fail)
+        visit.frame.get_by_text("Yang ikut dikirim").evaluate("e => { e.parentElement.open = true; }")
+        expect(visit.frame.locator("form dl")).to_contain_text("POST /api/s500/bayar")
+        expect(visit.frame.locator("form dl")).to_contain_text("rusak")
+        assert page.evaluate("document.activeElement.id") == "address", "A failure moved the cursor into the panel"
+        page.evaluate("history.pushState(null, '', '/selesai')")
+        visit.frame.get_by_role("button", name="Kirim laporan").click()
+        expect(visit.frame.get_by_role("heading", name="Laporanmu sudah masuk")).to_be_visible()
+        signals = tara.last()[1]
+        assert signals["page"] == "/selesai" and [r["path"] for r in signals["requests"]] == ["/api/s500/bayar"], signals
+        assert [e["message"] for e in signals["errors"]] == ["TypeError: rusak"], signals
+        # What fails after that belongs to the next report, and only that.
+        page.evaluate("fetch('/api/s500/lain')")
+        page.wait_for_timeout(700)
+        visit.frame.get_by_role("button", name="Tulis laporan lain").click()
+        field.fill("Ada lagi")
+        visit.frame.get_by_role("button", name="Kirim laporan").click()
+        expect(visit.frame.get_by_role("heading", name="Laporanmu sudah masuk")).to_be_visible()
+        signals = tara.last()[1]
+        assert [r["path"] for r in signals["requests"]] == ["/api/s500/lain"] and not signals["errors"], signals
+        # The page needs two seconds to name the person. A failure in that time belongs to this report only.
+        page.evaluate("Tara.identify(() => new Promise(done => setTimeout(done, 2000, null)))")
+        page.wait_for_timeout(2300)
+        found = []
+        for text in ("Masih gagal", "Hal lain"):
+            visit.frame.get_by_role("button", name="Tulis laporan lain").click()
+            page.wait_for_timeout(300)
+            field.fill(text)
+            visit.frame.get_by_role("button", name="Kirim laporan").click()
+            page.wait_for_timeout(400)
+            if not found:
+                page.evaluate("fetch('/api/s500/telat')")
+            expect(visit.frame.get_by_role("heading", name="Laporanmu sudah masuk")).to_be_visible(timeout=9000)
+            found.append([r["path"] for r in tara.last()[1]["requests"]])
+        assert found == [["/api/s500/telat"], []], found
+        visit.close()
+        # On a low window, the click that comes back from the page must still press the button.
+        for height in (650, 420):
+            visit = Visit(browser, viewport={"width": 1280, "height": height})
+            page = visit.open(origin)
+            visit.button.click()
+            visit.frame.get_by_label("Apa yang terjadi?").fill("Bayar gagal")
+            visit.frame.locator("#help").click()
+            page.click("#address")
+            button = visit.frame.get_by_role("button", name="Kirim laporan")
+            button.scroll_into_view_if_needed()
+            page.wait_for_timeout(200)
+            box = button.bounding_box()
+            page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2, delay=80)
+            expect(visit.frame.get_by_role("heading", name="Laporanmu sudah masuk")).to_be_visible()
+            visit.close()
+
+
+def check_odd_details(browser, tara):
+    """Unusual technical details must neither block a report nor look like a fault of the page."""
+    page_text = html(FORM + tag(tara, "odd")).replace("Bayar pesanan</title>", "a" * 199 + "\U0001f600 judul</title>")
+    with site({"/": page_text}) as origin:
+        tara.project("odd", origin)
+        visit = Visit(browser, expected=["999", "ResizeObserver", "bbb"])
+        page = visit.open(origin)
+        noticed = page.evaluate("""async () => {
+            let count = 0;
+            addEventListener('error', e => { if (e.message.startsWith('ResizeObserver')) count++; });
+            const box = document.body.appendChild(document.createElement('div'));
+            let left = 5;
+            new ResizeObserver(() => { if (left--) box.style.height = box.offsetHeight + 10 + 'px'; }).observe(box);
+            await fetch('/api/s999/x');
+            setTimeout(() => { throw new Error('b'.repeat(292) + String.fromCodePoint(0x1f600) + ' akhir'); });
+            await new Promise(done => setTimeout(done, 400));
+            return count; }""")
+        assert noticed, "The browser did not report the harmless notice"
+        visit.button.click()
+        # Looked at in the form, because the server drops both as well.
+        details = visit.frame.locator("form > details")
+        expect(details).to_contain_text("bbb")
+        expect(details).not_to_contain_text("ResizeObserver")
+        expect(details).not_to_contain_text("s999")
+        visit.frame.get_by_label("Apa yang terjadi?").fill("Tidak bisa bayar")
+        visit.frame.get_by_role("button", name="Kirim laporan").click()
+        expect(visit.frame.get_by_role("heading", name="Laporanmu sudah masuk")).to_be_visible()
+        signals = tara.last()[1]
+        assert signals["title"] == "a" * 199 and signals["requests"] == [], signals
+        assert [e["message"] for e in signals["errors"]] == ["Error: " + "b" * 292], signals
         visit.close()
 
 
@@ -435,6 +668,8 @@ def check_strict_csp(browser, tara):
         link = visit.panel.get_by_role("link", name="Buka di halaman baru")
         expect(link).to_be_visible(timeout=12000)
         assert link.get_attribute("href") == tara.origin + "/r/pk_csp2"
+        expect(visit.panel).to_contain_text("Formulir belum bisa dibuka di sini.")
+        expect(visit.panel).not_to_contain_text("koneksi")
         visit.close()
 
 
@@ -491,6 +726,12 @@ def check_refused_and_offline(browser, tara):
         audit(visit.raw_frame(), "refused")
         visit.raw_frame().locator("body").press("Escape")
         expect(visit.panel).to_be_hidden()
+        # Reports switched off: the button stays, and the panel says why there is no form.
+        with tara.db.write() as db:
+            db.execute("UPDATE projects SET key_active=0 WHERE id='refused'")
+        visit.open(origin)
+        visit.button.click()
+        expect(visit.frame.get_by_role("heading", name="Formulir laporan tidak aktif")).to_be_visible()
         visit.close()
     with site({"/": html(FORM + tag(tara, "off", 'data-capture="off"'))}) as origin:
         tara.project("off", origin)
@@ -566,6 +807,8 @@ def check_hosted(browser, tara):
     audit(page, "receipt page")
     page.keyboard.press("Enter")
     expect(page.locator(".thread")).to_contain_text("Halaman masuk")
+    expect(page).to_have_title("Laporanmu di Toko Melati")
+    expect(page.locator(".number")).to_contain_text("Untuk Toko Melati, dikirim")
     page.goto(tara.origin + "/t/#" + "x" * 43)
     expect(page.get_by_role("heading", name="Laporan tidak ditemukan")).to_be_visible()
     page.goto(tara.origin + "/t/")
@@ -650,7 +893,7 @@ def main():
             except Exception:
                 if channel is None:
                     raise
-        for check in (check_plain, check_single_page_app, check_strict_csp, check_hostile_host, check_refused_and_offline,
+        for check in (check_plain, check_single_page_app, check_shared_computer, check_open_panel, check_odd_details, check_strict_csp, check_hostile_host, check_refused_and_offline,
                       check_phone, check_hosted, check_sample):
             if not only or check.__name__.removeprefix("check_") in only:
                 began = time.time()
