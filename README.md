@@ -232,6 +232,17 @@ These open a real browser and need built front ends. The first and third use an 
 
 `python eval/hub/run.py --route scripted` sorts 60 invented reports and writes a new file in [eval/hub/results](eval/hub/results). Each file names its route. A scripted run tests the path and the rules, not a model.
 
+### Results with a real model
+
+Both runs used DeepSeek V4.1 Flash on 23 December 2026 and cost US$0.19 together.
+
+| Run | Result |
+| --- | --- |
+| [Blind test of code proposals](eval/blind/20261223.json): 12 faults and 4 reports that need no code change, in Python, Node, TypeScript and Go | 11 of 12 faults repaired, checked with hidden tests and each repository's own tests. No change proposed for the other 4. A search took 5 to 24 seconds |
+| [Sorting 60 invented reports](eval/hub/results/20261222-230702-openrouter.json) | 60 of 60 as expected |
+
+The pass line of the blind test was fixed before the cases were opened, and every case ran once. The one miss replaced a crash with a clear error message instead of repairing the cause, with confidence "medium". The repositories are fictional and small, 72 to 91 files. The 60 reports were known while Tara was being built. Expect lower numbers on your own code, and test every proposal.
+
 ## Where things are
 
 | Path | Contents |
@@ -239,7 +250,7 @@ These open a real browser and need built front ends. The first and third use an 
 | `tara/server.py`, `tara/core`, `tara/hub`, `tara/intake`, `tara/ai`, `tara/repo`, `tara/analysis` | The hub server |
 | `hub/`, `widget/` | Staff pages, report button and form |
 | `kit/` | The local test kit and its sample sites |
-| `tests/hub/`, `eval/hub/` | Tests and invented reports for the hub |
+| `tests/hub/`, `eval/hub/`, `eval/blind/` | Tests, invented reports and the blind test |
 
 ## The older practice portal and shop
 
