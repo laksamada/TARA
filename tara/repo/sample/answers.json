@@ -1,0 +1,49 @@
+[
+  {
+    "id": "toko-contoh-voucher",
+    "find": "const discount = Math.round(subtotal * cart.discount.percent / 100);",
+    "select": [
+      "src/checkout.js",
+      "src/cart.js",
+      "src/main.js"
+    ],
+    "diagnosis": {
+      "verdict": "fix",
+      "summary": "Tombol Bayar berhenti karena src/checkout.js membaca cart.discount.percent, padahal keranjang sudah tidak mengirim discount.",
+      "reason": "Sejak versi 2.3.0, readCart() di src/cart.js mengembalikan items dan voucher. Karena cart.discount tidak ada, membaca percent menimbulkan TypeError sebelum pesanan dikirim. Perubahan ini membaca potongan dari cart.voucher dan memakai 0 persen kalau tidak ada voucher, jadi pesanan dengan voucher tetap mendapat potongan yang sama.",
+      "confidence": "high",
+      "citations": [
+        {
+          "path": "src/checkout.js",
+          "line": 5,
+          "snippet": "const discount = Math.round(subtotal * cart.discount.percent / 100);",
+          "signal": "error-1"
+        },
+        {
+          "path": "src/cart.js",
+          "line": 25,
+          "snippet": "return { items, voucher };",
+          "signal": "error-1"
+        },
+        {
+          "path": "src/checkout.js",
+          "line": 2,
+          "snippet": "export function checkout(cart) {",
+          "signal": "message-1"
+        }
+      ],
+      "edits": [
+        {
+          "path": "src/checkout.js",
+          "find": "const discount = Math.round(subtotal * cart.discount.percent / 100);",
+          "replace": "const discount = Math.round(subtotal * (cart.voucher?.percent ?? 0) / 100);"
+        }
+      ],
+      "tests": [
+        "Tekan Bayar tanpa voucher. Pesanan diterima dan totalnya sama dengan jumlah harga barang.",
+        "Pakai voucher HEMAT10, lalu tekan Bayar. Totalnya berkurang 10 persen.",
+        "Tulis kode voucher yang tidak dikenal, lalu tekan Bayar. Pesanan tetap diterima tanpa potongan."
+      ]
+    }
+  }
+]
