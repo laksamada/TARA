@@ -61,3 +61,25 @@ jobs:
         working-directory: ${{ matrix.app }}
       - run: npm run build
         working-directory: ${{ matrix.app }}
+
+  image:
+    name: Build and start the hub image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build --file Dockerfile.hub --tag tara-hub .
+      - name: Start it like a hosted service, with a volume that belongs to root
+        run: |
+          docker volume create tara-data
+          docker run --detach --name hub --publish 127.0.0.1:9000:9000 --volume tara-data:/data \
+            --env PORT=9000 --env TARA_SECRET="$(openssl rand -hex 32)" \
+            --env TARA_HUB_ORIGIN=https://staff.example.com --env TARA_INTAKE_ORIGIN=https://report.example.com tara-hub
+          curl --silent --show-error --fail --retry 30 --retry-delay 1 --retry-all-errors http://127.0.0.1:9000/health
+          curl --silent --fail --header "Host: staff.example.com" http://127.0.0.1:9000/ | grep --quiet '<div id="root"'
+          curl --silent --fail --header "Host: report.example.com" http://127.0.0.1:9000/widget/v1.js | grep --quiet tara:ready
+          test "$(docker exec hub sh -c 'stat -c %u /proc/1 /data/hub.db' | sort -u)" = 10001
+          docker restart hub
+          curl --silent --show-error --fail --retry 30 --retry-delay 1 --retry-all-errors http://127.0.0.1:9000/health
+      - if: failure()
+        run: docker logs hub
