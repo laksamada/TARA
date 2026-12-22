@@ -4,7 +4,7 @@
 
 Read the [product scope](PRD.md), [architecture](ARCHITECTURE.md) and [current status](TODO.md). Start from the observed symptom. Reproduce it on the affected version and keep a valid control. Use an isolated store for development. Preserve user files, previous test results and production data.
 
-For a product or policy change, update the matching document. Run the smallest failing case, its neighbors, then the full relevant checks. Record verification in `TODO.md`. The owner manages Git history.
+For a product or policy change, update the matching document. Run the smallest failing case, its neighbors, then the full relevant checks. Record verification in `TODO.md`. Follow the Git flow in [AGENTS.md](AGENTS.md).
 
 ## Development
 

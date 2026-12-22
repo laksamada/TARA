@@ -1,32 +1,36 @@
 # Tara product requirements
 
+Tara takes in problem reports from any website, works out what happened, and gives developers a change to review. One owner can run it for many sites.
+
 ## Problem
 
-Employees can describe a broken screen in one sentence. The IT team needs to know which application failed, what the software already committed, who else is affected and which actions the service owner permits. A single successful retry gives the team little evidence about the next request.
+An employee who hits a broken page can describe it in one sentence. IT needs to know which site, what the browser saw, who else is affected and whether code must change. Owners with several sites repeat this work in several places.
 
-## Users
+## People
 
-| Person | Task | Evidence of success |
+| Person | Needs | Evidence of success |
 | --- | --- | --- |
-| Employee | Report an application problem without reading logs. | The employee sees what happened, what to do next and whether the request was saved. |
-| IT support | Investigate a new symptom, an ambiguous report or a blocked operation. | A private queue exposes the reported behavior and the checks completed so far. |
-| Developer | Reproduce a defect without retrying a business transaction. | One problem groups related reports and carries the source location, failing behavior and acceptance checks. |
-| Service owner | Decide which procedures may run in each application. | The backend enforces permissions and checks the outcome independently of the model. |
+| Reporter | Report from the page that failed, without an account or technical words | A receipt within two seconds, a plain answer, and a question after release: "Sudah bisa?" |
+| Owner | See every site in one place and decide who may do what | Sites, people, limits, code access and activity are managed in the hub |
+| IT | Answer what needs a person | A queue with the evidence, replies and a named contact |
+| Developer | Understand a fault and judge a proposed change | Evidence, cause with file and line, exact diff, and an untested label until someone tests it |
 
-## Required behavior
+## Required behaviour
 
-1. **Check scope first.** Accept software failures, degraded features, inaccessible websites and stale screens. Ask what failed when a number alone looks wrong. Leave business analysis, customer care and new access requests with their owners.
-2. **Collect only relevant evidence.** Bind each observation to the current workspace, user, project and version. Require an unambiguous reference before inspecting saved requests.
-3. **Keep expected behavior distinct.** Explain a required field or an observed stock limit. A successful explanation counts separately from a verified fix.
-4. **Reproduce the failure.** Test a failing input and a control. Check the data contract before attributing a fault to a known writer. Only the approved procedure may change the release used by the entire affected workspace.
-5. **Verify new work.** Read the exported bytes through the application and compare the fields to their source. Check new inputs, related tickets and another period. Block a stale browser from receiving a file for a different period.
-6. **Escalate with evidence.** A confirmed code defect without permission goes to the assigned developers. Ambiguity and unsupported faults go to IT. Handoff, a model recommendation or a Jira state cannot certify recovery.
-7. **Preserve privacy.** Invited reporters can share an application release. Their reports and form submissions stay private. The server sends a filtered symptom and bounded signals to the model.
+1. **Install with one line.** A script tag with a public site key works on ordinary websites. A hosted report page covers a site that is down.
+2. **Save first.** Every understandable report is stored and acknowledged before any model runs. Private text is masked, never used as a reason to refuse.
+3. **Route honestly.** Tara quotes a project note, asks one short question, marks a code problem, or sends the report to a named person. When the model is unavailable, a person gets it.
+4. **Join only proven repeats.** Reports share a problem when the same technical signature was observed. Similar wording is a suggestion.
+5. **Propose, never impose.** Code access is off by default. A developer or owner starts each code analysis. Tara reads one repository at one commit and proposes edits to existing files. A person approves the exact bytes and downloads a patch. Tara never merges, pushes or deploys.
+6. **Close on evidence.** Verified requires a release plus a reporter's yes or a recorded staff check. Silence is shown as unconfirmed.
+7. **Keep code private from reporters.** Reporter responses never include code, file names, diffs or other people's reports.
+8. **State who processes code.** Every project shows the processor before access is turned on. Only the local route keeps code away from third parties.
+9. **Separate customers and sites.** Organisation and project checks apply to every record. Limits and budgets are per project.
 
-## Delivered scope
+## Version 1 limits
 
-The public practice portal has a weekly report and a document form. Each fresh workspace starts with reproducible failures. Sela is a separate example store with technical intake and persistent account and order data. A missing connector leaves a report with IT. New companies need their own integration, access controls and tests.
+Not included: automatic pull requests, direct actions on a customer's server, packaged WordPress or Shopify plugins, a native desktop application, email delivery, two-factor sign-in, billing and company single sign-on. The hub can be installed as a web app. Tara does not run customer code, so every proposal is untested until the site's own process tests it.
 
-The engine cannot author unrestricted patches, run arbitrary queries, change order status, operate a shell or deploy to production. The reviewed CSV implementation ships with the application. Only a trusted human operator can approve the reviewed form release. A real Jira Cloud publication and a comparative study with a company service desk remain unverified.
+The local model route is implemented and covered by tests against a stand-in server. It has not been run with the real Qwen weights.
 
-[Acceptance evidence](output/pdf/Testing_Evaluation_Report.pdf) · [Technical design](ARCHITECTURE.md) · [Industry comparison](docs/Kajian_Resolusi_Insiden.md)
+[Architecture](ARCHITECTURE.md) · [Contract](docs/CONTRACT.md) · [Status](TODO.md)

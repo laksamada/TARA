@@ -1,6 +1,6 @@
 # Tara
 
-On the owner’s Windows host, follow @C:\Users\itsme\.codex\RTK.md when available. Read [WORKFLOW.md](WORKFLOW.md) and [TODO.md](TODO.md) before editing. The owner handles Git staging, commits and pushes.
+On the owner’s Windows host, follow @C:\Users\itsme\.codex\RTK.md when available. Read [WORKFLOW.md](WORKFLOW.md) and [TODO.md](TODO.md) before editing. Read [the contract](docs/CONTRACT.md) before changing the hub.
 
 ## Scope
 
@@ -10,13 +10,21 @@ Tara investigates software incidents. Keep plain-language reporting available fo
 
 | Path | Responsibility |
 | --- | --- |
-| `tara/` | API, workspace ownership, durable tickets, problem identity, policy and operator CLI. |
+| `tara/core`, `tara/hub`, `tara/intake`, `tara/ai`, `tara/repo`, `tara/analysis` | The Tara hub. Start it from `tara.server:create_app`. No imports from the older applications. |
+| `hub/`, `widget/`, `kit/` and `tests/hub/` | Staff interface, embeddable widget, local test kit and tests for the hub. |
+| `tara/*.py` | Practice portal: API, workspace ownership, tickets, policy and operator CLI. |
 | `workapps/` | Isolated practice applications. Keep versioned functions and their reviewed hashes together. |
 | `portal/` | React and Vite portal. It imports the shared 2D character from `storefront/lib/`. |
 | `shop/` and `storefront/` | Store API, order history, technical intake, Jira adapter and independent Next.js client. |
 | `backend/` | Shared settings, gateway, budget and vocabulary. The earlier simulator has compatibility tests only. |
 | `eval/`, `tests/`, `scripts/` and `reports/` | Fixtures, tests, release tools and recorded evidence. |
 | `launch/`, `docs/` and `output/pdf/` | Current films, editable guides and handouts. |
+
+## Git
+
+- Use Git flow: `main` for releases, `develop` for integration, `feature/*` for work. The remote is `laksamada/TARA`. Railway deploys from GitHub.
+- Write short, readable semantic commits, such as `feat(widget): add report frame`. Never add an AI tool as co-author.
+- In a multi-agent run only the lead commits. Subagents edit files in their assigned folders.
 
 ## Working conventions
 
