@@ -62,7 +62,12 @@ class Snapshot:
 
 
 class Source:
-    """A branch of a connected repository. The STOP file is checked before every read."""
+    """A branch of a connected repository. The STOP file is checked before every read.
+
+    open_source sets `allowed`, which raises RepoError once the project no longer permits reading.
+    """
+    allowed = None
+
     def __init__(self, settings, branch):
         if not policy.branch_name(branch):
             raise RepoError("Nama cabang repository tidak sesuai.")
@@ -71,6 +76,8 @@ class Source:
     def ready(self):
         if self.settings.stopped:
             raise RepoError(STOPPED)
+        if self.allowed:
+            self.allowed()
 
     def snapshot(self, commit=None):
         raise NotImplementedError

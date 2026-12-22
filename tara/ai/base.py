@@ -9,14 +9,17 @@ from tara.core.db import pack
 
 
 class ModelError(Exception):
-    """One of the fixed codes. detail is for operators and never holds a prompt, an answer or a secret."""
+    """One of the fixed codes. detail is for operators and never holds a prompt, an answer or a secret.
+
+    sent is False only when the request certainly never left this server, so it cannot have cost anything.
+    """
     CODES = ("off", "stopped", "budget", "unavailable", "invalid", "secret", "too_long")
 
-    def __init__(self, code, detail=""):
+    def __init__(self, code, detail="", *, sent=True):
         if code not in self.CODES:
             raise ValueError("Unknown model error")
         super().__init__(code)
-        self.code, self.detail = code, detail
+        self.code, self.detail, self.sent = code, detail, sent
 
 
 @dataclass(frozen=True)

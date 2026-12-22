@@ -9,6 +9,7 @@ from .base import FILE_BYTES
 
 READ_BYTES = 24 * 1024 * 1024
 HIT_FILES, HITS_EACH, HIT_WIDTH = 30, 5, 200
+SCANNED = 3 * HIT_FILES     # A repository full of withheld files must not keep the only worker busy.
 LINE = 2000         # Longer lines are data or generated code.
 
 SCRIPT = "js|jsx|mjs|cjs|ts|tsx|mts|cts|vue|svelte|astro|py|php|phtml|rb|erb|go|rs|java|kt|scala|cs|fs|vb|swift|dart|ex|exs|lua|pl|c|cc|cpp|h|html|twig"
@@ -298,14 +299,17 @@ def rank(snapshot, clue):
             _note(notes[path], number, 40, "baris dari stack")
 
     ranked = sorted(paths, key=order)
-    hits, focus = [], {}
+    hits, focus, scanned = [], {}, 0
     for path in ranked:
         if not notes.get(path) or path not in texts:
             continue
         best = sorted(notes[path].items(), key=lambda item: (-item[1][0], item[0]))
         focus[path] = [number for number, _ in best]
         # Lines go to the first model call, before whole files are chosen and scanned.
-        if len({h["path"] for h in hits}) < HIT_FILES and policy.withheld(texts[path]) is None:
+        if len({h["path"] for h in hits}) >= HIT_FILES or scanned >= SCANNED:
+            continue
+        scanned += 1
+        if policy.withheld(path, texts[path]) is None:
             source = texts[path].split("\n")
             hits += [{"path": path, "line": n, "text": source[n - 1].strip()[:HIT_WIDTH], "why": why}
                      for n, (_, why) in sorted(best[:HITS_EACH]) if n <= len(source) and source[n - 1].strip()]

@@ -39,7 +39,7 @@ def test_snapshot(settings, tmp_path, monkeypatch):
     assert len(snap.commit) == 40 and Sample(settings, "main").snapshot(snap.commit).commit == snap.commit
     with pytest.raises(RepoError):
         Sample(settings, "main").snapshot("0" * 40)
-    assert all(policy.withheld(t) is None for t in snap.texts(paths).values())
+    assert all(policy.withheld(p, t) is None for p, t in snap.texts(paths).items())
     # Line endings of the checkout do not matter. Contents do.
     shutil.copytree(FOLDER / "repo", tmp_path / "copy")
     monkeypatch.setattr(sources, "SAMPLE", tmp_path / "copy")

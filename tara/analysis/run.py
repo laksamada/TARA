@@ -12,11 +12,12 @@ from tara.core.web import new_id
 from tara.repo.base import STOPPED, RepoError
 
 from . import evidence
-from .investigate import investigate
+from .investigate import Halt, Late, investigate
 
 LOG = logging.getLogger("tara")
 DEADLINE = 600
-LEAST = 20          # Fewer seconds than this are not worth a paid call.
+SPARE = 10          # Left after the last call, so that its result or its timeout can still be stored.
+LEAST = 30          # Fewer seconds than this are not worth a paid call.
 BEAT = 45           # A model call may outlast the lease, so it is renewed while waiting.
 WAITING = 3
 INTERRUPTED = "Pemeriksaan terhenti sebelum selesai."
@@ -29,10 +30,18 @@ FAILURES = {
     "secret": "Bukti laporan berisi teks yang mirip kata sandi atau kunci, jadi tidak ada yang dikirim ke model.",
     "too_long": "Bukti dan kode yang terkait terlalu panjang untuk diperiksa sekaligus.",
 }
+SERVER_BUDGET = "Batas biaya model harian untuk seluruh server sudah tercapai. Coba lagi besok atau hubungi pengelola server."
+NO_LOCAL = "Model lokal tidak menjawab. Pengelola server perlu menjalankannya dulu, lihat README.md."
+OVERTIME = "Pencarian melewati batas 10 menit, jadi dihentikan."
 
 
-class Halt(Exception):
-    """The work may not go on. The message is shown to staff."""
+def _failure(error, access):
+    if error.code == "budget" and error.detail == "server":
+        return SERVER_BUDGET
+    # A server that is slow or refuses a request is running. Only a failed connection means that it is not.
+    if access == "local" and error.code == "unavailable" and error.detail.startswith("Connect"):
+        return NO_LOCAL
+    return FAILURES[error.code]
 
 
 def _why_not(ctx, db, case):
@@ -61,7 +70,7 @@ def _load(ctx, job):
         if problem is None or project is None:
             raise Halt("Masalah ini sudah tidak ada.")
         if repo is None:
-            raise Halt("Hubungkan repository situs ini dulu.")
+            raise Halt("Repository situs ini belum terhubung. Pemilik bisa menghubungkannya di pengaturan kode.")
         case = problem, project, repo
         reason = _why_not(ctx, db, case)
         if reason:
@@ -104,17 +113,17 @@ def handle(ctx, job):
             if reason:
                 raise Halt(reason)
             if ctx.clock() - begin > DEADLINE:
-                raise Halt("Pencarian melewati batas 10 menit, jadi dihentikan.")
+                raise Late(OVERTIME)
 
         def ask(task, system, data, schema):
             left = DEADLINE - (ctx.clock() - begin)
             if left < LEAST:
-                raise Halt("Pencarian melewati batas 10 menit, jadi dihentikan.")
+                raise Late(OVERTIME)
             step()
             try:
                 with _alive(job):
                     return ctx.models.run(route, project_id=job["project_id"], task=task, system=system, data=data,
-                                          schema=schema, seconds=left)
+                                          schema=schema, seconds=left - SPARE)
             finally:
                 step()
         result = investigate(ctx.open_source(ctx, job["project_id"]), seen, ask, step)
@@ -125,7 +134,7 @@ def handle(ctx, job):
                 raise Halt(reason)
             (_propose if result.patch else _hand_off)(db, ctx.clock(), job, result)
     except (Halt, RepoError, ModelError) as error:
-        message = FAILURES[error.code] if isinstance(error, ModelError) else str(error)
+        message = _failure(error, case[1]["code_access"]) if isinstance(error, ModelError) else str(error)
         LOG.info("Analysis stopped (%s)", getattr(error, "code", type(error).__name__))
         with ctx.db.write() as db:
             job.finish(db, "failed", message)

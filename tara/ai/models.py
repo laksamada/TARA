@@ -5,7 +5,7 @@ import time
 from dataclasses import replace
 from datetime import datetime, timezone
 
-from tara.core.text import secrets_in
+from tara.repo import policy
 
 from .base import LIMITS, ModelError, tokens
 from .remote import Local, OpenRouter, OpenRouterTee, Tinfoil
@@ -18,18 +18,21 @@ for _name in ("httpx", "httpcore", "openai"):
 WINDOW, OVERLAP = 20_000, 8_000
 
 
-def _texts(value):
+def _texts(value, path="x.js"):
+    """Every text with the file that it comes from. Text from elsewhere is read like source code."""
     if isinstance(value, str):
-        yield value
+        yield path, value
     elif isinstance(value, dict):
+        if isinstance(value.get("path"), str):
+            path = value["path"]
         for key, item in value.items():
-            yield key
+            yield path, key
             if isinstance(item, str) and 0 < len(item) <= 300 and not any(c.isspace() for c in item):
-                yield f'{key}="{item}"'     # {"password": "x"} is as telling as password="x".
-            yield from _texts(item)
+                yield path, f'{key}="{item}"'     # {"password": "x"} is as telling as password="x".
+            yield from _texts(item, path)
     elif isinstance(value, list):
         for item in value:
-            yield from _texts(item)
+            yield from _texts(item, path)
 
 
 def leaks(body):
@@ -41,11 +44,11 @@ def leaks(body):
     request = json.loads(body)
     request["messages"] = [{**m, "content": json.loads(m["content"]) if m["role"] == "user" else m["content"]}
                            for m in request["messages"]]
-    for text in _texts(request):
+    for path, text in _texts(request):
         # The core scan reads the first 20,000 characters of a line. Minified text can be longer.
         lines = [line[at:at + WINDOW] for line in text.split("\n")
                  for at in range(0, max(1, len(line) - OVERLAP), WINDOW - OVERLAP)]
-        if secrets_in("\n".join(lines)):
+        if policy.secrets(path, "\n".join(lines)):
             return True
     return False
 
@@ -107,6 +110,10 @@ class Models:
             failure = ModelError("unavailable", type(error).__name__)
         elapsed = max(0.0, self.clock() - start)
         prompt, completion, cost = tokens(raw)
+        if cost is None and prompt is not None and completion is not None:
+            cost = (prompt * route.price[0] + completion * route.price[1]) / 1e6
+        if failure and not failure.sent:
+            cost = 0.0
         with self.db.write() as db:
             # billed stays NULL when the cost is unknown. The full reservation then keeps counting.
             db.execute("""UPDATE calls SET status=?,billed=?,prompt_tokens=?,completion_tokens=?,elapsed=? WHERE id=?""",
@@ -114,7 +121,7 @@ class Models:
         if failure:
             LOG.warning("Model call %s through %s failed (%s)", task, route.name, failure.code)
             raise failure from None
-        return replace(reply, elapsed=elapsed)
+        return replace(reply, elapsed=elapsed, billed=cost)
 
     def _reserve(self, route, project_id, task, hold):
         """Check both daily budgets and record the reservation in one transaction."""

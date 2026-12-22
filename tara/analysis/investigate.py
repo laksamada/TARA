@@ -19,8 +19,17 @@ AROUND = 60
 LISTED = 500
 FRAMING = 4000              # Request settings around the prompts, the schema and the data.
 RETRY = 24 * 1024           # Room kept free for one round of refused edits.
-WITHHELD = {"secret": "tampak berisi kata sandi atau kunci", "long": "berisi baris yang sangat panjang",
+WITHHELD = {"secret": "tampak berisi kata sandi atau kunci", "dump": "tampak berisi hasil ekspor database",
+            "long": "berisi baris yang sangat panjang",
             "unreadable": "bukan teks yang bisa dibaca atau terlalu besar", "full": "tidak muat dalam batas bacaan"}
+
+
+class Halt(Exception):
+    """The work may not go on. The message is shown to staff."""
+
+
+class Late(Halt):
+    """The time for one analysis is used up."""
 
 
 @dataclass
@@ -86,7 +95,7 @@ def supply(snapshot, paths, found, room):
         if path not in texts:
             skipped.append((path, "unreadable"))
             continue
-        problem = policy.withheld(texts[path])
+        problem = policy.withheld(path, texts[path])
         if problem:
             skipped.append((path, problem))
             continue
@@ -146,7 +155,7 @@ LEADS = {
 
 
 def investigate(source, evidence, ask, step):
-    """ask(task, system, data, schema) returns a model Reply. step(text) shows a stage and may stop the work."""
+    """ask(task, system, data, schema) returns a model Reply. step(text) shows a stage. Both may raise Halt."""
     step(STAGES[0])
     snapshot = source.snapshot()
     listed = snapshot.files()
@@ -208,11 +217,11 @@ def investigate(source, evidence, ask, step):
         return judge(reply.value)
     except edits.EditError as error:
         refused, first = error, reply
-    step(STAGES[3])
     attempt = [e.model_dump() for e in first.value.edits]
     if _size(attempt) > RETRY - 2000:
         attempt = None      # Too large to repeat. The reason alone still helps.
     try:
+        step(STAGES[3])
         reply = ask("diagnosis", DIAGNOSE, data | {"previous_attempt": {"edits": attempt, "refused_because": refused.hint}}, Diagnosis)
         step(STAGES[4])
         return judge(reply.value)
@@ -222,6 +231,8 @@ def investigate(source, evidence, ask, step):
         if error.code in ("off", "stopped"):
             raise
         reply = first       # The first diagnosis is still worth handing over.
+    except Late:
+        reply = first
     checked.append("Perubahan dari model ditolak: " + refused.text)
     return done("fix", _summary(reply.value, LEADS["refused"]), files=names, citations=cite(evidence, files, texts, reply.value.citations),
                 skipped=skipped, confidence=reply.value.confidence, reply=reply)

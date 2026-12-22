@@ -7,7 +7,7 @@ import pytest
 from tara.ai.models import ModelError, Models
 from tara.analysis import check
 from tara.core.settings import ROOT, Settings
-from tara.repo.sources import SAMPLE
+from tara.repo.sources import SAMPLE, Local
 
 from .test_repo_helpers import git, make
 
@@ -71,6 +71,14 @@ def test_the_message_is_masked_and_paid_calls_survive_a_failure(desk):
             return super().run(route, **given)
     code, record = desk(models=Half(Settings(desk.path / "data"), None))
     assert code == 1 and record["result"] == {"outcome": "failed", "error": "ModelError: unavailable"} and len(record["calls"]) == 1
+
+
+def test_open_sign_up_does_not_reach_this_command(desk, monkeypatch):
+    seen = []
+    monkeypatch.setattr(check, "Local", lambda settings, *rest: seen.append(settings) or Local(settings, *rest))
+    check.main(["--repo", str(desk.path / "toko"), "--report", str(desk.path / "report.json"), "--route", "scripted",
+                "--out", str(desk.path / "x.json")], settings=Settings(desk.path / "data", open_signup=True), out=desk.lines.append)
+    assert seen and not any(s.open_signup for s in seen)
 
 
 def test_command_line():

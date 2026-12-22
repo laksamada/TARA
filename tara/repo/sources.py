@@ -4,6 +4,7 @@ import re
 import shutil
 import subprocess
 import threading
+from pathlib import Path
 from tempfile import TemporaryFile
 
 from tara.core.settings import ROOT
@@ -27,6 +28,32 @@ def _environment():
                    "GIT_TERMINAL_PROMPT": "0", "GIT_NO_LAZY_FETCH": "1", "GIT_OPTIONAL_LOCKS": "0", "LC_ALL": "C"}
 
 
+def _linked(folder):
+    with os.scandir(folder) as entries:
+        return any(e.is_symlink() or e.is_junction() or e.is_dir() and _linked(e.path) for e in entries)
+
+
+def _contained(git, root):
+    """Git can take its objects from elsewhere. Those places must be inside the allowed folder too."""
+    if (git / "commondir").exists() or not (git / "refs").resolve().is_relative_to(root):
+        return False
+    stores, seen = [git / "objects"], set()
+    while stores:
+        store = stores.pop().resolve()
+        if store in seen:
+            continue
+        seen.add(store)
+        if not store.is_relative_to(root) or _linked(store):
+            return False
+        listed = store / "info" / "alternates"
+        if listed.exists():
+            others = [line for line in listed.read_bytes().decode().split("\n") if line and not line.startswith("#")]
+            if any(line.startswith('"') for line in others):        # Git unquotes such a line.
+                return False
+            stores += [Path(os.path.normpath(store / line)) for line in others]      # Git drops ".." before it follows links.
+    return True
+
+
 class Local(Source):
     """Reads objects with git. Never a checkout, so nothing from the repository is written or run."""
     BULK = 4000
@@ -43,7 +70,7 @@ class Local(Source):
         try:
             root = root.resolve()
             git = (root / self.name / ".git").resolve()
-            inside = git.is_relative_to(root) and git.parent != root and git.is_dir()
+            inside = git.is_relative_to(root) and git.parent != root and git.is_dir() and _contained(git, root)
         except (OSError, ValueError):
             inside = False
         if not inside:
@@ -146,20 +173,30 @@ class Sample(Source):
 
 def open_source(ctx, project_id):
     """The connected repository of a project whose owner allowed reading its code."""
-    if ctx.settings.stopped:
-        raise RepoError(STOPPED)
-    with ctx.db.read() as db:
-        project = db.execute("SELECT code_access FROM projects WHERE id=?", (project_id,)).fetchone()
-        repo = db.execute("SELECT * FROM repos WHERE project_id=?", (project_id,)).fetchone()
-    if project is None or repo is None:
-        raise RepoError("Hubungkan repository situs ini dulu.")
-    if project["code_access"] == "off":
-        raise RepoError("Akses kode situs ini masih mati.")
+    def permitted():
+        if ctx.settings.stopped:
+            raise RepoError(STOPPED)
+        with ctx.db.read() as db:
+            project = db.execute("SELECT code_access FROM projects WHERE id=?", (project_id,)).fetchone()
+            repo = db.execute("SELECT * FROM repos WHERE project_id=?", (project_id,)).fetchone()
+        if project is None or repo is None:
+            raise RepoError("Repository situs ini belum terhubung. Pemilik bisa menghubungkannya di pengaturan kode.")
+        if project["code_access"] == "off":
+            raise RepoError("Akses kode situs ini masih mati.")
+        return repo
+
+    def allowed():
+        if tuple(permitted()) != tuple(repo):
+            raise RepoError("Repository situs ini diganti, jadi pembacaan kode dihentikan.")
+    repo = permitted()
     if repo["kind"] == "sample":
-        return Sample(ctx.settings, repo["branch"])
-    if repo["kind"] == "local":
-        return Local(ctx.settings, repo["name"], repo["branch"])
-    if ctx.github is None:
+        source = Sample(ctx.settings, repo["branch"])
+    elif repo["kind"] == "local":
+        source = Local(ctx.settings, repo["name"], repo["branch"])
+    elif ctx.github is None:
         raise RepoError("Server ini belum terhubung ke GitHub App.")
-    return ctx.github.source(repo["installation_id"], repo["repo_id"], repo["branch"])
+    else:
+        source = ctx.github.source(repo["installation_id"], repo["repo_id"], repo["branch"])
+    source.allowed = allowed
+    return source
 

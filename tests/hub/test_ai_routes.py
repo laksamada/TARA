@@ -97,12 +97,13 @@ def test_http_failures_and_redirects_are_unavailable(status):
     assert (caught.value.code, caught.value.detail) == ("unavailable", f"HTTP {status}")
 
 
-def test_connection_failure_is_unavailable():
+@pytest.mark.parametrize("kind,sent", [(httpx.ConnectError, False), (httpx.ConnectTimeout, False), (httpx.ReadTimeout, True), (httpx.ReadError, True)])
+def test_connection_failure_is_unavailable(kind, sent):
     def refuse(request):
-        raise httpx.ConnectError("secret address in message")
+        raise kind("secret address in message")
     with pytest.raises(ModelError) as caught:
         ask(OpenRouter("k", httpx.MockTransport(refuse)))
-    assert (caught.value.code, caught.value.detail) == ("unavailable", "ConnectError")
+    assert (caught.value.code, caught.value.detail, caught.value.sent) == ("unavailable", kind.__name__, sent)
 
 
 def test_a_trickling_reply_meets_one_deadline():
@@ -193,12 +194,12 @@ def test_tinfoil_never_falls_back(monkeypatch):
     monkeypatch.setitem(sys.modules, "tinfoil", None)       # import fails as if it was never installed
     with pytest.raises(ModelError) as caught:
         ask(Tinfoil("tk"), "diagnosis")
-    assert caught.value.code == "unavailable" and "requirements-code.txt" in caught.value.detail
+    assert caught.value.code == "unavailable" and "requirements-code.txt" in caught.value.detail and not caught.value.sent
     seen = []
     tinfoil(monkeypatch, error=RuntimeError("attestation of host x failed"), seen=seen)
     with pytest.raises(ModelError) as caught:
         ask(Tinfoil("tk"), "diagnosis")
-    assert (caught.value.code, caught.value.detail) == ("unavailable", "RuntimeError")
+    assert (caught.value.code, caught.value.detail) == ("unavailable", "RuntimeError") and caught.value.sent
     assert not sent and not seen
 
 

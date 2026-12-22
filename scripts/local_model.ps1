@@ -10,7 +10,7 @@ See docs/Local_Model.md.
 param(
     [int]$Port = 8081,
     [switch]$TriageOnly,            # Turns thinking off for every request. Code analysis then becomes weaker.
-    [int]$ContextSize = 0,          # 0 leaves the choice to llama-server.
+    [int]$ContextSize = 0,          # 0 lets llama-server choose, with room for code analysis as the minimum.
     [switch]$CheckOnly,             # Runs the checks, prints the command and stops.
     [string]$Server = 'llama-server'
 )
@@ -42,7 +42,7 @@ if (-not $found) {
 $exe = $found.Source
 Write-Host "OK    llama-server: $exe"
 $help = Read-Tool @('--help')
-foreach ($flag in '--lazy-mode', '--load-mode', '--reasoning ', '--offline') {
+foreach ($flag in '--lazy-mode', '--load-mode', '--fit-ctx', '--reasoning ', '--offline') {
     if (-not $help.Contains($flag)) {
         Stop-Setup "This llama.cpp is too old: it has no $($flag.Trim()) option. Update it (winget upgrade ggml.llamacpp) or build the current version."
     }
@@ -89,7 +89,7 @@ try { $listener.Start(); $listener.Stop() } catch { Stop-Setup "Port $Port is al
 Write-Host "OK    port $Port is free"
 
 $options = @('-hf', $Model, '--alias', $Alias, '--host', '127.0.0.1', '--port', "$Port",
-             '--load-mode', 'mmap', '--lazy-mode', 'on', '-ot', 'per_layer_token_embd=CPU')
+             '--load-mode', 'mmap', '--lazy-mode', 'on', '--fit-ctx', '98304')
 if ($TriageOnly) { $options += @('--reasoning', 'off') }
 if ($ContextSize -gt 0) { $options += @('-c', "$ContextSize") }
 if ($cached) { $options += '--offline' }

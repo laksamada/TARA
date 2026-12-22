@@ -167,3 +167,19 @@ def test_hostile_text_stays_cheap(text):
     clue = search.clues(messages=[text], errors=[(text[:300], text[:2000])], requests=[("GET", "/" + text[:300])], pages=[text[:300]], traceback=text)
     search.rank(snapshot({"a.js": text, "b/get.js": text[:1900] + "\n" + text}), clue)
     assert time.perf_counter() - start < 3
+
+
+def test_files_with_secrets_cannot_stretch_the_search(monkeypatch):
+    files = {f"src/m{n}.js": "const ongkir = 1;\npassword = 'kopi-susu-99'\n" for n in range(400)}
+    seen, real = [], search.policy.withheld
+    monkeypatch.setattr(search.policy, "withheld", lambda path, text: seen.append(path) or real(path, text))
+    found = search.rank(snapshot(files), search.clues(errors=[("KeyError: 'ongkir'", None)]))
+    assert found.hits == [] and len(found.files) == 400 and len(seen) == search.SCANNED
+
+
+def test_dumps_and_settings_never_become_hits():
+    value = "kopi" + "Susu99Rahasia"
+    files = {"db/toko.sql": "-- phpMyAdmin SQL Dump\nINSERT INTO users VALUES (1, 'budi@contoh.id', 'ongkir');\n",
+             "config/bayar.yml": f"ongkir: 1\npassword: {value}\n", "src/a.js": "const x = order.ongkir;\n"}
+    found = search.rank(snapshot(files), search.clues(errors=[("KeyError: 'ongkir'", None)]))
+    assert {h["path"] for h in found.hits} == {"src/a.js"}

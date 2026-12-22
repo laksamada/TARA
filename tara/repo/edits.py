@@ -3,16 +3,19 @@ import ast
 import json
 import re
 import warnings
+from collections import Counter
 from dataclasses import dataclass
 from difflib import SequenceMatcher
 
-from tara.core.text import CONTROL, secrets_in
+from tara.core.text import CONTROL
 
 from . import policy
 
 FILES, LINES, EDITS = 5, 200, 40
 CONTEXT = 3
 HUNK = re.compile(r"@@ -(\d+),(\d+) \+(\d+),(\d+) @@")
+# A lone carriage return, U+0085, U+2028 and U+2029 end a line for some languages but not on the review page. The rest is blank.
+HIDDEN = re.compile(CONTROL.pattern + r"|\r(?!\n)|[\u0085\u2028\u2029\u00ad\u034f\u115f\u1160\u180e\u3164\uffa0]")
 NO_NEWLINE = "\\ No newline at end of file\n"
 
 
@@ -61,10 +64,6 @@ def _place(path, text, find, replace):
     if text.find(find, at + 1) >= 0:
         raise EditError(f"{path}: find occurs more than once. Include more surrounding lines.",
                         f"Potongan yang mau diubah muncul lebih dari sekali di {path}.")
-    # Invisible characters can make a change read differently from what it does.
-    if set(CONTROL.findall(replace)) - set(CONTROL.findall(find)):
-        raise EditError(f"{path}: replace contains invisible control characters.",
-                        f"Perubahan di {path} berisi karakter yang tidak terlihat.")
     return at, at + len(find), replace
 
 
@@ -84,10 +83,22 @@ def _parses(path, text):
 
 def _edited(path, text, edits):
     spans = sorted(_place(path, text, e["find"], e["replace"]) for e in edits)
-    parts, at = [], 0
+    joined = []
     for start, end, replace in spans:
-        if start < at:
+        if joined and start < joined[-1][1]:
             raise EditError(f"{path}: two edits overlap. Merge them into one.", f"Dua perubahan di {path} saling menimpa.")
+        # Edits that touch count as one, because together they can hide what neither hides alone.
+        if joined and start == joined[-1][1]:
+            start, _, before = joined.pop()
+            replace = before + replace
+        joined.append((start, end, replace))
+    parts, at = [], 0
+    for start, end, replace in joined:
+        # Invisible characters can make a change read differently from what it does.
+        count = lambda part: Counter(HIDDEN.findall(text[max(0, start - 1):start] + part + text[end:end + 1]))
+        if count(replace) - count(text[start:end]):
+            raise EditError(f"{path}: replace contains invisible control characters.",
+                            f"Perubahan di {path} berisi karakter yang tidak terlihat.")
         parts += [text[at:start], replace]
         at = end
     result = "".join(parts) + text[at:]
@@ -96,7 +107,7 @@ def _edited(path, text, edits):
     # Files that already failed to parse, such as Python 2 or JSON with comments, prove nothing.
     if _parses(path, text) and not _parses(path, result):
         raise EditError(f"{path}: the file no longer parses after the edits.", f"{path} tidak lagi sah sesudah diubah.")
-    if len(secrets_in(result)) > len(secrets_in(text)):
+    if len(policy.secrets(path, result)) > len(policy.secrets(path, text)):
         raise EditError(f"{path}: replace contains something that looks like a password or key.",
                         f"Perubahan di {path} berisi sesuatu yang mirip kata sandi atau kunci.")
     return result

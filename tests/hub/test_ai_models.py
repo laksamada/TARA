@@ -46,6 +46,18 @@ def test_unknown_cost_keeps_the_reservation(hub, usage):
     assert calls(hub)[0]["billed"] is None and calls(hub)[0]["reserved"] > 0
 
 
+def test_reported_tokens_at_the_route_price_are_a_known_cost(hub):
+    reply = run(hub, Fake(answer({"word": "ya"}, "fake")))
+    assert calls(hub)[0]["billed"] == reply.billed == pytest.approx((120 * 0.10 + 30 * 0.80) / 1e6)
+    run(hub, Fake(answer({"word": "ya"}, "fake", usage={"prompt_tokens": 120})))
+    assert calls(hub)[1]["billed"] is None
+
+
+def test_a_call_that_never_left_costs_nothing(hub):
+    refused(hub, Fake(ModelError("unavailable", "ConnectError", sent=False)), "unavailable")
+    assert (calls(hub)[0]["billed"], calls(hub)[0]["status"]) == (0, "unavailable")
+
+
 @pytest.mark.parametrize("reply,code", [(ModelError("unavailable", "HTTP 500"), "unavailable"), (RuntimeError("x"), "unavailable"),
                                         ({"word": "ya", "more": 1}, "invalid")])
 def test_failed_calls_are_recorded_and_keep_counting(hub, reply, code):
@@ -159,6 +171,16 @@ def test_ordinary_code_is_not_mistaken_for_a_secret():
             '    return check(password)\n')
     body = Fake({}).prepare("diagnosis", "s", {"files": [{"path": "auth.py", "text": code}]}, Small, LIMITS["diagnosis"])
     assert not leaks(body)
+
+
+def test_settings_files_are_read_as_settings(hub):
+    value = "kopi" + "Susu99Rahasia"
+    text = f"a: 1\npassword: {value}"
+    for entry in ({"path": "bayar.yml", "text": text}, {"path": "bayar.yml", "parts": [{"first_line": 1, "text": text}]},
+                  {"path": "bayar.yml", "line": 2, "text": f"password: {value}", "why": "x"}):
+        refused(hub, Fake({"word": "ya"}), "secret", data={"files": [entry]}, task="diagnosis")
+    # The same words in source code are a reference to a variable.
+    assert run(hub, Fake({"word": "ya"}), data={"files": [{"path": "a.py", "text": f"login(password={value})"}]}, task="diagnosis")
 
 
 def test_broken_text_is_refused_before_sending(hub):

@@ -78,7 +78,8 @@ def main(argv=None, *, settings=None, out=print, models=None):
     parser.add_argument("--paid", action="store_true", help="allow a route that costs money and sends code to a provider")
     args = parser.parse_args(argv)
     repo = args.repo.resolve()
-    settings = replace(settings or Settings.load(), local_repos=repo.parent)
+    # This command serves nobody, and the settings refuse open sign-up together with local repositories.
+    settings = replace(settings or Settings.load(), local_repos=repo.parent, open_signup=False)
     models = models or Models(settings, None)
     route = models.route(args.route)
     if route.external and not args.paid:

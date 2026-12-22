@@ -16,27 +16,45 @@ EXTENSIONS = set("""pem key p8 p12 pfx jks keystore truststore crt cer der csr a
     png jpg jpeg gif webp avif bmp ico icns tif tiff psd ai eps svgz mp3 mp4 m4a wav ogg flac avi mov mkv webm
     woff woff2 ttf otf eot pdf doc docx ppt pptx map log pickle pkl npy npz h5 onnx pt pth safetensors gguf""".split())
 NAMES = set(""".npmrc .yarnrc .yarnrc.yml .pypirc .netrc _netrc .htpasswd .pgpass .my.cnf .dockercfg .dockerconfigjson
-    .git-credentials .s3cfg .boto .envrc auth.json kubeconfig wp-config.php master.key localsettings.php""".split())
+    .git-credentials .s3cfg .boto .envrc .flaskenv auth.json kubeconfig wp-config.php master.key localsettings.php""".split())
 _VAULT = r"(?:.*[._-])?(?:credentials?|secrets?|service[._-]?accounts?)(?:[_-][\w-]*)?"
+DATA = r"json|ya?ml|toml|ini|xml|txt|conf|cfg|properties|enc"
 # A credentials.json holds values. A credentials.py usually holds code, and the content scan still checks it.
-PRIVATE = re.compile(r"\.env(?:\..*|rc)?|.*\.env|env\.(?:local|prod|production|staging|development)|id_(?:rsa|dsa|ecdsa|ed25519)(?:[._-].*)?"
-                     r"|.*\.tfstate(?:\..*)?|.*\.tfvars(?:\..*)?|" + _VAULT + r"(?:(?:\.[\w-]+)*\.(?:json|ya?ml|toml|ini|xml|txt|conf|cfg|properties|enc))?")
+PRIVATE = re.compile(r"\.env.*|.*\.env|\.\w+_history|\.?vault[_-]?pass(?:word|wd)?(?:[_-]file)?(?:\.txt)?|(?:pass(?:words?|wd)?|tokens?|sandi)\.txt"
+                     r"|env\.(?:local|prod|production|staging|development)|id_(?:rsa|dsa|ecdsa|ed25519)(?:[._-].*)?"
+                     r"|.*\.tfstate(?:\..*)?|.*\.tfvars(?:\..*)?|" + _VAULT + r"(?:(?:\.[\w-]+)*\.(?:" + DATA + r"))?")
+# Source code may live in a folder with such a name. Data files, and files without an extension, hold the values.
+PRIVATE_PATH = re.compile(r"(?:.*/)?(?:\.?secrets?/(?:.*/)?(?:[^/.]+|[^/]*\.(?:" + DATA + r"))"
+                          r"|\.docker/config\.json|\.m2/settings\.xml|\.config/gh/hosts\.yml)")
 DUMP = re.compile(r"(?:.*[._-])?(?:dump|backup|export|snapshot)s?(?:[._-].*)?\.sql")
+DUMPED = re.compile(r"(?im)^(?:--|#|/\*)[^\n]{0,80}\b(?:(?:sql|database|mysql|mariadb) dump\b|heidisql|adminer [\d.]+|navicat|tableplus)"
+                    r"|^/\*!40101 SET\b|^COPY [^\n]{1,2000} FROM stdin\b")
+# Here an unquoted word is a value. In source code it is a name.
+CONFIG = {"", "yml", "yaml", "json", "properties", "ini", "toml", "conf", "cfg", "config", "txt", "env",
+          "md", "mdx", "rst", "sh", "bash"}
 BUILT = re.compile(r".*[.-](?:min|bundle|chunk)\.(?:js|mjs|cjs|css)")
 
 # Files that decide what runs, what is installed or who approves. A reporter's words must not lead there.
 CONTROL_FOLDERS = set(""".github .gitlab .circleci .buildkite .husky .githooks githooks .azure .azuredevops .woodpecker .devcontainer
+    .gitea .forgejo .semaphore .teamcity .mvn
     .docker deploy deployment deployments k8s kubernetes helm charts terraform ansible .ebextensions .platform""".split())
 CONTROL_NAMES = set("""codeowners jenkinsfile procfile makefile .travis.yml .gitlab-ci.yml .drone.yml appveyor.yml azure-pipelines.yml
     bitbucket-pipelines.yml cloudbuild.yaml cloudbuild.yml buildspec.yml railway.json railway.toml nixpacks.toml vercel.json netlify.toml
     fly.toml render.yaml app.yaml app.json heroku.yml serverless.yml serverless.yaml skaffold.yaml .pre-commit-config.yaml
     package.json package-lock.json npm-shrinkwrap.json pnpm-lock.yaml pnpm-workspace.yaml bun.lockb deno.json deno.jsonc deno.lock lerna.json
     pyproject.toml setup.py setup.cfg pipfile environment.yml environment.yaml composer.json gemfile go.mod go.sum go.work
+    .cirrus.yml containerfile caddyfile .htaccess web.config firebase.json amplify.yml kustomization.yml kustomization.yaml chart.yaml
+    cloudformation.yml cloudformation.yaml lefthook.yml .lefthook.yml crontab pip.conf build.sbt gradle-wrapper.properties
+    directory.build.props directory.build.targets nuget.config
     cargo.toml pom.xml build.gradle build.gradle.kts settings.gradle settings.gradle.kts gradle.properties packages.config
     directory.packages.props pubspec.yaml mix.exs podfile package.swift bower.json""".split())
-CONTROL_FILES = re.compile(r"\.git.*|dockerfile.*|.*\.dockerfile|(?:docker-)?compose.*\.ya?ml|(?:requirements|constraints).*\.(?:txt|in)"
+CONTROL_FILES = re.compile(r"\.git.*|dockerfile.*|(?:jenkinsfile|procfile|containerfile|wrangler)\..*|.*\.versions\.toml|ecosystem\.config\.[cm]?js"
+                           r"|(?:.*[._-])?nginx(?:[._-].*)?\.conf|(?:.*[._-])?entrypoint\.sh|(?:.*[._-])?deploy(?:[._-][\w-]*)?\.(?:sh|ya?ml|rb|ps1)"
+                           r"|.*\.dockerfile|(?:docker-)?compose.*\.ya?ml|(?:requirements|constraints).*\.(?:txt|in)"
                            r"|.*\.lock|.*\.lockfile|.*\.(?:tf|hcl|csproj|fsproj|vbproj|sln|gemspec)"
                            r"|(?:.*[._-])?(?:licen[cs]es?|copying|notices?)(?:-[\w.-]*)?(?:\.(?:md|txt|rst|html))?")
+# Other files in folders with these names are often application code.
+CONTROL_PATHS = re.compile(r"(?:.*/)?(?:requirements/[^/]*\.(?:txt|in)|ci/[^/]*\.(?:ya?ml|sh))")
 
 # Lower-case words after names were split at capitals, so "userSession" and "user_session" look the same.
 SENSITIVE_PATH = re.compile(r"\b(?:auth(?!ors?\b|ored)\w*|login|logout|signin|signup|sso|oauth\w*|passwords?|sandi|session|sessions|cookies?|csrf|jwt|tokens?"
@@ -44,7 +62,9 @@ SENSITIVE_PATH = re.compile(r"\b(?:auth(?!ors?\b|ored)\w*|login|logout|signin|si
                             r"|crypto|crypt|encrypt\w*|decrypt\w*|security)\b")
 SENSITIVE_TEXT = re.compile(r"\b(?:authenticat\w*|authori[sz]\w*|unauthori[sz]ed|password|passwords|kata sandi|jwt|oauth\d?|csrf|session|sessions"
                             r"|payments?|bayar|pembayaran|refunds?|credit card|kartu kredit|stripe|midtrans|xendit|paypal|permissions?|hak akses"
-                            r"|bcrypt|argon2\w*|scrypt|hmac|encrypt\w*|decrypt\w*|crypto|signature|set cookie)\b")
+                            r"|bcrypt|argon2\w*|scrypt|hmac|encrypt\w*|decrypt\w*|crypto|signature|cookies?|login|logout|sign ?in"
+                            r"|(?:is|require|ensure|check|verify)\w* (?:admin|auth|logged|role|token)|user role|(?:access|auth|api|refresh|bearer) tokens?"
+                            r"|local storage\b[^\n]{0,40}\btoken|otp|md5|sha1)\b")
 LINE = 5000
 
 
@@ -71,7 +91,8 @@ def readable(path):
     *folders, name = path.lower().split("/")
     if any(folder in FOLDERS or PRIVATE.fullmatch(folder) and folder.startswith(".env") for folder in folders):
         return False
-    return not (name in NAMES or extension(path) in EXTENSIONS or PRIVATE.fullmatch(name) or DUMP.fullmatch(name) or BUILT.fullmatch(name))
+    return not (name in NAMES or extension(path) in EXTENSIONS or PRIVATE.fullmatch(name) or PRIVATE_PATH.fullmatch(path.lower())
+                or DUMP.fullmatch(name) or BUILT.fullmatch(name))
 
 
 def changeable(path):
@@ -79,6 +100,7 @@ def changeable(path):
         return False
     *folders, name = path.lower().split("/")
     return not (any(folder in CONTROL_FOLDERS for folder in folders) or name in CONTROL_NAMES or CONTROL_FILES.fullmatch(name)
+                or CONTROL_PATHS.fullmatch(path.lower())
                 or folders[-1:] == ["hooks"] and "." not in name)
 
 
@@ -91,8 +113,15 @@ def sensitive(path, text):
     return bool(SENSITIVE_PATH.search(_words(path)) or SENSITIVE_TEXT.search(_words(text)))
 
 
-def withheld(text):
-    """Why this file must not be sent to a model: 'secret', 'long' or None. The value itself is never returned."""
+def secrets(path, text):
+    """Lines of this file that look like they contain a secret."""
+    return secrets_in(text, code=extension(path) not in CONFIG)
+
+
+def withheld(path, text):
+    """Why this file must not be sent to a model: 'secret', 'dump', 'long' or None. The value itself is never returned."""
     if any(len(line) > LINE for line in text.split("\n")):
         return "long"       # Generated code. The secret scan also reads only the start of a very long line.
-    return "secret" if secrets_in(text) else None
+    if extension(path) == "sql" and DUMPED.search(text):
+        return "dump"
+    return "secret" if secrets(path, text) else None

@@ -7,7 +7,7 @@ import pytest
 from tara.core.context import Context
 from tara.core.db import Database
 from tara.repo import sources
-from tara.repo.base import Entry, RepoError, Snapshot, blob_id
+from tara.repo.base import Entry, RepoError, Snapshot, Source, blob_id
 from tara.repo.sources import Local, Sample, open_source
 
 from .test_repo_helpers import git, make, root, settings  # noqa: F401
@@ -157,7 +157,7 @@ def connect(ctx, kind, name="toko", installation=None, repo=None):
 
 def test_open_source_follows_the_project(ctx, root):
     make(root / "toko", {"a.js": "x\n"})
-    with pytest.raises(RepoError, match="Hubungkan"):
+    with pytest.raises(RepoError, match="belum terhubung"):
         open_source(ctx, "p")
     connect(ctx, "local")
     assert open_source(ctx, "p").snapshot().read("a.js") == "x\n"
@@ -166,9 +166,9 @@ def test_open_source_follows_the_project(ctx, root):
     connect(ctx, "github", "a/b", 5, 6)
     with pytest.raises(RepoError, match="GitHub App"):
         open_source(ctx, "p")
-    asked = []
-    hub = replace(ctx, github=type("G", (), {"source": lambda self, *a: asked.append(a) or "source"})())
-    assert open_source(hub, "p") == "source" and asked == [(5, 6, "main")]
+    asked, remote = [], Source(ctx.settings, "main")
+    hub = replace(ctx, github=type("G", (), {"source": lambda self, *a: asked.append(a) or remote})())
+    assert open_source(hub, "p") is remote and asked == [(5, 6, "main")]
     with pytest.raises(RepoError):
         open_source(ctx, "missing")
     with ctx.db.write() as db:
@@ -178,6 +178,58 @@ def test_open_source_follows_the_project(ctx, root):
     (ctx.settings.data / "STOP").touch()
     with pytest.raises(RepoError, match="dihentikan"):
         open_source(ctx, "p")
+
+
+@pytest.mark.parametrize("change", ["UPDATE projects SET code_access='off'", "DELETE FROM repos", "UPDATE repos SET branch='dev'"])
+def test_an_open_source_stops_when_permission_ends(ctx, root, change):
+    make(root / "toko", {"a.js": "x\n"})
+    connect(ctx, "local")
+    source = open_source(ctx, "p")
+    snap = source.snapshot()
+    source.allowed()
+    with ctx.db.write() as db:
+        db.execute(change)
+    for read in (source.allowed, source.ready, source.snapshot, lambda: snap.texts(["a.js"])):
+        with pytest.raises(RepoError):
+            read()
+
+
+def test_objects_from_outside_the_allowed_folder_are_refused(settings, root, tmp_path):
+    commit = make(tmp_path / "luar", {"rahasia.js": "x\n"})
+    make(root / "toko", {"a.js": "x\n"})
+    outside = (tmp_path / "luar/.git").as_posix()
+    source = Local(settings, "toko", "main")
+    (root / "toko/.git/commondir").write_text(outside)
+    with pytest.raises(RepoError):
+        source.snapshot()
+    (root / "toko/.git/commondir").unlink()
+    # A second repository inside the folder can lead outside as well.
+    git(root, "clone", "-q", "--shared", "toko", "salinan")
+    copy = Local(settings, "salinan", "main")
+    assert copy.snapshot().read("a.js") == "x\n"
+    (root / "toko/.git/refs/heads/main").write_text(commit + "\n")
+    listed = root / "toko/.git/objects/info/alternates"
+    # Git unquotes a quoted line, also with octal escapes.
+    for line in (outside + "/objects", f'"{outside}/objects"', f'"{outside}/\\157bjects"'):
+        listed.write_text(line + "\n")
+        for read in (source, copy):
+            with pytest.raises(RepoError, match="tempat yang diizinkan"):
+                read.snapshot()
+
+
+def test_linked_object_folders_are_refused(settings, root, tmp_path):
+    commit = make(tmp_path / "luar", {"rahasia.js": "x\n"})
+    make(root / "toko", {"a.js": "x\n"})
+    objects = root / "toko/.git/objects"
+    (root / "toko/.git/refs/heads/main").write_text(commit + "\n")
+    for folder in (tmp_path / "luar/.git/objects").iterdir():
+        if len(folder.name) == 2 and not (objects / folder.name).exists():
+            if os.name == "nt":         # A junction needs no special right, a symlink does.
+                subprocess.run(["cmd", "/c", "mklink", "/J", str(objects / folder.name), str(folder)], check=True, capture_output=True)
+            else:
+                (objects / folder.name).symlink_to(folder)
+    with pytest.raises(RepoError, match="tempat yang diizinkan"):
+        Local(settings, "toko", "main").snapshot()
 
 
 def test_large_local_repository(settings, root):

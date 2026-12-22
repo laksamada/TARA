@@ -62,7 +62,8 @@ class Http(Chat):
                         if len(content) > REPLY_BYTES:
                             raise ModelError("invalid", "reply too large")
         except (httpx.HTTPError, httpx.InvalidURL) as error:
-            raise ModelError("unavailable", type(error).__name__) from None
+            raise ModelError("unavailable", type(error).__name__,
+                             sent=not isinstance(error, (httpx.ConnectError, httpx.ConnectTimeout))) from None
         return bytes(content)
 
 
@@ -124,7 +125,7 @@ class Tinfoil(Chat):
         try:
             from tinfoil import create_async_client
         except ImportError:
-            raise ModelError("unavailable", MISSING_SDK) from None
+            raise ModelError("unavailable", MISSING_SDK, sent=False) from None
         try:
             return _run(limits.seconds, self._ask(create_async_client, json.loads(body), limits))
         except ModelError:

@@ -227,6 +227,39 @@ def test_model_failures_leave_a_reason(desk, code):
     assert desk.one("SELECT count(*) FROM audit WHERE action='analysis.failed'")[0] == 2
 
 
+def test_the_reason_names_who_can_help(desk):
+    assert "naikkan anggaran situs ini" in desk.work(ModelError("budget", "project"))["error"]
+    whole = desk.work(ModelError("budget", "server"))["error"]
+    assert "seluruh server" in whole and "situs ini" not in whole
+    assert desk.work(ModelError("unavailable", "ConnectError"))["error"] == run.FAILURES["unavailable"]
+    desk.sql("UPDATE projects SET code_access='local'")
+    assert "README.md" in desk.work(ModelError("unavailable", "ConnectError"))["error"]
+    # A slow model is running, so starting it is not the advice.
+    assert desk.work(ModelError("unavailable", "timeout"))["error"] == run.FAILURES["unavailable"]
+
+
+def passes(desk, seconds):
+    """The model takes this long. The lease is renewed meanwhile, as the worker does."""
+    def wait(data):
+        desk.now += seconds
+        desk.sql("UPDATE jobs SET lease=? WHERE state='running'", desk.now + 100)
+    return wait
+
+
+@pytest.mark.parametrize("first,second,last", [(180, 200, 211), (235, 235, 121), (180, 200, 221), (240, 240, 95), (240, 240, 0)])
+def test_the_time_limit_keeps_the_first_diagnosis(desk, first, second, last):
+    job = desk.work(passes(desk, first), ["src/pay.js"], passes(desk, second), BAD, passes(desk, last), ModelError("unavailable", "timeout"))
+    assert (job["state"], desk.state(), desk.proposal()) == ("done", "open", None)
+    assert "tidak lolos pemeriksaan" in desk.handoff()["summary"] and FIX["summary"] in desk.handoff()["summary"]
+    left = 600 - first - second
+    assert desk.models.calls[2].seconds == left - run.SPARE
+
+
+def test_no_retry_is_paid_for_in_the_last_seconds(desk):
+    job = desk.work(passes(desk, 300), ["src/pay.js"], passes(desk, 280), BAD)
+    assert job["state"] == "done" and len(desk.models.calls) == 2 and "tidak lolos pemeriksaan" in desk.handoff()["summary"]
+
+
 def test_no_route_and_no_repository(desk):
     desk.models = None
     fake = Fake()
@@ -235,7 +268,7 @@ def test_no_route_and_no_repository(desk):
     desk.sql("UPDATE repos SET name='hilang'")
     assert "tidak ditemukan" in desk.work()["error"] and desk.state() == "open"
     desk.sql("DELETE FROM repos")
-    assert "Hubungkan" in desk.work()["error"] and desk.state() == "open"
+    assert "belum terhubung" in desk.work()["error"] and desk.state() == "open"
 
 
 def test_an_unexpected_crash_reopens_the_problem(desk):
@@ -253,8 +286,8 @@ CHANGES = {
 }
 
 
-@pytest.mark.parametrize("name", CHANGES)
-@pytest.mark.parametrize("call", [0, 1, 2])
+# After the time limit in the retry, the first diagnosis is handed over instead.
+@pytest.mark.parametrize("name,call", [(name, call) for name in CHANGES for call in range(3) if (name, call) != ("ten minutes", 2)])
 def test_permission_is_checked_after_every_model_call(desk, name, call):
     def late():
         desk.now += 601
@@ -332,6 +365,16 @@ def test_files_with_secrets_are_named_but_not_sent(tmp_path):
     desk.sql("UPDATE problems SET status='open'")
     desk.work(["src/config.js"])
     assert len(desk.models.calls) == 1 and "tidak bisa dikirim ke model" in desk.handoff()["summary"]
+
+
+def test_a_database_dump_and_settings_are_not_sent(tmp_path):
+    value = "kopi" + "Susu99Rahasia"
+    desk = Desk(tmp_path, {**FILES, "db/toko.sql": "-- phpMyAdmin SQL Dump\nINSERT INTO bayar VALUES (1,'cost','ani@contoh.id');\n",
+                           "config/bayar.yml": f"cost: 1\npassword: {value}\n"})
+    desk.work(["db/toko.sql", "config/bayar.yml", "src/pay.js"], {**FIX, "verdict": "cause"})
+    sent = json.dumps([c.data for c in desk.models.calls])
+    assert "ani@contoh.id" not in sent and value not in sent and desk.handoff()["files_read"] == ["src/pay.js"]
+    assert "db/toko.sql tidak dibaca karena tampak berisi hasil ekspor database" in desk.handoff()["checked"]
 
 
 def test_an_empty_choice_falls_back_to_the_search(desk):

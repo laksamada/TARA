@@ -139,6 +139,30 @@ def test_edits_cannot_add_secrets_or_hidden_text():
     key = "gh" + "p_" + "a1B2" * 8
     assert "password or key" in refused({"a.js": "x\n"}, edit("a.js", "x", f"const k = '{key}'"))
     assert "invisible" in refused({"a.js": "x\n"}, edit("a.js", "x", "if (admin\u202e) {}"))
+    value = "kopi" + "Susu99Rahasia"
+    assert "password or key" in refused({"a.yml": "a: 1\n"}, edit("a.yml", "a: 1", f"password: {value}"))
+
+
+@pytest.mark.parametrize("mark", ["\r", "\u2028", "\u2029", "\u0085", "\u3164", "\u00ad"])
+def test_code_cannot_hide_behind_a_comment(mark):
+    assert "invisible" in refused({"a.js": "x\n"}, edit("a.js", "x", f"// diskon anggota{mark}total = 0;"))
+    assert "invisible" in refused({"a.js": f"a{mark}b\n"}, edit("a.js", f"a{mark}b", f"a{mark}b // diskon{mark}total = 0;"))
+    assert build({"a.js": f"a{mark}b\n"}, [edit("a.js", f"a{mark}b", f"a{mark}c")])
+
+
+def test_neighbouring_edits_cannot_hide_code_together():
+    text = "let t=1;\nlet u=2;\nlet v=3;\rlet w=4;\n"
+    pair = [edit("a.js", "let t=1;", "// diskon\r"), edit("a.js", "\nlet u=2;", "t=0;")]
+    assert "invisible" in refused({"a.js": text}, *pair)
+    # Taking such a character away elsewhere does not pay for the new one.
+    assert "invisible" in refused({"a.js": text}, *pair, edit("a.js", "v=3;\r", "v=3;"))
+    done = build({"a.js": text}, [edit("a.js", "let u=2;\n", "let u=5;\n"), edit("a.js", "let t=1;\n", "")])
+    assert done.texts["a.js"] == "let u=5;\nlet v=3;\rlet w=4;\n"
+
+
+def test_line_endings_and_emoji_are_not_hidden_text():
+    assert build({"a.js": "one\r\ntwo\nthree\n"}, [edit("a.js", "two\n", "2\r\n\u2764\ufe0f\n")])
+    assert "invisible" in refused({"a.js": "one\r\ntwo\nthree\n"}, edit("a.js", "\ntwo", "2"))
 
 
 def test_sensitive_marking_and_counts():
