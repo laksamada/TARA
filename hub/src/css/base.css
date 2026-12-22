@@ -65,6 +65,7 @@ time { white-space: nowrap; font-variant-numeric: tabular-nums; }
 button { font: inherit; color: inherit; border: 0; padding: 0; background: none; }
 summary { min-height: 32px; display: list-item; align-content: center; color: var(--blue); width: fit-content; }
 summary:hover { text-decoration: underline; }
+.extra > .stack { gap: 12px; padding: 6px 0 10px; }
 :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 main:focus, h1:focus, h2:focus { outline: none; }
 .visually-hidden {

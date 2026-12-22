@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react"
 import { ArrowSquareOutIcon, CheckCircleIcon, CircleDashedIcon, WarningCircleIcon } from "@phosphor-icons/react"
 import { api, type Install, type Project } from "./api"
 import { useData } from "./data"
+import { afterLoad, EARLY } from "./snippets"
 import { Button, can, Copy, ErrorText, Failed, Loading, Notice, Segments, Snippet, toast, useAction, useAuth, useNow, When } from "./ui"
 import { ago, host } from "./words"
 
@@ -20,6 +21,7 @@ function variants(project: Project) {
   return {
     next: `import Script from "next/script"\n\n<Script\n${jsx}\n  strategy="afterInteractive"\n/>`,
     react: project.snippet,
+    late: afterLoad(list),
     wordpress: `add_action('wp_footer', function () {\n  echo ${php(project.snippet)};\n});`,
     source: plain.src ?? "",
   }
@@ -35,7 +37,8 @@ export function Snippets({ project }: { project: Project }) {
     "", "1. Tempel kode ini di semua halaman, tepat sebelum </body>:", "", project.snippet, "",
     "2. Kalau situs memakai Content-Security-Policy, tambahkan alamat ini ke script-src dan frame-src:", "", session.intake_origin, "",
     "3. Deploy, buka situsnya, lalu klik tombol laporan di pojok halaman sekali supaya Tara mengenalinya.", "",
-    "Kode ini bukan rahasia, jadi aman ada di HTML. Saat seseorang mengirim laporan, Tara ikut menerima alamat dan judul halaman, jenis browser, ukuran layar, bahasa, versi situs, pesan error beserta lokasinya di kode, dan alamat permintaan yang gagal. Isi formulir, cookie, dan kata sandi di situs tidak diambil.",
+    "Kode ini bukan rahasia, jadi aman ada di HTML. Saat seseorang mengirim laporan, Tara ikut menerima alamat dan judul halaman, jenis browser, ukuran layar, bahasa, versi situs, pesan error beserta lokasinya di kode, dan alamat permintaan yang gagal. Isi formulir, cookie, dan kata sandi di situs tidak diambil.", "",
+    "Error yang terjadi sebelum kode ini selesai dimuat tidak tercatat. Kode tambahan untuk itu, dan kode pengganti untuk situs yang menunggu event load, ada di halaman Pasang di Tara.",
   ].join("\n")
   return (
     <div className="stack">
@@ -56,6 +59,23 @@ export function Snippets({ project }: { project: Project }) {
         <p>Tempel di akhir <code>functions.php</code> tema anakmu. Kalau memakai plugin untuk menyisipkan kode, tempel kode dari tab HTML di bagian footer.</p>
         <Snippet label="functions.php" code={code.wordpress} />
       </>}
+      <p className="hint">Tara mencatat error sejak kodenya selesai dimuat. Error sebelum itu, misalnya saat halaman baru dibuka, tidak ikut di laporan.</p>
+      <details className="extra">
+        <summary>Catat juga error saat halaman dibuka</summary>
+        <div className="stack">
+          <p>Tambahkan kode ini paling awal di <code>&lt;head&gt;</code>, selain kode di atas. Isinya mencatat error JavaScript dan <code>fetch</code> yang gagal sebelum Tara siap. Kalau situsmu memakai Content-Security-Policy, kebijakannya harus mengizinkan script yang ditulis langsung di halaman.{session.kit && " Panel uji hanya menerima kode utama."}</p>
+          <Snippet label="Kode tambahan di awal <head>" code={EARLY} />
+        </div>
+      </details>
+      <details className="extra">
+        <summary>Situsmu menunggu semua berkas selesai dimuat?</summary>
+        <div className="stack">
+          <p>Contohnya layar pembuka yang baru hilang setelah event <code>load</code>. Kalau server Tara tidak menjawab, browser menunda event itu dan layar pembukanya ikut tertahan.</p>
+          {kind === "react" && <p>Di Next.js, cukup ganti <code>afterInteractive</code> menjadi <code>lazyOnload</code>. Untuk <code>index.html</code>, pakai kode berikut.</p>}
+          <p>Pakai kode ini sebagai pengganti tag script biasa. Content-Security-Policy situsmu harus mengizinkannya juga. Tara lalu baru mulai setelah halaman selesai dimuat, jadi lebih banyak error awal yang terlewat tanpa kode tambahan di atas.</p>
+          <Snippet label="Kode pengganti" code={code.late} />
+        </div>
+      </details>
       <div className="actions"><Copy text={message} label="Salin instruksi untuk developer" /></div>
     </div>
   )

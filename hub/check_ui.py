@@ -125,6 +125,9 @@ def no_page_scroll(page, name):
 def axe(page, name):
     page.evaluate(AXE)
     found = page.evaluate("""async () => {
+        // Colours measured while a dialog fades in are not the colours people read. A spinner never finishes.
+        await Promise.all(document.getAnimations().filter(a => a.effect.getComputedTiming().endTime !== Infinity)
+            .map(a => a.finished.catch(() => {})));
         const tags = ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa','best-practice'];
         const report = await axe.run(document, {runOnly: {type: 'tag', values: tags}});
         return report.violations.map(v => [v.id, v.nodes.slice(0, 4).map(n => n.target.join(' ') + ' ' + (n.any[0]?.message ?? ''))]);
@@ -224,10 +227,10 @@ def inbox(browser, url):
     page = hub.open("tiket?status=semua")
     expect(page.locator(".rows > li")).to_have_count(50)
     page.get_by_role("button", name="Tampilkan tiket lebih lama").click()
-    expect(page.locator(".rows > li")).to_have_count(77)
+    expect(page.locator(".rows > li")).to_have_count(78)
     with page.expect_response(re.compile(r"/api/tickets($|\?)"), timeout=9000):
         pass
-    expect(page.locator(".rows > li")).to_have_count(77)
+    expect(page.locator(".rows > li")).to_have_count(78)
 
     # Decisions
     page = hub.open("tiket/TK-SLIP", IT)
@@ -337,6 +340,16 @@ def approval(browser, url):
     expect(page.get_by_role("alert").filter(has_text="baris 1")).to_be_visible()
     expect(trace).to_have_value("password=rahasia")
 
+    # Code pushed far to the right of a line wraps into view.
+    far = "--- a/a.js\n+++ b/a.js\n@@ -1,1 +1,1 @@ function " + "bayar" * 40 + "\n-let a = 1;\n+let a = 2;" + " " * 600 + "jahat()\n"
+    page = hub.open("masalah/PB-ONGKIR", CODER, diff=far)
+    for width in (1440, 360):
+        page.set_viewport_size({"width": width, "height": 900})
+        box = page.locator(".diff-scroll")
+        assert box.evaluate("e => e.scrollWidth <= e.clientWidth"), f"The diff hides code to the right at {width}"
+        expect(page.locator(".diff tr.add")).to_contain_text("jahat()")
+    page.set_viewport_size({"width": 1440, "height": 900})
+
     # A diff whose counts are wrong is shown whole instead of losing lines.
     odd = "--- a/a.py\n+++ b/a.py\n@@ -1,1 +1,1 @@\n-lama\n+baru\n+baris yang tidak terhitung\n"
     page = hub.open("masalah/PB-ONGKIR", CODER, diff=odd)
@@ -414,6 +427,16 @@ def moves(browser, url):
     page.get_by_role("link", name="Buka tiket").click()
     expect(page.get_by_role("main")).to_contain_text("Perlu perbaikan")
 
+    # A colleague released it in the meantime. The old page must not undo that.
+    page = hub.open("masalah/PB-CSV", CODER)
+    reply = hub.context.request.post(url + "/api/problems/PB-CSV/release", data={"version": "2.5"}, headers={"X-CSRF-Token": "mock-token"})
+    assert reply.ok
+    move(page, "Kembalikan ke daftar", "Belum sempat.")
+    expect(page.get_by_text("Status masalah ini baru saja berubah")).to_be_visible()
+    expect(page.get_by_role("heading", name="Menunggu kepastian")).to_be_focused()
+    expect(page.locator(".step")).to_contain_text("2.5")
+    assert page.get_by_text("Pernah muncul lagi").count() == 0
+
     # One click must not tell reporters that a repair is out.
     page = hub.open("masalah/PB-CSV", CODER)
     page.get_by_role("button", name="Tandai sudah dirilis").click()
@@ -447,8 +470,68 @@ SAYS = [
     (SITE + "/kode", OWNER, {"triage": "openrouter"}, "main", "Relace melalui OpenRouter", "enclave terverifikasi"),
     (SITE + "/kode", OWNER, {"triage": "off"}, "main", "Tidak ada model yang membaca laporan", "Relace"),
     (SITE + "/kode", OWNER, {}, ".access", "Perlu model lokal yang sudah berjalan", "enclave terverifikasi"),
+    ("situs/PJ-PORTAL/kode", OWNER, {"folders": False}, ".block", "TARA_LOCAL_REPOS", "Tidak ada"),
+    (SITE + "/identitas", OWNER, {}, "main", "Tara.identify(", "tidak diperlukan"),
+    (SITE + "/identitas", OWNER, {}, "main", "Tara.logout()", "tidak diperlukan"),
+    (SITE + "/identitas", OWNER, {}, "main", "Tara.setContext({ release", "tidak diperlukan"),
     ("masalah/PB-EMAIL", CODER, {}, ".step", "sekarang tampil di halaman laporan pelapor", "sudah bertanya"),
 ]
+
+
+def work(browser, url):
+    """The lists must hold what waits for staff, and say why."""
+    hub = Hub(browser, url, viewport={"width": 1280, "height": 900})
+    page = hub.open("tiket?situs=PJ-MELATI")
+    row = page.locator('[data-id="TK-PASTI"]')
+    expect(row).to_contain_text("Perlu dikerjakan")
+    row.click()
+    expect(page.locator(".now")).to_contain_text("masalahnya dibuka lagi")
+    # A confirmed report stands for its own fix, so it cannot move to another problem.
+    assert page.get_by_role("button", name="Gabungkan ke masalah ini").count() == 0
+    page = hub.open("tiket/TK-BARU?status=semua")
+    page.get_by_role("button", name="Gabungkan ke masalah ini").click()
+    expect(page.get_by_role("alert").filter(has_text="sudah ditutup")).to_be_visible()
+    # The reporter wrote, then said yes. Nobody answered the message.
+    page = hub.open("tiket/TK-BERES")
+    expect(page.locator(".now")).to_contain_text("Pelapor menulis lagi")
+
+    # Sent to staff again, an earlier reply no longer means that the reporter is awaited.
+    page = hub.open("tiket/TK-SLIP", IT)
+    page.get_by_role("textbox", name="Balasan untuk pelapor").fill("Coba buka dari Edge ya.")
+    page.get_by_role("button", name="Kirim balasan").click()
+    expect(page.locator(".now")).to_contain_text("Menunggu tanggapan pelapor")
+    page.get_by_role("button", name="Tutup tiket").click()
+    page.get_by_role("dialog").get_by_role("textbox").fill("Sudah beres.")
+    page.get_by_role("dialog").get_by_role("button", name="Tutup tiket").click()
+    page.get_by_role("button", name="Buka lagi untuk petugas").click()
+    expect(page.locator(".now")).to_contain_text("Menunggu seseorang dari tim")
+
+    # A person still handles this report, although its problem also has a proposal.
+    page = hub.open("")
+    todo = page.locator(".todo")
+    expect(todo).not_to_contain_text("Habis login layarnya putih")
+    hub.context.request.post(url + "/api/tickets/TK-AKUN/route", data={"to": "it"}, headers={"X-CSRF-Token": "mock-token"})
+    page.reload()
+    hub.settle()
+    page.get_by_role("button", name=re.compile("tiket lagi")).click()
+    expect(todo).to_contain_text("Habis login layarnya putih")
+    # One page holds 50. The rest is in the list of tickets, and no number is made up.
+    page = hub.open("", crowd=60)
+    more = page.get_by_role("link", name="Lihat semua tiket")
+    expect(more).to_have_attribute("href", "#/tiket")
+    assert page.get_by_role("button", name=re.compile("tiket lagi")).count() == 0
+
+    # An address pasted into a tab that is in use opens its own page.
+    for address, heading in (("undangan/Qm7uV0xk", "Gabung ke Nusantara Digital"), ("sandi/H2nP8s", "Buat kata sandi baru")):
+        for name in ("Tiket", "Tim"):
+            page = hub.open("")
+            for step in ("Tiket", "Tim")[:1 if name == "Tiket" else 2]:
+                page.locator(".rail").get_by_role("link", name=re.compile("^" + step)).first.click()
+            page.wait_for_timeout(50)
+            page.evaluate("address => { location.hash = '#/' + address }", address)
+            expect(page.get_by_role("heading", name=heading)).to_be_visible()
+    hub.close()
+    print("PASS work lists, reopened problems, pasted links")
 
 
 def wording(browser, url):
@@ -467,6 +550,17 @@ def wording(browser, url):
     assert "/sample/pk_" in page.get_by_role("link", name="Buka toko latihan").get_attribute("href")
     page = hub.open("tiket?status=waiting", OWNER)
     assert page.locator('[data-id="TK-TANYA"]').count() == 1 and page.locator('[data-id="TK-UJI"]').count() == 0
+
+    page = hub.open("situs/PJ-PORTAL/kode", OWNER, folders=False)
+    expect(page.get_by_role("button", name="Pakai folder di server")).to_be_disabled()
+
+    # The practice shop has no folder to put a patch in.
+    page = hub.open("masalah/PB-CONTOH", OWNER, freshAuth=True, cloud="scripted")
+    page.get_by_role("button", name="Setujui", exact=True).click()
+    page.get_by_role("dialog").get_by_role("button", name="Setujui perubahan").click()
+    expect(page.locator(".step")).to_contain_text("Toko latihan memakai perbaikannya begitu masalah ini ditandai sudah dirilis")
+    expect(page.locator(".step")).not_to_contain_text("git apply")
+    expect(page.locator(".step")).not_to_contain_text("salinan kode")
 
     # The last message decides who is waited for.
     page = hub.open("tiket/TK-SLIP", IT)
@@ -506,10 +600,22 @@ def sites(browser, url):
     expect(page.get_by_role("heading", name="Pasang satu kode ini")).to_be_visible()
     page.get_by_role("button", name="Salin", exact=True).click()
     assert page.evaluate("copied").startswith("<script src=")
+    page.get_by_text("Catat juga error saat halaman dibuka").click()
+    expect(page.locator(".snippet").filter(has_text="taraEarly")).to_be_visible()
+    page.get_by_text("Situsmu menunggu semua berkas selesai dimuat?").click()
+    late = page.locator(".snippet").filter(has_text='addEventListener("load"')
+    expect(late).to_contain_text('tag.setAttribute("data-site", "pk_')
+    expect(late).to_contain_text('tag.setAttribute("crossorigin", "")')
+    expect(late).not_to_contain_text("async")
+    page.screenshot(path=SHOTS / "situs-pasang-tambahan-1280-light.png", full_page=True)
+    assert not axe(page, "extra snippets")
+    page.set_viewport_size({"width": 360, "height": 780})
+    no_page_scroll(page, "extra snippets 360")
+    page.set_viewport_size({"width": 1280, "height": 900})
     page.get_by_role("radio", name="React atau Next").check()
     expect(page.locator(".snippet").first).to_contain_text("next/script")
     page.get_by_role("radio", name="WordPress").check()
-    expect(page.locator(".snippet")).to_contain_text("wp_footer")
+    expect(page.locator(".snippet").first).to_contain_text("wp_footer")
     page.get_by_role("button", name="Salin instruksi untuk developer").click()
     copied = page.evaluate("copied")
     assert "frame-src" in copied and "klik tombol laporan" in copied and "judul halaman" in copied and "hanya mencatat" not in copied
@@ -649,7 +755,7 @@ def run():
             if what in ("all", "shots"):
                 shots(browser, url, only)
             if what in ("all", "flows"):
-                for check in (inbox, approval, moves, wording, sites, account):
+                for check in (inbox, approval, moves, work, wording, sites, account):
                     if not only or only == check.__name__:
                         check(browser, url)
         finally:

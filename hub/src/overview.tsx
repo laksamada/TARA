@@ -4,7 +4,7 @@ import { api, type ProjectSummary, type TicketRow } from "./api"
 import { useData, type Loaded } from "./data"
 import { link } from "./route"
 import { can, Empty, Failed, Loading, Old, Tag, useAuth, When } from "./ui"
-import { ago, host, number, siteState, TICKET } from "./words"
+import { ago, host, number, siteState, ticketState } from "./words"
 
 export function Overview({ projects }: { projects: Loaded<ProjectSummary[]> }) {
   const { session } = useAuth()
@@ -22,7 +22,7 @@ export function Overview({ projects }: { projects: Loaded<ProjectSummary[]> }) {
   const waiting = sites.filter(project => project.status === "waiting" && !project.sample)
   // A ticket whose proposal is already listed would ask for the same decision twice.
   const covered = new Set(proposals?.map(proposal => proposal.problem_id))
-  const open = (tickets.data?.items ?? []).filter(ticket => !ticket.problem_id || !covered.has(ticket.problem_id))
+  const open = (tickets.data?.items ?? []).filter(ticket => ticket.status !== "code" || !covered.has(ticket.problem_id!))
   const shown = all ? open : open.slice(0, 5)
   const nothing = tickets.data && (!code || proposals) && !open.length && !waiting.length && !covered.size
 
@@ -60,7 +60,8 @@ export function Overview({ projects }: { projects: Loaded<ProjectSummary[]> }) {
           </Task>
         ))}
       </ul>
-      {open.length > shown.length && (
+      {/* The list holds one page. With more behind it, a number would be wrong. */}
+      {tickets.data?.next ? <a className="button quiet" href={link("tiket")}>Lihat semua tiket</a> : open.length > shown.length && (
         <button type="button" className="button quiet" onClick={() => setAll(true)}>Tampilkan {number(open.length - shown.length)} tiket lagi</button>
       )}
 
@@ -92,7 +93,7 @@ function TicketTask({ ticket, code }: { ticket: TicketRow; code: boolean }) {
   return (
     <Task href={link("tiket/" + ticket.id)} icon={<TrayIcon aria-hidden="true" weight={ticket.unread ? "fill" : "regular"} />}
       title={ticket.message} verb={ticket.status === "it" ? "Tangani" : !code ? "Buka tiket" : ticket.status === "code" ? "Cari penyebab" : "Lanjutkan"}>
-      {ticket.project.name}. {TICKET[ticket.status].label}, <When at={ticket.created_at}>{ago(ticket.created_at)}</When>
+      {ticket.project.name}. {ticketState(ticket).label}, <When at={ticket.created_at}>{ago(ticket.created_at)}</When>
       {ticket.unread && ". Belum dibaca"}
     </Task>
   )

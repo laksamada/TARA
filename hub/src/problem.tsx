@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { ArrowLeftIcon, CheckIcon, MagnifyingGlassIcon, StopIcon } from "@phosphor-icons/react"
-import { api, type Handoff, type Job, type ProblemDetail, type TicketStatus } from "./api"
+import { api, ApiError, type Handoff, type Job, type ProblemDetail, type TicketStatus } from "./api"
 import { useData } from "./data"
 import { link } from "./route"
 import {
@@ -314,7 +314,16 @@ export function Move({ problem, changed, to, label, children }: {
   const submit = (event: FormEvent) => {
     event.preventDefault()
     void run(async () => {
-      await (to === "close" ? api.closeProblem : api.reopen)(problem.id, reason.trim())
+      try {
+        await (to === "close" ? api.closeProblem(problem.id, reason.trim()) : api.reopen(problem.id, reason.trim(), problem.status))
+      } catch (error) {
+        if (!(error instanceof ApiError && error.status === 409)) throw error
+        // This page was out of date. The reason stays as a draft in case it still applies.
+        setOpen(false)
+        toast(error.message)
+        await changed()
+        return
+      }
       setReason("")
       setOpen(false)
       toast(to === "close" ? "Masalah ditutup" : "Masalah kembali ke daftar")

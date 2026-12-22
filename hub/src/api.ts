@@ -17,6 +17,7 @@ export type Session = {
   reauth_until: string | null
   kit: boolean
   intake_origin: string
+  local_repos: boolean
   models: { triage: string; cloud: string; local: boolean; stopped: boolean }
   github: { configured: boolean; install_url: string | null }
 }
@@ -46,7 +47,7 @@ export type RepoChoice = { id: number; name: string; branch: string }
 
 export type TicketRow = {
   id: string; project: Named; message: string; status: TicketStatus; unread: boolean; verified_identity: boolean
-  page: string | null; problem_id: string | null; test: boolean; created_at: string; updated_at: string
+  page: string | null; problem_id: string | null; problem_status: ProblemStatus | null; test: boolean; created_at: string; updated_at: string
 }
 export type Signals = {
   page: string; title: string | null; browser: string; viewport: string; locale: string; release: string | null
@@ -216,7 +217,8 @@ export const api = {
     post<Job>(at("problems", id, "analyse"), instruction ? { instruction } : {}),
   take: (id: string) => post(at("problems", id, "take")),
   release: (id: string, version?: string) => post(at("problems", id, "release"), version ? { version } : {}),
-  reopen: (id: string, reason: string) => post(at("problems", id, "reopen"), { reason }),
+  /** `from` is the status that the person saw, so that an old page cannot undo a newer decision. */
+  reopen: (id: string, reason: string, from: ProblemStatus) => post(at("problems", id, "reopen"), { reason, from }),
   closeProblem: (id: string, reason: string) => post(at("problems", id, "close"), { reason }),
   verify: (id: string, note: string) => post(at("problems", id, "verify"), { note }),
   cancelJob: (id: string) => post<Job>(at("jobs", id, "cancel")),

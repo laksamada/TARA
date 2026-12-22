@@ -181,6 +181,8 @@ function Stale({ problem, changed, close }: Props & { close: () => void }) {
 
 function Approved({ proposal, problem, heading, changed, refresh }: Props) {
   const { busy, error, run } = useAction()
+  const project = useData("project/" + problem.project.id, signal => api.project(problem.project.id, signal))
+  const sample = project.data?.repo?.kind === "sample"
   const file = proposal.id + ".patch"
   const download = () => run(async () => {
     const url = URL.createObjectURL(await api.patchFile(proposal.id))
@@ -193,18 +195,19 @@ function Approved({ proposal, problem, heading, changed, refresh }: Props) {
   return (
     <section aria-labelledby="langkah" className="step">
       <h2 id="langkah" ref={heading} tabIndex={-1}>Disetujui, belum dirilis</h2>
-      <p>{proposal.decided && <>Disetujui {proposal.decided.by}, {moment(proposal.decided.at)}. </>}Usulan ini <strong>belum diuji</strong>. Pasang di salinan kode, uji, lalu rilis seperti biasa.</p>
+      <p>{proposal.decided && <>Disetujui {proposal.decided.by}, {moment(proposal.decided.at)}. </>}Usulan ini <strong>belum diuji</strong>.{!sample && " Pasang di salinan kode, uji, lalu rilis seperti biasa."}</p>
       <ol className="handover">
         <li><h3>Unduh patch</h3>
           <Button type="button" busy={busy} icon={<DownloadSimpleIcon aria-hidden="true" />} onClick={() => void download()}>Unduh patch</Button>
           <ErrorText>{error}</ErrorText>
         </li>
-        <li><h3>Terapkan di repository</h3>
+        {!sample && <li><h3>Terapkan di repository</h3>
           <p>Pindahkan berkasnya ke folder utama repository, di cabang <code>{proposal.branch}</code>, lalu jalankan:</p>
           <Snippet label="Perintah untuk menerapkan patch" code={"git apply " + file} />
-        </li>
-        <li><h3>Uji dan rilis</h3>
-          <p>Setelah versi baru terpasang di situs, tandai di sini. Pertanyaan "Sudah bisa?" lalu tampil di halaman laporan pelapor.</p>
+        </li>}
+        <li><h3>{sample ? "Tandai sudah dirilis" : "Uji dan rilis"}</h3>
+          <p>{sample ? "Toko latihan memakai perbaikannya begitu masalah ini ditandai sudah dirilis. Tidak ada yang perlu kamu pasang."
+            : "Setelah versi baru terpasang di situs, tandai di sini."} Pertanyaan "Sudah bisa?" lalu tampil di halaman laporan pelapor.</p>
           <Release problem={problem} heading={heading} changed={changed} refresh={refresh} />
         </li>
       </ol>

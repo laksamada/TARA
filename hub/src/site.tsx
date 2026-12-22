@@ -6,6 +6,7 @@ import { LiveCheck, Snippets } from "./install"
 import { toOrigin } from "./newsite"
 import { go, link } from "./route"
 import { CodeAccess } from "./site-code"
+import { IDENTIFY } from "./snippets"
 import { Button, can, Dialog, Empty, ErrorText, Failed, Field, Loading, Notice, Old, Snippet, Tag, toast, useAction, useAuth, When } from "./ui"
 import { ago, dollars, host, number, siteState } from "./words"
 
@@ -292,6 +293,15 @@ function Identity({ project, refresh }: SiteProps) {
         <p>Token berlaku 5 menit dan paling lama 10 menit. Kirim lewat endpoint yang hanya bisa dibuka pengguna yang sudah masuk.</p>
         <Snippet label="Node.js" code={identityNode(project.site_key)} />
         <Snippet label="Python" code={identityPython(project.site_key)} />
+      </div>
+      <div className="block"><h3>Serahkan token di halaman</h3>
+        <p>Tempel kode ini di semua halaman yang memakai Tara. Tara memanggil fungsi itu saat formulir dibuka dan sebelum laporan dikirim, jadi tokennya selalu baru.</p>
+        <Snippet label="Di browser" code={IDENTIFY} />
+        <ul className="plain-list">
+          <li>Kembalikan <code>null</code> hanya kalau tidak ada yang masuk. Fungsi yang gagal atau belum selesai setelah 4 detik berarti "belum tahu", dan laporan tetap terkirim tanpa identitas.</li>
+          <li>Kalau situsmu mengeluarkan pengguna tanpa memuat ulang halaman, panggil <code>Tara.logout()</code> saat itu. Laporan orang sebelumnya langsung hilang dari layar.</li>
+          <li>Supaya laporan mencatat versi situs, panggil <code>{'Tara.setContext({ release: "2.4.1" })'}</code> setelah Tara siap, misalnya di dalam <code>connectTara</code>. Ini tidak memerlukan identitas.</li>
+        </ul>
       </div>
       {asking && (
         <Dialog title={asking === "rotate" ? "Ganti rahasia identitas?" : "Matikan identitas pelapor?"} onClose={() => setAsking(null)}>

@@ -3,12 +3,8 @@ import type { Connect } from "vite"
 import type { ProblemDetail, Project, Role, Session, TicketDetail, TicketRow } from "../src/api"
 import { ago, build, nextProposal, type Problem, type State, type Ticket } from "./data.ts"
 
-type Options = { empty: boolean; fail: string; delay: number; cloud: string; local: boolean; stopped: boolean; kit: boolean; signup: boolean; triage: string; freshAuth: boolean; diff: string }
-const normal: Options = { empty: false, fail: "", delay: 0, cloud: "openrouter-tee", local: false, stopped: false, kit: true, signup: true, triage: "scripted", freshAuth: false, diff: "" }
-const OPEN = ["received", "question", "it", "code", "fixing", "released"]
-const STATUS: Record<string, string[]> = {
-  todo: ["it", "code", "fixing"], waiting: ["received", "question", "released"], done: ["explained", "verified", "unconfirmed", "closed"],
-}
+type Options = { empty: boolean; fail: string; delay: number; cloud: string; local: boolean; folders: boolean; crowd: number; stopped: boolean; kit: boolean; signup: boolean; triage: string; freshAuth: boolean; diff: string }
+const normal: Options = { empty: false, fail: "", delay: 0, cloud: "openrouter-tee", local: false, folders: true, crowd: 0, stopped: false, kit: true, signup: true, triage: "scripted", freshAuth: false, diff: "" }
 const STAGES = ["Membaca daftar berkas", "Mencari bagian terkait", "Memeriksa kode", "Menyusun usulan", "Memvalidasi usulan"]
 
 // Only what the mock touches, so the project needs no Node type package.
@@ -42,21 +38,34 @@ export function mock(): Connect.NextHandleFunction {
   const session = (): Session => ({
     user: { id: me().id, name: me().name, email: me().email }, org: { id: "OR-1", name: "Nusantara Digital" }, role: me().role, csrf: "mock-token",
     orgs: [{ id: "OR-1", name: "Nusantara Digital", role: me().role }, { id: "OR-2", name: "Studio Kecil", role: "owner" }],
-    reauth_until: reauth > Date.now() ? new Date(reauth).toISOString() : null, kit: options.kit, intake_origin: "http://127.0.0.1:8080",
+    reauth_until: reauth > Date.now() ? new Date(reauth).toISOString() : null, kit: options.kit, intake_origin: "http://127.0.0.1:8080", local_repos: options.folders,
     models: { triage: options.triage, cloud: options.cloud, local: options.local, stopped: options.stopped }, github: { configured: true, install_url: "https://github.com/apps/contoh" },
   })
   const summary = (project: Project) => {
     const own = state.tickets.filter(ticket => ticket.project === project.id)
     return { id: project.id, name: project.name, sample: project.sample, status: project.status, origins: project.origins,
-      unread: own.filter(ticket => ticket.unread).length, open: own.filter(ticket => OPEN.includes(ticket.status)).length,
+      unread: own.filter(ticket => ticket.unread).length, open: own.filter(ticket => !ticket.test && stage(ticket) !== "done").length,
       proposals: me().role === "it" ? 0 : state.problems.filter(problem => problem.project === project.id && problem.status === "proposed").length,
       last_report_at: own.length ? ago(Math.min(...own.map(ticket => ticket.created))) : null }
   }
   const full = (project: Project): Project => ({ ...project, ...summary(project), repo: me().role === "it" ? null : project.repo })
   const named = (id: string) => { const { name } = state.projects.find(project => project.id === id)!; return { id, name } }
+  /** The list a ticket belongs to, as STAGE in tara/hub/views.py. */
+  const stage = (ticket: Ticket) => {
+    const last = (kinds: string[]) => ticket.timeline.filter(event => kinds.includes(event.kind)).at(-1)
+    const turn = last(["reply", "routed", "returned", "still_broken"])
+    const { status } = ticket
+    if (status === "it" && turn?.kind === "reply" && turn.author === "team") return "waiting"
+    if (["it", "code", "fixing"].includes(status)) return "todo"
+    if (["released", "unconfirmed", "verified"].includes(status) && last(["reply", "released"])?.author === "reporter") return "todo"
+    const problem = state.problems.find(entry => entry.id === ticket.problem)
+    if (status === "verified" && problem && ["open", "analysing", "proposed", "fixing"].includes(problem.status)
+      && !state.tickets.some(entry => entry.problem === problem.id && ["it", "code", "fixing"].includes(entry.status))) return "todo"
+    return ["received", "question", "released"].includes(status) && !ticket.test ? "waiting" : "done"
+  }
   const row = (ticket: Ticket): TicketRow => ({
     id: ticket.id, project: named(ticket.project), message: ticket.message, status: ticket.status, unread: ticket.unread, verified_identity: Boolean(ticket.verified),
-    page: ticket.page, problem_id: ticket.problem, test: Boolean(ticket.test), created_at: ago(ticket.created), updated_at: ticket.timeline.at(-1)!.at,
+    page: ticket.page, problem_id: ticket.problem, problem_status: state.problems.find(problem => problem.id === ticket.problem)?.status ?? null, test: Boolean(ticket.test), created_at: ago(ticket.created), updated_at: ticket.timeline.at(-1)!.at,
   })
   const card = (problem: Problem) => ({
     id: problem.id, title: me().role === "it" ? null : problem.title, status: problem.status,
@@ -211,7 +220,7 @@ export function mock(): Connect.NextHandleFunction {
 
     if (area === "tickets" && !id) {
       const [project, status, q] = ["project", "status", "q"].map(name => query.get(name) ?? "")
-      return page(state.tickets.filter(entry => sees(entry.project) && (!project || entry.project === project) && (!status || STATUS[status].includes(entry.status) && !(status === "waiting" && entry.test))
+      return page(state.tickets.filter(entry => sees(entry.project) && (!project || entry.project === project) && (!status || stage(entry) === status)
         && entry.message.toLowerCase().includes(q.toLowerCase())).sort((a, b) => a.created - b.created).map(row), query.get("before"))
     }
     if (area === "tickets") {
@@ -220,6 +229,7 @@ export function mock(): Connect.NextHandleFunction {
       if (part === "reply") say(item, "reply", body.body, true)
       if (part === "note") say(item, "note", body.body)
       if (part === "close") { item.status = "closed"; item.outcome = body.reason; say(item, "closed", body.reason, true) }
+      if (part === "link" && state.problems.find(problem => problem.id === body.problem_id)!.status === "closed") throw new Refusal(409, "Masalah ini sudah ditutup. Buka lagi dulu.", "state")
       if (part === "link") { item.problem = body.problem_id; item.status = "code" }
       if (part === "route") {
         item.status = body.to
@@ -255,6 +265,8 @@ export function mock(): Connect.NextHandleFunction {
       if (part === "verify") problem.status = "verified"
       if (part === "reopen") {
         const before = problem.status
+        const shipped = ["released", "verified"]
+        if (body.from !== before && !(shipped.includes(body.from) && shipped.includes(before))) throw new Refusal(409, "Status masalah ini baru saja berubah. Lihat status terbarunya.", "state")
         if (!["fixing", "released", "verified", "closed"].includes(before)) throw new Refusal(409, "Masalah ini sudah ada di daftar.", "state")
         if (problem.proposal) problem.history.unshift({ ...problem.proposal, state: "stale" })
         if (before === "released" || before === "verified") problem.regressions++
@@ -343,6 +355,7 @@ export function mock(): Connect.NextHandleFunction {
         options = { ...normal, ...body }
         state = build()
         if (options.empty) { state.projects = state.projects.slice(-1); state.tickets = []; state.problems = []; state.audit = []; state.notes = {} }
+        for (let index = 0; index < options.crowd; index++) state.tickets.push({ ...state.tickets[0], id: "TK-RAMAI" + index, created: 20_000 + index })
         if (options.diff) state.problems[0].proposal!.diff = options.diff
         user = body.user ?? null
         reauth = options.freshAuth ? Date.now() + 900_000 : 0

@@ -113,7 +113,10 @@ function Workspace({ leave }: { leave: () => Promise<void> }) {
   const place = page + (page === "situs" || page === "masalah" ? "/" + id : "")
   const previous = useRef(place)
 
-  useEffect(() => { if (PUBLIC.includes(page)) go("#/", true) }, [page])
+  useEffect(() => {
+    // An invitation or reset link opens its own page. This screen may hear about the new address first.
+    if (PUBLIC.includes(page) && !(id && (page === "undangan" || page === "sandi"))) go("#/", true)
+  }, [page, id])
   useEffect(() => {
     if (previous.current === place) return
     previous.current = place

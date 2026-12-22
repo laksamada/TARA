@@ -1,4 +1,4 @@
-import type { Citation, ProblemStatus, ProjectSummary, ProposalState, Role, TicketStatus } from "./api"
+import type { Citation, ProblemStatus, ProjectSummary, ProposalState, Role, TicketRow, TicketStatus } from "./api"
 
 export type Tone = "plain" | "wait" | "work" | "good" | "bad"
 /** done counts the finished parts of the route: reported, handled, released, confirmed. null means it ended another way. */
@@ -24,6 +24,10 @@ export const PROBLEM: Record<ProblemStatus, State> = {
   released: { label: "Dirilis, menunggu kepastian", tone: "work", done: 3 },
   verified: { label: "Selesai", tone: "good", done: 4 },
   closed: { label: "Ditutup", tone: "plain", done: null },
+}
+/** A reporter's yes does not end a problem that was opened again later. The list then shows the problem's state. */
+export function ticketState({ status, problem_status }: Pick<TicketRow, "status" | "problem_status">): State {
+  return status === "verified" && problem_status && !["released", "verified", "closed"].includes(problem_status) ? PROBLEM[problem_status] : TICKET[status]
 }
 export const PROPOSAL: Record<ProposalState, string> = {
   ready: "Menunggu keputusan", approved: "Disetujui", rejected: "Dikembalikan", stale: "Tidak berlaku lagi",

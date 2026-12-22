@@ -108,10 +108,11 @@ function Connect({ project, connected, picking, update, refresh }: {
       <div className="actions">
         <Button type="button" kind={connected ? "plain" : "main"} busy={busy && !leaving} disabled={!session.github.configured} icon={<GithubLogoIcon aria-hidden="true" />}
           onClick={() => void run(() => guarded(async () => { location.assign((await api.githubRepo(project)).url) }))}>{viaGitHub(connected)}</Button>
-        <Button type="button" kind="plain" onClick={() => setLocal(true)}>Pakai folder di server</Button>
+        <Button type="button" kind="plain" disabled={!session.local_repos} onClick={() => setLocal(true)}>Pakai folder di server</Button>
         {connected && <Button type="button" kind="quiet" onClick={() => setLeaving(true)}>Lepas repository</Button>}
       </div>
       {!session.github.configured && <p className="hint">GitHub belum disiapkan oleh pengelola server ini.</p>}
+      {!session.local_repos && <p className="hint">Folder di server belum diizinkan. Pengelola server bisa mengisi <code>TARA_LOCAL_REPOS</code> dengan folder induknya.</p>}
       {!leaving && <ErrorText>{error}</ErrorText>}
       {local && <LocalFolder project={project} close={() => setLocal(false)} update={update} />}
       {leaving && (

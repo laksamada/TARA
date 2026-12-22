@@ -5,7 +5,7 @@ import { useData, type Loaded } from "./data"
 import { go, link } from "./route"
 import { Button, Empty, ErrorText, Failed, Loading, Old, Segments, Status, Tag, useAction, useAuth, When } from "./ui"
 import { Ticket } from "./ticket"
-import { ago, TICKET } from "./words"
+import { ago, ticketState } from "./words"
 
 const FILTERS = [
   { value: "todo", label: "Perlu ditangani" }, { value: "waiting", label: "Menunggu" },
@@ -137,7 +137,7 @@ export function Inbox({ id, query, projects }: { id?: string; query: URLSearchPa
                 </span>
                 <span className="row-message">{ticket.message}</span>
                 <span className="row-bottom">
-                  <Status state={TICKET[ticket.status]} />
+                  <Status state={ticketState(ticket)} />
                   {ticket.verified_identity && <span className="verified" title="Identitas pelapor dipastikan situsnya"><SealCheckIcon aria-hidden="true" /><span className="visually-hidden">Identitas terverifikasi</span></span>}
                   {ticket.test && <Tag>Uji</Tag>}
                 </span>

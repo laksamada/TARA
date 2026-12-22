@@ -4,7 +4,7 @@ import { api, type Signals, type TicketDetail, type TimelineEvent } from "./api"
 import { drafts, useData } from "./data"
 import { link } from "./route"
 import { Button, can, Dialog, ErrorText, Failed, Field, Loading, Old, Path, Segments, Status, Tag, toast, useAction, useAuth, When } from "./ui"
-import { ago, moment, PROBLEM, QUESTION, TICKET } from "./words"
+import { ago, moment, PROBLEM, QUESTION, TICKET, ticketState } from "./words"
 
 
 export function Ticket({ id, updated, unread, back, seen }: {
@@ -98,9 +98,12 @@ function Detail({ ticket, heading, changed, stale }: {
 /** What happens next, in words. */
 function outlook(ticket: TicketDetail) {
   if (ticket.test && ticket.status === "received") return "Laporan uji sudah masuk. Tidak ada yang perlu ditangani."
-  const last = ticket.timeline.filter(event => event.public && SPOKEN.includes(event.kind)).at(-1)
-  if (ticket.status === "it" && last?.author === "team") return "Sudah dibalas. Menunggu tanggapan pelapor."
+  // The same rules decide the list, as ANSWERED and REPLIED in tara/core/flow.py.
+  const turn = ticket.timeline.filter(event => ["reply", "routed", "returned", "still_broken"].includes(event.kind)).at(-1)
+  if (ticket.status === "it" && turn?.kind === "reply" && turn.author === "team") return "Sudah dibalas. Menunggu tanggapan pelapor."
+  const last = ticket.timeline.filter(event => event.public && !["confirmed", "verified", "unconfirmed", "reopened", "joined"].includes(event.kind)).at(-1)
   if (["released", "unconfirmed", "verified"].includes(ticket.status) && last?.kind === "reply" && last.author === "reporter") return "Pelapor menulis lagi. Baca pesannya di bawah."
+  if (ticketState(ticket) !== TICKET[ticket.status]) return "Pelapor ini sudah memastikan perbaikannya, tetapi masalahnya dibuka lagi."
   return TICKET[ticket.status].next
 }
 
@@ -228,7 +231,7 @@ function Close({ ticket, close, changed }: { ticket: TicketDetail; close: () => 
 function Hints({ ticket, code, changed }: { ticket: TicketDetail; code: boolean; changed: () => Promise<void> }) {
   const { busy, error, run } = useAction()
   const { reason, similar, question } = ticket
-  const suggest = similar && ticket.problem?.id !== similar.id
+  const suggest = similar && ticket.problem?.id !== similar.id && ticket.status !== "verified"
   if (!reason && !suggest && !question) return null
   return (
     <section aria-labelledby="petunjuk" className="hints">
