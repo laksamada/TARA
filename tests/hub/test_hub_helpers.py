@@ -38,19 +38,25 @@ class FakeSource:
 
 
 class FakeGitHub:
+    """`accounts` holds the repositories of each installation that this person may see."""
     def __init__(self):
-        self.calls, self.repos = [], [{"id": 7, "name": "toko/web", "branch": "main"}]
+        self.calls, self.accounts = [], {55: [{"id": 7, "name": "toko/web", "branch": "main", "installation": 55}]}
+
+    def authorize_url(self, state):
+        return "https://github.com/login/oauth/authorize?state=" + state
 
     def install_url(self, state):
         return "https://github.com/apps/tara/installations/new?state=" + state
 
-    def installation_repos(self, code, installation_id):
+    def installation_repos(self, code, installation_id=None):
         self.calls.append((code, installation_id))
-        if code != "good":
+        if code != "good" or installation_id and installation_id not in self.accounts:
             raise PermissionError("not yours")
-        return self.repos
+        return [repo for key, repos in self.accounts.items() if installation_id in (None, key) for repo in repos]
 
     def source(self, installation_id, repo_id, branch):
+        self.calls.append(("source", installation_id, repo_id, branch))
+
         class Branch:
             def blobs(self, paths):
                 if branch != "develop":

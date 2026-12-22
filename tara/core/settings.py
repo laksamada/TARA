@@ -97,6 +97,8 @@ class Settings:
             raise ValueError("Set TINFOIL_API_KEY on the server")
         if not private_url(self.local_model_url):
             raise ValueError("The local model must use a loopback or private address")
+        if self.open_signup and self.local_repos:
+            raise ValueError("Leave TARA_LOCAL_REPOS empty while sign-up is open. Every organisation could read those folders")
         if not 0 <= self.budget <= 100:
             raise ValueError("Choose a daily budget between US$0 and US$100")
         if self.secret and len(self.secret) < 32:
@@ -129,7 +131,10 @@ class Settings:
                 stream.write(secrets.token_urlsafe(48))
         except FileExistsError:
             pass
-        return path.read_text(encoding="ascii").strip().encode()
+        key = path.read_text(encoding="ascii").strip()
+        if len(key) < 32:
+            raise ValueError(f"{path} is incomplete. Delete it and start Tara again, or set TARA_SECRET")
+        return key.encode()
 
     @classmethod
     def load(cls, env=None):

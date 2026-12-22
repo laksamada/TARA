@@ -10,7 +10,7 @@ from urllib.parse import quote, urlencode
 
 import httpx
 
-from .base import FILE_BYTES, STOPPED, Entry, RepoError, Snapshot, Source, blob_id
+from .base import FILE_BYTES, Entry, RepoError, Snapshot, Source, blob_id
 
 LOG = logging.getLogger("tara")
 API, SITE = "https://api.github.com", "https://github.com"
@@ -86,15 +86,22 @@ class GitHub:
 
     # Connecting
 
+    def authorize_url(self, state):
+        """The first step. It also works when the app is already installed, where GitHub's install page never returns."""
+        return f"{SITE}/login/oauth/authorize?" + urlencode({
+            "client_id": self.settings.github_client_id, "state": state,
+            "redirect_uri": self.settings.hub_origin + "/api/github/callback"})
+
     def install_url(self, state):
         return f"{SITE}/apps/{quote(self.settings.github_slug, safe='')}/installations/new?" + urlencode({"state": state})
 
-    def installation_repos(self, code, installation_id):
-        """Repositories that the person behind `code` may see in this installation.
+    def installation_repos(self, code, installation_id=None):
+        """Repositories that the person behind `code` may see in this installation, or in all of theirs.
 
         installation_id comes from a query string, so only GitHub's answer to that person's own token proves access.
         """
-        _id(installation_id)
+        if installation_id is not None:
+            _id(installation_id)
         s = self.settings
         with self.client() as client:
             answer = _json(self.call(client, "POST", SITE + "/login/oauth/access_token", auth=None, accept="application/json",
@@ -103,10 +110,33 @@ class GitHub:
                 raise RepoError("GitHub tidak menerima kode masuk ini. Mulai lagi dari halaman situs.")
             token = _token(answer["access_token"])
             try:
-                return self._visible(client, "Bearer " + token, installation_id)
+                auth = "Bearer " + token
+                if installation_id:
+                    return self._visible(client, auth, installation_id)
+                return self._all_visible(client, auth)
             finally:
                 basic = "Basic " + base64.b64encode(f"{s.github_client_id}:{s.github_client_secret}".encode()).decode()
                 self._forget(client, f"{API}/applications/{quote(s.github_client_id, safe='')}/token", basic, {"access_token": token})
+
+    def _installations(self, client, auth):
+        answer = _json(self.call(client, "GET", f"{API}/user/installations?per_page=100", auth=auth))
+        try:
+            return [_id(row["id"]) for row in answer["installations"] if not row.get("suspended_at")]
+        except (KeyError, TypeError, AttributeError):
+            raise _wrong() from None
+
+    def _all_visible(self, client, auth):
+        """One account that refuses must not hide the repositories of the others."""
+        ids, found, errors = self._installations(client, auth), [], []
+        for one in ids:
+            try:
+                found += self._visible(client, auth, one)
+            except RepoError as error:
+                LOG.warning("GitHub installation %s was left out of the list", one)
+                errors.append(error)
+        if errors and len(errors) == len(ids):
+            raise errors[0]
+        return found
 
     def _visible(self, client, auth, installation_id):
         found = []
@@ -115,7 +145,8 @@ class GitHub:
             answer = _json(self.call(client, "GET", url, auth=auth, limit=TREE))
             try:
                 rows = answer["repositories"]
-                found += [{"id": _id(r["id"]), "name": str(r["full_name"])[:200], "branch": str(r["default_branch"])[:200]}
+                found += [{"id": _id(r["id"]), "name": str(r["full_name"])[:200], "branch": str(r["default_branch"])[:200],
+                           "installation": installation_id}
                           for r in rows]
             except (KeyError, TypeError):
                 raise _wrong() from None
@@ -177,9 +208,14 @@ class Remote(Source):
         super().__init__(app.settings, branch)
         self.app, self.key, self.url = app, (installation_id, repo_id), f"{API}/repositories/{repo_id}"
 
+    def get(self, client, auth, path, **options):
+        """Every read of the repository. Checked each time, so that switching access off also ends a long download."""
+        self.ready()
+        return self.app.call(client, "GET", self.url + path, auth=auth, **options)
+
     def _head(self, client, auth):
         """The branch may not exist. git/ref answers only for the exact name."""
-        answer = _json(self.app.call(client, "GET", f"{self.url}/git/ref/heads/{quote(self.branch, safe='/')}", auth=auth))
+        answer = _json(self.get(client, auth, "/git/ref/heads/" + quote(self.branch, safe="/")))
         try:
             kind, sha = answer["object"]["type"], answer["object"]["sha"]
         except (KeyError, TypeError):
@@ -189,7 +225,7 @@ class Remote(Source):
         return sha
 
     def _tree(self, client, auth, commit):
-        answer = _json(self.app.call(client, "GET", f"{self.url}/git/trees/{commit}?recursive=1", auth=auth, limit=TREE))
+        answer = _json(self.get(client, auth, f"/git/trees/{commit}?recursive=1", limit=TREE))
         if not isinstance(answer, dict) or not isinstance(answer.get("tree"), list):
             raise _wrong()
         if answer.get("truncated"):
@@ -216,10 +252,8 @@ class Remote(Source):
         self.ready()
         with self.app.reading(*self.key) as (client, auth), ThreadPoolExecutor(self.PARALLEL) as pool:
             def one(entry):
-                if self.settings.stopped:
-                    raise RepoError(STOPPED)
-                data = self.app.call(client, "GET", f"{self.url}/git/blobs/{entry.blob}", auth=auth, limit=FILE_BYTES,
-                                     accept="application/vnd.github.raw+json")
+                data = self.get(client, auth, "/git/blobs/" + entry.blob, limit=FILE_BYTES,
+                                accept="application/vnd.github.raw+json")
                 if blob_id(data) != entry.blob:
                     raise _wrong()
                 return entry.path, data

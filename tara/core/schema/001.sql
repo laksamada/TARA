@@ -49,7 +49,7 @@ CREATE TABLE repos(
   kind TEXT NOT NULL CHECK(kind IN ('github','local','sample')),
   installation_id INTEGER, repo_id INTEGER, name TEXT NOT NULL, branch TEXT NOT NULL,
   connected_by TEXT NOT NULL, created REAL NOT NULL);
--- One-time GitHub installation attempts, then the verified installation waiting for a repository choice.
+-- One-time GitHub attempts, then the repositories proved for this session. installation_id is unused: each choice names its own.
 CREATE TABLE github_links(
   digest TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
   user_id TEXT NOT NULL, session_digest TEXT NOT NULL, expires REAL NOT NULL,

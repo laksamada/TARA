@@ -2,6 +2,7 @@
 import base64
 import hashlib
 import hmac
+import ipaddress
 import json
 import math
 import re
@@ -59,11 +60,19 @@ def json_only(request):
 
 def client_address(request, settings):
     """Trust a proxy header only when the operator named the one their host overwrites."""
+    value = request.client.host if request.client else "unknown"
     if settings.client_ip_header:
-        value = request.headers.get(settings.client_ip_header, "").strip()
-        if re.fullmatch(r"[0-9a-fA-F.:]{3,45}", value):
-            return value
-    return request.client.host if request.client else "unknown"
+        sent = request.headers.get(settings.client_ip_header, "").strip()
+        if re.fullmatch(r"[0-9a-fA-F.:]{3,45}", sent):
+            value = sent
+    try:
+        address = ipaddress.ip_address(value)
+    except ValueError:
+        return value
+    if address.version == 4 or address.ipv4_mapped:
+        return value
+    # One IPv6 subscriber holds a whole /64, so single addresses would not limit anyone.
+    return str(ipaddress.ip_network((address, 64), strict=False))
 
 
 def limit(db, group, subject, ceiling, seconds, now):

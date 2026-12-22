@@ -88,8 +88,8 @@ def closed(heading, text, *, origin="", link=None, status=403):
                  status=status, ancestors="*")
 
 
-def inactive():
-    return closed("Formulir laporan tidak aktif", "Hubungi petugas atau pengelola situs ini langsung.")
+def inactive(origin=""):
+    return closed("Formulir laporan tidak aktif", "Hubungi petugas atau pengelola situs ini langsung.", origin=origin)
 
 
 def referer_origin(request):
@@ -106,7 +106,8 @@ def frame(ctx, key, site_key, request):
         try:
             site = project(db, site_key)
         except Refused:
-            return inactive()
+            # Without the origin the loader never hears from this page and blames the connection.
+            return inactive(origin or "")
         allowed = [r["origin"] for r in db.execute("SELECT origin FROM origins WHERE project_id=? ORDER BY position",
                                                    (site["id"],))]
     if site["sample"] and ctx.settings.intake_origin not in allowed:

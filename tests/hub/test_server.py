@@ -213,9 +213,54 @@ def test_start_up_log_names_settings_and_no_secret(tmp_path, caplog):
     with caplog.at_level(logging.INFO, "tara"), TestClient(app, base_url="https://tara.example"):
         pass
     line = next(r.getMessage() for r in caplog.records if "Tara is ready" in r.getMessage())
-    for text in ("https://tara.example", "https://lapor.example", "route openrouter", "code route off", "by invitation", "STOP"):
+    for text in ("https://tara.example", "https://lapor.example", "route openrouter", "code route off", "first account", "STOP"):
         assert text in line
     assert "RAHASIA" not in caplog.text and "s" * 40 not in caplog.text
+
+
+def started(app, caplog):
+    caplog.clear()
+    with caplog.at_level(logging.INFO, "tara"), TestClient(app, base_url=app.ctx.settings.hub_origin):
+        pass
+    return [(r.levelname, r.getMessage()) for r in caplog.records if r.name == "tara"]
+
+
+def test_start_up_log_warns_about_an_open_door(tmp_path, caplog):
+    app = build(tmp_path, **LIVE)
+    warnings = [text for level, text in started(app, caplog) if level == "WARNING"]
+    assert "sign-up open for the first account" in caplog.text
+    assert len(warnings) == 2 and "becomes the owner" in warnings[0] and "TARA_CLIENT_IP_HEADER" in warnings[1]
+    with app.ctx.db.write() as db:
+        db.execute("INSERT INTO users VALUES('u','a@contoh.id','Ani',x'00',x'00',1)")
+    ready = started(build(tmp_path, **LIVE, client_ip_header="X-Real-IP"), caplog)
+    assert [level for level, _ in ready] == ["INFO"] and "sign-up by invitation" in ready[0][1]
+    assert [level for level, _ in started(build(tmp_path / "local"), caplog)] == ["INFO"]
+
+
+def test_local_repositories_and_open_signup_exclude_each_other(tmp_path):
+    with pytest.raises(ValueError, match="TARA_LOCAL_REPOS"):
+        Settings(tmp_path, open_signup=True, local_repos=tmp_path)
+    Settings(tmp_path, open_signup=True)
+    Settings(tmp_path, local_repos=tmp_path)
+
+
+@pytest.mark.parametrize("content", ["", "x" * 31])
+def test_an_incomplete_key_file_stops_the_start(tmp_path, content):
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data/secret.key").write_text(content)
+    with pytest.raises(ValueError, match="secret.key is incomplete"):
+        build(tmp_path)
+    (tmp_path / "data/secret.key").unlink()
+    assert len(build(tmp_path).ctx.settings.signing_key()) == 64
+
+
+def test_a_closed_form_tells_the_loader_that_it_opened(app):
+    """The loader waits for a message that the page sends only when it knows the site's address."""
+    public = visit(app, INTAKE)
+    for headers, origin in (({"Referer": "https://toko.example/bayar"}, "https://toko.example"), ({}, "")):
+        seen = public.get("/frame/pk_tidakada", headers=headers)
+        assert seen.status_code == 403 and "Formulir laporan tidak aktif" in seen.text
+        assert f"&quot;origin&quot;: &quot;{origin}&quot;" in seen.text
 
 
 def test_kit_routes_exist_only_in_kit_mode(app):

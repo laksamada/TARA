@@ -98,8 +98,48 @@ def test_install_address(hub):
     assert (url.netloc, url.path, parse_qs(url.query)) == ("github.com", "/apps/tara-app/installations/new", {"state": ["a b&c"]})
 
 
+def test_authorisation_address(hub):
+    url = urlsplit(hub.github.authorize_url("a b&c"))
+    assert (url.netloc, url.path) == ("github.com", "/login/oauth/authorize")
+    assert parse_qs(url.query) == {"client_id": ["Iv1.abc"], "state": ["a b&c"],
+                                   "redirect_uri": ["http://localhost:8080/api/github/callback"]}
+
+
+def test_every_installation_of_the_person(hub):
+    listing = "GET /user/installations"
+    hub.replace["GET /user/installations/66/repositories"] = httpx.Response(200, json={"repositories": [
+        {"id": 8, "full_name": "kantor/hr", "default_branch": "trunk"}]})
+    rows = [{"id": 55, "suspended_at": None}, {"id": 66, "suspended_at": None}, {"id": 77, "suspended_at": "2026-01-01T00:00:00Z"}]
+    hub.replace[listing] = httpx.Response(200, json={"total_count": 3, "installations": rows})
+    assert hub.github.installation_repos("good") == [
+        {"id": 7, "name": "toko/web", "branch": "main", "installation": 55},
+        {"id": 8, "name": "kantor/hr", "branch": "trunk", "installation": 66}]
+    assert hub.live == set()
+    hub.replace[listing] = httpx.Response(200, json={"total_count": 0, "installations": []})
+    assert hub.github.installation_repos("good") == []
+    for wrong in ([], {}, {"installations": 5}, {"installations": [5]}, {"installations": [{"id": "55"}]}):
+        hub.replace[listing] = httpx.Response(200, json=wrong)
+        with pytest.raises(RepoError):
+            hub.github.installation_repos("good")
+    assert hub.live == set()
+
+
+def test_a_refused_installation_does_not_hide_the_others(hub):
+    """One organisation may refuse this person's token while the others answer."""
+    refused = httpx.Response(403, json={})
+    hub.replace["GET /user/installations/66/repositories"] = refused
+    hub.replace["GET /user/installations"] = httpx.Response(200, json={"installations": [{"id": 66}, {"id": 55}]})
+    assert [r["id"] for r in hub.github.installation_repos("good")] == [7]
+    with pytest.raises(RepoError):
+        hub.github.installation_repos("good", 66)
+    hub.replace["GET /user/installations/55/repositories"] = refused
+    with pytest.raises(RepoError):
+        hub.github.installation_repos("good")
+    assert hub.live == set()
+
+
 def test_choices_come_from_the_persons_own_access(hub):
-    assert hub.github.installation_repos("good", 55) == [{"id": 7, "name": "toko/web", "branch": "main"}]
+    assert hub.github.installation_repos("good", 55) == [{"id": 7, "name": "toko/web", "branch": "main", "installation": 55}]
     assert hub.live == set()
     with pytest.raises(RepoError):
         hub.github.installation_repos("stolen", 55)
@@ -108,7 +148,7 @@ def test_choices_come_from_the_persons_own_access(hub):
         hub.github.installation_repos("good", 56)
     assert hub.live == set()
     count = len(hub.requests)
-    for wrong in (0, -1, "55", True, None, 10**18):
+    for wrong in (0, -1, "55", True, 10**18):
         with pytest.raises(RepoError):
             hub.github.installation_repos("good", wrong)
     assert len(hub.requests) == count
@@ -218,6 +258,34 @@ def test_stop_file(hub):
     hub.requests.clear()
     for read in (hub.github.source(55, 7, "main").snapshot, lambda: hub.github.source(55, 7, "main").blobs([]), lambda: snap.texts(["src/a.js"])):
         with pytest.raises(RepoError, match="dihentikan"):
+            read()
+    assert hub.requests == []
+
+
+def test_switching_access_off_ends_a_long_download(hub):
+    data = {f"src/f{n}.js": b"const n = %d;\n" % n for n in range(300)}
+    by_id = {blob_id(d): d for d in data.values()}
+    hub.tree = [{"path": p, "mode": "100644", "type": "blob", "sha": blob_id(d), "size": len(d)} for p, d in data.items()]
+    hub.replace[BLOB] = lambda request: httpx.Response(200, content=by_id[request.url.path.rsplit("/", 1)[1]])
+    blobs = lambda: [r for r in hub.requests if "/git/blobs/" in r.url.path]
+    source = hub.github.source(55, 7, "main")
+    source.allowed = lambda: None
+    snap = source.snapshot()
+
+    def off_after_ten():
+        if len(blobs()) >= 10:
+            raise RepoError("Akses kode situs ini masih mati.")
+    source.allowed = off_after_ten
+    with pytest.raises(RepoError, match="masih mati"):
+        snap.texts(list(data))
+    assert len(blobs()) < 10 + source.PARALLEL and hub.live == set()
+    hub.requests.clear()
+
+    def off():
+        raise RepoError("Akses kode situs ini masih mati.")
+    source.allowed = off
+    for read in (source.snapshot, lambda: source.blobs([]), lambda: snap.texts(list(data))):
+        with pytest.raises(RepoError, match="masih mati"):
             read()
     assert hub.requests == []
 

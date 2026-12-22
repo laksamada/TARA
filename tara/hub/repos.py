@@ -79,11 +79,16 @@ def routes(api, ctx, gate):
                    actor_id=who.user_id, actor=who.name)
         return views.project(ctx, db, who, who.find(db, "projects", project_id))
 
+    def remember(db, who, project_id, value, choices=None):
+        """`value` is a state on its way to GitHub. With choices, the row holds what this session proved instead."""
+        db.execute("INSERT INTO github_links(digest,project_id,user_id,session_digest,expires,choices) VALUES(?,?,?,?,?,?)",
+                   (digest(value), project_id, who.user_id, who.digest, ctx.clock() + LINK, choices))
+
     def verified(db, who, project_id):
-        """The installation this session proved for this project."""
+        """The repositories this session proved access to for this project."""
         who.find(db, "projects", project_id)
         row = db.execute("""SELECT * FROM github_links WHERE project_id=? AND user_id=? AND session_digest=?
-                            AND installation_id IS NOT NULL AND expires>?""",
+                            AND choices IS NOT NULL AND expires>?""",
                          (project_id, who.user_id, who.digest, ctx.clock())).fetchone()
         if row is None:
             raise Refused(409, "Hubungkan GitHub lagi. Izin sebelumnya sudah lewat 15 menit.", "github_link")
@@ -106,36 +111,37 @@ def routes(api, ctx, gate):
             app = client()
             db.execute("DELETE FROM github_links WHERE expires<=? OR (project_id=? AND session_digest=?)",
                        (now, project_id, who.digest))
-            db.execute("INSERT INTO github_links(digest,project_id,user_id,session_digest,expires) VALUES(?,?,?,?,?)",
-                       (digest(state), project_id, who.user_id, who.digest, now + LINK))
-        return {"url": app.install_url(state)}
+            remember(db, who, project_id, state)
+        return {"url": app.authorize_url(state)}
 
     @api.get("/github/callback")
     def callback(who: gate.owner, state: str = Query("", max_length=200), code: str = Query("", max_length=500),
-                 installation_id: str = Query("", max_length=20)):
+                 installation_id: str = Query("", max_length=20), setup_action: str = Query("", max_length=20)):
         app, now = client(), ctx.clock()
         with who.write() as db:
             # Deleting first makes the state one-time, even when GitHub refuses the code below.
             row = db.execute("""DELETE FROM github_links WHERE digest=? AND user_id=? AND session_digest=? AND expires>?
-                                AND installation_id IS NULL RETURNING project_id""",
+                                AND choices IS NULL RETURNING project_id""",
                              (digest(state), who.user_id, who.digest, now)).fetchone()
             if row:
                 who.find(db, "projects", row["project_id"])
         if row is None:
             raise Refused(403, "Tautan GitHub ini sudah dipakai atau kedaluwarsa. Mulai lagi dari halaman situs.", "state")
-        if not code or not re.fullmatch(r"[1-9]\d{0,17}", installation_id):
+        # "request" means that an administrator on GitHub still has to agree to the installation.
+        if not code or setup_action == "request" or not re.fullmatch(r"([1-9]\d{0,17})?", installation_id):
             raise Refused(422, "GitHub belum menyelesaikan pemasangan. Mulai lagi dari halaman situs.", "github")
         try:
-            found = app.installation_repos(code, int(installation_id))
-            choices = [{"id": int(r["id"]), "name": str(r["name"]), "branch": str(r["branch"])} for r in found]
+            found = app.installation_repos(code, int(installation_id) if installation_id else None)
         except Exception as error:
             LOG.warning("GitHub installation was not verified (%s)", type(error).__name__)
             raise Refused(403, "GitHub tidak memastikan bahwa kamu punya akses ke pemasangan ini.", "github") from None
         with who.write() as db:
             who.find(db, "projects", row["project_id"])
-            db.execute("""INSERT INTO github_links(digest,project_id,user_id,session_digest,expires,installation_id,choices)
-                          VALUES(?,?,?,?,?,?,?)""", (digest(token()), row["project_id"], who.user_id, who.digest,
-                                                     ctx.clock() + LINK, int(installation_id), pack(choices)))
+            if not found and not installation_id:
+                state = token()
+                remember(db, who, row["project_id"], state)
+                return RedirectResponse(app.install_url(state), 303)
+            remember(db, who, row["project_id"], token(), pack(found))
             flow.audit(db, now, who.org_id, "repo.github", row["project_id"], "Pemasangan GitHub diperiksa.",
                        actor_id=who.user_id, actor=who.name)
         return RedirectResponse(f"{ctx.settings.hub_origin}/#/situs/{row['project_id']}/kode?pilih=1", 303)
@@ -143,7 +149,8 @@ def routes(api, ctx, gate):
     @api.get("/projects/{project_id}/repo/choices")
     def choices(project_id: str, who: gate.owner):
         with who.read() as db:
-            return {"repos": json.loads(verified(db, who, project_id)["choices"])}
+            return {"repos": [{key: repo[key] for key in ("id", "name", "branch")}
+                              for repo in json.loads(verified(db, who, project_id)["choices"])]}
 
     @api.post("/projects/{project_id}/repo/select")
     def select(project_id: str, body: Select, who: gate.owner_now):
@@ -155,7 +162,7 @@ def routes(api, ctx, gate):
         if body.branch != chosen["branch"]:
             try:
                 # Only the default branch is known to exist. Asking for no files still resolves the branch.
-                client().source(row["installation_id"], body.repo_id, body.branch).blobs([])
+                client().source(chosen["installation"], body.repo_id, body.branch).blobs([])
             except Refused:
                 raise
             except Exception as error:
@@ -164,7 +171,7 @@ def routes(api, ctx, gate):
         with who.write() as db:
             row = verified(db, who, project_id)
             db.execute("DELETE FROM github_links WHERE digest=?", (row["digest"],))
-            return connect(db, who, project_id, "github", chosen["name"], body.branch, row["installation_id"], body.repo_id)
+            return connect(db, who, project_id, "github", chosen["name"], body.branch, chosen["installation"], body.repo_id)
 
     @api.delete("/projects/{project_id}/repo")
     def disconnect(project_id: str, who: gate.owner):

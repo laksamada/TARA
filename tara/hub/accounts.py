@@ -17,7 +17,10 @@ SESSION = 14 * 86400
 REAUTH = 15 * 60
 # scrypt needs 32 MB per run. Two at a time keeps a login flood from exhausting memory.
 HASHING = threading.BoundedSemaphore(2)
+# Waiting requests hold a worker thread that report forms and /health also need, so only a few may wait.
+QUEUE = threading.BoundedSemaphore(8)
 WRONG = "Email atau kata sandi tidak cocok."
+MEMBER = "SELECT 1 FROM users u JOIN memberships m ON m.user_id=u.id WHERE u.email=?"
 
 
 class SignUp(Input):
@@ -56,8 +59,13 @@ class Reset(Input):
 
 
 def scramble(password, salt):
-    with HASHING:
-        return hashlib.scrypt(password.encode(), salt=salt, n=2**15, r=8, p=3, maxmem=64 * 1024 * 1024, dklen=32)
+    if not QUEUE.acquire(blocking=False):
+        raise Refused(503, "Tara sedang ramai. Coba lagi sebentar lagi.", "busy", {"Retry-After": "5"})
+    try:
+        with HASHING:
+            return hashlib.scrypt(password.encode(), salt=salt, n=2**15, r=8, p=3, maxmem=64 * 1024 * 1024, dklen=32)
+    finally:
+        QUEUE.release()
 
 
 def matches(row, password):
@@ -92,6 +100,11 @@ def routes(api, ctx, gate):
                    (digest(value), user_id, org_id, token(), now, now + SESSION, now + REAUTH))
         return value, views.session(ctx, db, load(ctx, db, digest(value)))
 
+    def move(db, who, org_id):
+        """Another open tab still shows the old organisation. The new token makes its writes fail until it reloads."""
+        db.execute("UPDATE sessions SET org_id=?,csrf=? WHERE digest=?", (org_id, token(), who.digest))
+        return views.session(ctx, db, load(ctx, db, who.digest))
+
     def carry(response, value):
         response.set_cookie(COOKIE, value, max_age=SESSION, path="/api", httponly=True, samesite="lax",
                             secure=ctx.settings.secure)
@@ -100,9 +113,13 @@ def routes(api, ctx, gate):
         throttle(ctx.db, group, subject, ceiling, seconds, ctx.clock())
 
     def check_password(request, email, password):
-        """Return the user row, or refuse after counting the attempt for both the address and the account."""
-        limited("login-address", client_address(request, ctx.settings), 50, 900)
-        limited("login-email", digest(email), 10, 900)
+        """Return the user row, or refuse after counting the attempt.
+
+        The account limit includes the address. Otherwise anyone who knows an email could lock that person out.
+        """
+        address = client_address(request, ctx.settings)
+        limited("login-address", address, 50, 900)
+        limited("login-email", digest(email) + "|" + address, 10, 900)
         with ctx.db.read() as db:
             row = db.execute("SELECT * FROM users WHERE email=?", (email,)).fetchone()
         if not matches(row, password):
@@ -203,8 +220,7 @@ def routes(api, ctx, gate):
             if not db.execute("SELECT 1 FROM memberships WHERE org_id=? AND user_id=?",
                               (body.org_id, who.user_id)).fetchone():
                 raise missing()
-            db.execute("UPDATE sessions SET org_id=? WHERE digest=?", (body.org_id, who.digest))
-            return views.session(ctx, db, load(ctx, db, who.digest))
+            return move(db, who, body.org_id)
 
     def lookup(db, table, code):
         """An unused, unexpired link. `table` is a literal below."""
@@ -229,7 +245,8 @@ def routes(api, ctx, gate):
         limited("link", client_address(request, ctx.settings), 60, 900)
         with ctx.db.read() as db:
             lookup(db, "invites", code)
-            known = body.email and db.execute("SELECT 1 FROM users WHERE email=?", (body.email,)).fetchone()
+            # An account without any membership opens nothing, so the invitation may set its password again.
+            known = body.email and db.execute(MEMBER, (body.email,)).fetchone()
         row = who = made = None
         if body.email is None:
             who = gate.optional(request)
@@ -251,10 +268,13 @@ def routes(api, ctx, gate):
             elif row:
                 unchanged(db, row)
                 user, name = row["id"], row["name"]
-            elif db.execute("SELECT 1 FROM users WHERE email=?", (body.email,)).fetchone():
+            elif db.execute(MEMBER, (body.email,)).fetchone():
                 raise Refused(409, "Email ini sudah terdaftar. Coba lagi dengan kata sandi akunmu.", "exists")
             else:
-                user, name = add_user(db, now, body.email, body.name, made), body.name
+                name = body.name
+                old = db.execute("UPDATE users SET name=?,salt=?,password=? WHERE email=? RETURNING id",
+                                 (name, *made, body.email)).fetchone()
+                user = old["id"] if old else add_user(db, now, body.email, name, made)
             if db.execute("SELECT 1 FROM memberships WHERE org_id=? AND user_id=?", (link["org_id"], user)).fetchone():
                 raise Refused(409, "Kamu sudah menjadi anggota organisasi ini.", "member")
             db.execute("UPDATE invites SET used=? WHERE id=?", (now, link["id"]))
@@ -263,8 +283,7 @@ def routes(api, ctx, gate):
             flow.audit(db, now, link["org_id"], "member.join", user, f"Bergabung sebagai {views.ROLES[link['role']]}.",
                        actor_id=user, actor=name)
             if who:
-                db.execute("UPDATE sessions SET org_id=? WHERE digest=?", (link["org_id"], who.digest))
-                return views.session(ctx, db, load(ctx, db, who.digest))
+                return move(db, who, link["org_id"])
             value, result = begin(db, now, user, link["org_id"], request)
         carry(response, value)
         return result

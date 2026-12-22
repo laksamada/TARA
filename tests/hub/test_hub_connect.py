@@ -95,9 +95,45 @@ def test_github_state_is_bound_and_short(shop):
     shop.now += 901
     assert back(shop.owner, late).status_code == 403
     shop.owner = shop.sign_in("A", "Ani")
-    for installation in ("", "0", "1e3", "-4", "9" * 20):
+    for installation in ("0", "1e3", "-4", "9" * 20):
         assert back(shop.owner, start(shop), installation=installation).status_code == 422
+    assert back(shop.owner, start(shop), code="").status_code == 422
+    # An administrator on GitHub still has to agree, so there is nothing to choose from yet.
+    assert back(shop.owner, start(shop), installation="&setup_action=request").status_code == 422
     assert [call for call in shop.github.calls if call[0] == "good"] == []
+
+
+def test_an_installed_app_connects_another_site(shop):
+    """GitHub's install page does not return for an account that already has the app, so authorisation comes first."""
+    shop.github.accounts[66] = [{"id": 8, "name": "kantor/hr", "branch": "main", "installation": 66}]
+    second = shop.project("A", shop.owner, "Kantor")
+    url = shop.owner.ok("POST", f"/projects/{second}/repo/github")["url"]
+    assert urlsplit(url).path == "/login/oauth/authorize"
+    done = back(shop.owner, parse_qs(urlsplit(url).query)["state"][0], installation="")
+    assert done.status_code == 303 and done.headers["location"] == f"{HUB}/#/situs/{second}/kode?pilih=1"
+    path = f"/projects/{second}/repo"
+    assert shop.owner.ok("GET", path + "/choices")["repos"] == [
+        {"id": 7, "name": "toko/web", "branch": "main"}, {"id": 8, "name": "kantor/hr", "branch": "main"}]
+    # Each repository keeps its own installation.
+    shop.owner.ok("POST", path + "/select", {"repo_id": 8, "branch": "develop"})
+    assert shop.github.calls[-1] == ("source", 66, 8, "develop")
+    assert tuple(shop.one("SELECT installation_id,repo_id,branch FROM repos WHERE project_id=?", second)) == (66, 8, "develop")
+
+
+def test_the_first_connection_goes_on_to_install_the_app(shop):
+    known, shop.github.accounts = shop.github.accounts, {}
+    state = start(shop)
+    onward = back(shop.owner, state, installation="")
+    url = urlsplit(onward.headers["location"])
+    assert onward.status_code == 303 and url.path == "/apps/tara/installations/new"
+    fresh = parse_qs(url.query)["state"][0]
+    assert fresh != state and back(shop.owner, state).status_code == 403
+    shop.owner.no(409, "GET", f"/projects/{shop.p}/repo/choices")
+    shop.github.accounts = known
+    assert back(shop.sign_in("A", "Ani"), fresh).status_code == 403
+    assert back(shop.owner, fresh).headers["location"].endswith("/kode?pilih=1")
+    assert shop.github.calls == [("good", None), ("good", 55)]
+    assert [repo["id"] for repo in shop.owner.ok("GET", f"/projects/{shop.p}/repo/choices")["repos"]] == [7]
 
 
 def test_github_not_configured(tmp_path):

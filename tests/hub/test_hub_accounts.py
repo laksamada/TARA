@@ -1,4 +1,5 @@
 import threading
+import time
 
 import pytest
 
@@ -98,7 +99,7 @@ def test_login_limits_and_equal_refusal(shop):
     session = signed(guest, guest.call("POST", "/login", {"email": " ANI@contoh.id ", "password": PASSWORD}))
     assert session["user"]["name"] == "Ani" and session["reauth_until"]
     shop.run("UPDATE limits SET hits=10 WHERE digest=?",
-             digest("login-email|" + digest("ani@contoh.id")))
+             digest("login-email|" + digest("ani@contoh.id") + "|testclient"))
     blocked = guest.call("POST", "/login", {"email": "ani@contoh.id", "password": PASSWORD})
     assert blocked.status_code == 429 and int(blocked.headers["retry-after"]) > 0
     # Another account from the same address still works until the address limit.
@@ -106,6 +107,38 @@ def test_login_limits_and_equal_refusal(shop):
     assert guest.no(429, "POST", "/login", {"email": "budi@contoh.id", "password": PASSWORD})["code"] == "limit"
     shop.now += 901
     assert guest.call("POST", "/login", {"email": "ani@contoh.id", "password": PASSWORD}).status_code == 200
+
+
+def test_a_stranger_cannot_lock_an_owner_out(tmp_path):
+    world = World(tmp_path, client_ip_header="X-Real-IP")
+    world.user(world.org("A"), "Ani", "owner")
+
+    def login(address, password):
+        guest = world.guest()
+        guest.headers["X-Real-IP"] = address
+        return guest.call("POST", "/login", {"email": "ani@contoh.id", "password": password}).status_code
+    # One stranger is still held to ten tries, also with many addresses from one IPv6 network.
+    assert [login(f"2001:db8:1:2::{n}", "salah salah") for n in range(1, 12)] == [401] * 10 + [429]
+    assert login("198.51.100.7", PASSWORD) == login("2001:db8:1:3::1", PASSWORD) == 200
+
+
+def test_a_login_flood_leaves_threads_for_everyone_else(shop):
+    from tara.hub import accounts
+    results = []
+    login = lambda n: results.append(shop.guest().call("POST", "/login", {"email": f"{n}@ada.id", "password": PASSWORD}))
+    threads = [threading.Thread(target=login, args=(n,)) for n in range(12)]
+    # Both hashing slots are busy, so every accepted login has to wait.
+    with accounts.HASHING, accounts.HASHING:
+        [t.start() for t in threads]
+        for _ in range(200):
+            if len(results) == 4:
+                break
+            time.sleep(.05)
+        assert [r.status_code for r in results] == [503] * 4
+        assert results[0].json()["code"] == "busy" and results[0].headers["retry-after"]
+    [t.join() for t in threads]
+    assert sorted(r.status_code for r in results) == [401] * 8 + [503] * 4
+    shop.guest().ok("POST", "/login", {"email": "ani@contoh.id", "password": PASSWORD})
 
 
 def test_unknown_email_does_the_same_work(shop, monkeypatch):
@@ -167,6 +200,22 @@ def test_switching_organisation(shop):
     shop.dev.no(404, "GET", "/tickets/TK-1")
 
 
+def test_an_old_tab_cannot_write_after_a_switch(shop):
+    """Tabs share one cookie. The tab that still shows organisation A must not change organisation B."""
+    shop.org("B")
+    shop.run("INSERT INTO memberships VALUES('B','US-Ani','owner',NULL,9e9)")
+    shop.run("INSERT INTO memberships VALUES('B','US-Budi','it',NULL,9e9)")
+    old = shop.owner.headers["X-CSRF-Token"]
+    fresh = signed(shop.owner, shop.owner.call("POST", "/org", {"org_id": "B"}))["csrf"]
+    shop.owner.headers["X-CSRF-Token"] = old
+    assert shop.owner.no(403, "DELETE", "/team/US-Budi")["code"] == "csrf"
+    assert shop.owner.no(403, "POST", "/projects", {"name": "Toko", "origin": "https://lain.example"})["code"] == "csrf"
+    assert shop.one("SELECT count(*) FROM memberships WHERE user_id='US-Budi'") == 2
+    shop.owner.headers["X-CSRF-Token"] = fresh
+    shop.owner.ok("DELETE", "/team/US-Budi")
+    assert shop.one("SELECT org_id FROM memberships WHERE user_id='US-Budi'") == "A"
+
+
 def test_invitation_is_single_use_and_scoped(shop):
     made = shop.owner.ok("POST", "/team/invites", {"role": "it", "projects": [shop.p]})
     assert made["url"] == f"{HUB}/#/undangan/{made['code']}"
@@ -196,11 +245,27 @@ def test_existing_account_joins_with_its_own_password(shop):
     assert shop.guest().ok("POST", path, {"email": "budi@contoh.id", "password": PASSWORD, "name": "x"})["org"]["id"] == "B"
     assert shop.one("SELECT name FROM users WHERE id='US-Budi'") == "Budi"
     second = boss.ok("POST", "/team/invites", {"role": "it", "projects": None})["code"]
-    assert shop.it.ok("POST", f"/invites/{second}/accept")["org"]["id"] == "B"
+    old = shop.it.headers["X-CSRF-Token"]
+    assert signed(shop.it, shop.it.call("POST", f"/invites/{second}/accept"))["org"]["id"] == "B"
+    assert shop.it.headers["X-CSRF-Token"] != old
     third = boss.ok("POST", "/team/invites", {"role": "owner", "projects": None})["code"]
     # Already a member: the invitation is refused and stays usable.
     assert shop.it.no(409, "POST", f"/invites/{third}/accept")["code"] == "member"
     shop.guest().ok("GET", "/invites/" + third)
+
+
+def test_a_removed_member_can_come_back_with_a_new_password(shop):
+    shop.owner.ok("DELETE", "/team/US-Budi")
+    code = shop.owner.ok("POST", "/team/invites", {"role": "it", "projects": None})["code"]
+    path, body = f"/invites/{code}/accept", {"email": "budi@contoh.id", "password": "kata sandi baru"}
+    assert shop.guest().no(422, "POST", path, body)["detail"] == "Nama wajib diisi."
+    session = shop.guest().ok("POST", path, body | {"name": "Budi Baru"})
+    assert session["user"] == {"id": "US-Budi", "name": "Budi Baru", "email": "budi@contoh.id"} and session["role"] == "it"
+    shop.guest().ok("POST", "/login", body)
+    # An account that is still a member anywhere keeps its password.
+    again = shop.owner.ok("POST", "/team/invites", {"role": "it", "projects": None})["code"]
+    shop.guest().no(401, "POST", f"/invites/{again}/accept", {"email": "citra@contoh.id", "password": "kata sandi baru", "name": "X"})
+    assert shop.one("SELECT name FROM users WHERE id='US-Citra'") == "Citra"
 
 
 def test_reset_link(shop):

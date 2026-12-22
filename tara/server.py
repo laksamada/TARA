@@ -125,18 +125,26 @@ def tasks(ctx):
             (housekeeping, 3600)]
 
 
-def announce(settings):
+def announce(ctx):
     """What an operator needs to recognise a wrong setting. Never a key, a token or a customer's name."""
     if not LOG.handlers and not logging.getLogger().handlers:
         handler = logging.StreamHandler()
         handler.setFormatter(logging.Formatter("%(levelname)s %(name)s: %(message)s"))
         LOG.addHandler(handler)
         LOG.setLevel(logging.INFO)
+    settings = ctx.settings
+    with ctx.db.read() as db:
+        empty = db.execute("SELECT 1 FROM users LIMIT 1").fetchone() is None
     LOG.info("Tara is ready. Staff site %s, public site %s. Triage route %s, code route %s, local repositories %s, "
              "GitHub %s, sign-up %s%s%s.", settings.hub_origin, settings.intake_origin, settings.triage_route,
              settings.cloud_route, "on" if settings.local_repos else "off", "on" if settings.github_ready else "off",
-             "open" if settings.open_signup else "by invitation", ", test kit" if settings.kit else "",
+             "open" if settings.open_signup else "open for the first account" if empty else "by invitation", ", test kit" if settings.kit else "",
              ", STOP file present" if settings.stopped else "")
+    if settings.secure and empty and not settings.open_signup:
+        LOG.warning("There is no account yet. The first person who signs up becomes the owner.")
+    if settings.secure and not settings.client_ip_header:
+        LOG.warning("TARA_CLIENT_IP_HEADER is empty. Behind a proxy all visitors share one address and its limits, "
+                    "so a few wrong passwords can block sign-in for everyone.")
 
 
 def healthy(db):
@@ -167,7 +175,7 @@ class Server:
         workers.start()
         if self.kit:
             await run_in_threadpool(self.kit.start)
-        announce(self.ctx.settings)
+        announce(self.ctx)
         try:
             yield
         finally:
