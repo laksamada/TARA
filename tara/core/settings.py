@@ -71,6 +71,7 @@ class Settings:
     github_client_id: str = ""
     github_client_secret: str = field(default="", repr=False)
     github_key_file: Path | None = None
+    client_ip_header: str = ""
     kit: bool = False
     background: bool = True
 
@@ -149,4 +150,5 @@ class Settings:
             budget=float(get("TARA_BUDGET_USD", "2.5")), local_repos=path("TARA_LOCAL_REPOS"),
             github_app_id=get("GITHUB_APP_ID"), github_slug=get("GITHUB_APP_SLUG"),
             github_client_id=get("GITHUB_CLIENT_ID"), github_client_secret=get("GITHUB_CLIENT_SECRET"),
-            github_key_file=path("GITHUB_PRIVATE_KEY_FILE"), kit=flag("TARA_KIT"))
+            github_key_file=path("GITHUB_PRIVATE_KEY_FILE"),
+            client_ip_header=get("TARA_CLIENT_IP_HEADER"), kit=flag("TARA_KIT"))

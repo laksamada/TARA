@@ -57,6 +57,15 @@ def json_only(request):
         raise Refused(415, "Gunakan format JSON.")
 
 
+def client_address(request, settings):
+    """Trust a proxy header only when the operator named the one their host overwrites."""
+    if settings.client_ip_header:
+        value = request.headers.get(settings.client_ip_header, "").strip()
+        if re.fullmatch(r"[0-9a-fA-F.:]{3,45}", value):
+            return value
+    return request.client.host if request.client else "unknown"
+
+
 def limit(db, group, subject, ceiling, seconds, now):
     """Count one attempt inside an open write transaction."""
     key = digest(group + "|" + subject)

@@ -39,6 +39,7 @@ This file fixes names, shapes and rules shared by the hub, the widget, the model
 | `TARA_BUDGET_USD` | `2.50` | Total ceiling per UTC day for the whole server. |
 | `TARA_LOCAL_REPOS` | empty | Directory. Local repositories must be inside it. Empty disables them. |
 | `GITHUB_APP_ID`, `GITHUB_APP_SLUG`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_PRIVATE_KEY_FILE` | empty | Read-only GitHub App. |
+| `TARA_CLIENT_IP_HEADER` | empty | Header that the hosting proxy overwrites with the visitor address, for per-address limits. Railway: `X-Real-IP`. |
 | `TARA_KIT` | `false` | Enables test mode labels and `/api/kit/*`. Refused unless both origins are loopback. |
 
 A file named `STOP` in the data directory stops all model calls and code reads. `settings.stopped` reads it live.
@@ -335,6 +336,26 @@ One analysis per problem at a time. At most 3 waiting proposals per project. Lea
 
 Approval checks role, reauth, `diff_hash`, `base_commit` and that every touched file still has the same blob on the branch.
 
-## 9. Test kit
+## 9. Wiring
+
+`tara.core.context.Context` carries settings, database, clock, models, `open_source` and the GitHub client.
+
+| Function | Owner | Use |
+| --- | --- | --- |
+| `tara.hub.api.build(ctx) -> APIRouter` | hub | All `/api` routes |
+| `tara.hub.samples.create(db, now, org_id, user_id) -> project_id` | hub | Sample project with one finished example ticket, called in the sign-up transaction |
+| `tara.intake.api.build(ctx) -> APIRouter` | intake | All routes in section 6 |
+| `tara.ai.models.Models(settings, db, clock)` | ai | Routes and budgets |
+| `tara.ai.triage.handle(ctx, job)`, `failed(db, job, message)` | ai | Triage worker |
+| `tara.repo.sources.open_source(ctx, project_id) -> Source` | repo | Snapshots |
+| `tara.repo.github.GitHub(settings, transport=None)` | repo | `install_url(state)`, `installation_repos(code, installation_id) -> list[dict]`, `source(installation_id, repo_id, branch)` |
+| `tara.analysis.run.handle(ctx, job)`, `failed(db, job, message)` | repo | Analysis worker |
+| `tara.server.create_app(settings=None, *, clock=time.time, background=None)` | integration | ASGI application that dispatches by `Host` |
+
+**Sample shop.** `tara/repo/sample/repo/` is the sample project's repository. Its `src/checkout.js` contains the bug that the page at `/sample/{site_key}` really runs, from `/sample/{site_key}/checkout.js`. `tara/repo/sample/fixed/checkout.js` is served instead once a problem in that project is `released` or `verified`. The snapshot commit is a hash of the file contents.
+
+**Scripted answers.** `tara/repo/sample/answers.json` and any `answers.json` files in `TARA_SCRIPTS` (a directory list, kit only) hold `[{"id", "find", "select": [paths], "diagnosis": {...}}]`. The scripted route returns the entry whose `find` text occurs in the supplied files.
+
+## 10. Test kit
 
 `kit/start.ps1` starts everything on one computer: hub `http://localhost:8080`, intake `http://127.0.0.1:8080`, shop A `:5101`, office site B `:5102`, unlisted site C `:5103`. Seeded accounts and generated passwords are written to `var/kit/accounts.txt`. `-Reset` recreates only `var/kit`. `/api/kit/state` and `/api/kit/action` drive the test panel: `release_fix`, `change_code`, `model_down` and `model_up`. Every scripted answer is labelled in the interface.
