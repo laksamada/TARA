@@ -1,3 +1,9 @@
+# Documents stay local. The exceptions are the front page and files the sample apps need.
+*.md
+!/README.md
+!/tara/repo/sample/**/*.md
+!/kit/sites/**/*.md
+
 .env
 .env.*
 !.env.example
