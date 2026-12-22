@@ -80,10 +80,11 @@ class Panel:
         self.sites.stop_all()
 
     def approved(self, db, who, site):
-        """The newest approved proposal for a project of this organisation that uses the site's repository."""
-        return db.execute("""SELECT p.id,p.diff FROM proposals p JOIN repos r ON r.project_id=p.project_id
-            WHERE p.org_id=? AND p.state='approved' AND r.kind='local' AND r.name=? ORDER BY p.decided DESC,p.rowid DESC LIMIT 1""",
-                          (who.org_id, site.repo)).fetchone()
+        """The newest approved proposal that this person may see for the site's repository."""
+        sql, values = who.scope(table="p")
+        return db.execute(f"""SELECT p.id,p.diff FROM proposals p JOIN repos r ON r.project_id=p.project_id
+            WHERE {sql} AND p.state='approved' AND r.kind='local' AND r.name=? ORDER BY p.decided DESC,p.rowid DESC LIMIT 1""",
+                          (*values, site.repo)).fetchone()
 
     def state(self, who):
         shown = []

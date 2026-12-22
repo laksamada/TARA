@@ -110,6 +110,12 @@ def pay(page):
     expect(page.locator("#result")).to_contain_text("Pesanan belum bisa diproses")
 
 
+def release(page):
+    page.get_by_role("button", name="Tandai sudah dirilis").click()
+    page.get_by_role("dialog").get_by_role("button", name="Ya, sudah dirilis").click()
+    expect(page.get_by_role("heading", name="Menunggu kepastian")).to_be_visible()
+
+
 def git(*args):
     return subprocess.run(["git", *args], cwd=KIT / "repos" / "toko", capture_output=True, text=True, check=True).stdout.strip()
 
@@ -258,8 +264,7 @@ def flow(chrome, passwords):
     expect(box).to_contain_text("sudah terpasang")
     page = dev.go("masalah/" + problem)
     page.get_by_label("Versi").fill("1.1")
-    page.get_by_role("button", name="Tandai sudah dirilis").click()
-    expect(page.get_by_role("heading", name="Menunggu kepastian")).to_be_visible()
+    release(page)
     budi.page.goto(TOKO)
     budi.page.get_by_role("button", name="Bayar").click()
     expect(budi.page.locator("#result")).to_contain_text("Ongkir gratis, total Rp201.000")
@@ -277,8 +282,7 @@ def flow(chrome, passwords):
     expect(page.locator(".timeline")).to_contain_text("masih bermasalah")
     shot(page, "10-dibuka-lagi")
     page.get_by_text("Perbaikannya sudah terpasang?").click()
-    page.get_by_role("button", name="Tandai sudah dirilis").click()
-    expect(page.get_by_role("heading", name="Menunggu kepastian")).to_be_visible()
+    release(page)
     budi.page.goto(second)
     budi.page.get_by_role("button", name="Ya, sudah").click()
     expect(budi.page.locator(".status")).to_contain_text("Selesai")

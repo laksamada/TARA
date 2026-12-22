@@ -139,6 +139,14 @@ def test_panel(kit):
             diff_hash,blobs,files,citations,tests,files_read,model,processor,state,decided,created)
             VALUES('PR-T',?,'PJ-T','PB-T','JB','x','x','high','x','main',?,'x','{}','[]','[]','[]','[]','m','p','approved',1,1)""", (org, diff))
     # A colleague's commit next to the fix makes the patch refuse to apply. The files stay as they are.
+    # A developer who may see only another site learns nothing about this proposal and cannot install it.
+    limit = "UPDATE memberships SET projects=? WHERE user_id=(SELECT id FROM users WHERE email='developer@contoh.test')"
+    with kit.app_.ctx.db.write() as db:
+        db.execute(limit, ('["PJ-LAIN"]',))
+    assert all(s["approved"] is None for s in kit.get("/api/kit/state").json()["sites"])
+    assert "disetujui" in act(409, action="release_fix", site="a")["detail"] and path.read_bytes() == before
+    with kit.app_.ctx.db.write() as db:
+        db.execute(limit, (None,))
     moved = act(action="change_code", site="a")["sites"]
     assert moved[0]["commit"] == moved[2]["commit"] != state["sites"][0]["commit"] and moved[0]["approved"] == "PR-T"
     changed = path.read_bytes()
