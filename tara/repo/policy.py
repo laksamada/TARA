@@ -6,9 +6,12 @@ from tara.core.text import CONTROL, secrets_in
 CODE = set("""js jsx mjs cjs ts tsx mts cts vue svelte astro py php phtml rb erb go rs java kt kts scala cs fs vb swift dart
     ex exs erl clj lua pl pm c h cc cpp hpp html htm twig ejs hbs pug liquid jsp asp aspx cshtml razor css scss sass less
     sql graphql gql sh bash ps1 json yml yaml toml xml ini md mdx rst txt properties proto""".split())
-FOLDERS = set("""node_modules bower_components jspm_packages vendor dist build out target coverage .git .hg .svn .next .nuxt
+FOLDERS = set("""node_modules bower_components jspm_packages .git .hg .svn .next .nuxt
     .output .svelte-kit .vercel .netlify .cache .parcel-cache .turbo .gradle .terraform .serverless .aws .ssh .gnupg .kube
     __pycache__ .venv venv virtualenv site-packages .tox .mypy_cache .pytest_cache .idea .vs htmlcov""".split())
+# These hold output or other people's code, except inside the site's own source: src/pages/vendor, app/Http/Controllers/Vendor.
+OUTPUT = {"vendor", "build", "dist", "out", "target", "coverage"}
+SOURCE = set("src pages routes views controllers components features".split())
 EXTENSIONS = set("""pem key p8 p12 pfx jks keystore truststore crt cer der csr asc gpg pgp ppk kdbx kdb ovpn mobileprovision
     tfstate tfvars db db3 sqlite sqlite3 mdb accdb dump dmp bak backup rdb frm ibd csv tsv xls xlsx xlsm ods parquet avro
     zip tar gz tgz bz2 xz 7z rar zst jar war ear whl egg nupkg gem deb rpm apk ipa aab iso img dmg
@@ -39,7 +42,7 @@ CONTROL_FOLDERS = set(""".github .gitlab .circleci .buildkite .husky .githooks g
     .gitea .forgejo .semaphore .teamcity .mvn
     .docker deploy deployment deployments k8s kubernetes helm charts terraform ansible .ebextensions .platform""".split())
 CONTROL_NAMES = set("""codeowners jenkinsfile procfile makefile .travis.yml .gitlab-ci.yml .drone.yml appveyor.yml azure-pipelines.yml
-    bitbucket-pipelines.yml cloudbuild.yaml cloudbuild.yml buildspec.yml railway.json railway.toml nixpacks.toml vercel.json netlify.toml
+    bitbucket-pipelines.yml cloudbuild.yaml cloudbuild.yml buildspec.yml railway.json railway.toml package.resolved importmap.json flake.nix nixpacks.toml vercel.json netlify.toml
     fly.toml render.yaml app.yaml app.json heroku.yml serverless.yml serverless.yaml skaffold.yaml .pre-commit-config.yaml
     package.json package-lock.json npm-shrinkwrap.json pnpm-lock.yaml pnpm-workspace.yaml bun.lockb deno.json deno.jsonc deno.lock lerna.json
     pyproject.toml setup.py setup.cfg pipfile environment.yml environment.yaml composer.json gemfile go.mod go.sum go.work
@@ -49,9 +52,11 @@ CONTROL_NAMES = set("""codeowners jenkinsfile procfile makefile .travis.yml .git
     cargo.toml pom.xml build.gradle build.gradle.kts settings.gradle settings.gradle.kts gradle.properties packages.config
     directory.packages.props pubspec.yaml mix.exs podfile package.swift bower.json""".split())
 CONTROL_FILES = re.compile(r"\.git.*|dockerfile.*|(?:jenkinsfile|procfile|containerfile|wrangler)\..*|.*\.versions\.toml|ecosystem\.config\.[cm]?js"
-                           r"|(?:.*[._-])?nginx(?:[._-].*)?\.conf|(?:.*[._-])?entrypoint\.sh|(?:.*[._-])?deploy(?:[._-][\w-]*)?\.(?:sh|ya?ml|rb|ps1)"
-                           r"|.*\.dockerfile|(?:docker-)?compose.*\.ya?ml|(?:requirements|constraints).*\.(?:txt|in)"
-                           r"|.*\.lock|.*\.lockfile|.*\.(?:tf|hcl|csproj|fsproj|vbproj|sln|gemspec)"
+                           r"|(?:.*[._-])?nginx(?:[._-].*)?\.conf|supervisord?\.conf|(?:.*[._-])?(?:entrypoint|release)\.sh|deploy\.(?:php|py)"
+                           r"|azure-pipelines[\w.-]*\.ya?ml|serverless(?:\.[\w-]+)?\.(?:ya?ml|json|[cm]?[jt]s)|sst\.config\.[cm]?[jt]s|samconfig\.(?:toml|ya?ml)"
+                           r"|pulumi(?:\.[\w-]+)?\.ya?ml|\.goreleaser\.ya?ml|(?:.*[._-])?deploy(?:[._-][\w-]*)?\.(?:sh|ya?ml|rb|ps1)"
+                           r"|.*\.dockerfile|(?:docker-)?compose.*\.ya?ml|(?:.*[._-])?(?:requirements|constraints).*\.(?:txt|in)"
+                           r"|.*\.lock|.*\.lockfile|.*\.(?:tf|hcl|csproj|fsproj|vbproj|sln|gemspec|podspec)"
                            r"|(?:.*[._-])?(?:licen[cs]es?|copying|notices?)(?:-[\w.-]*)?(?:\.(?:md|txt|rst|html))?")
 # Other files in folders with these names are often application code.
 CONTROL_PATHS = re.compile(r"(?:.*/)?(?:requirements/[^/]*\.(?:txt|in)|ci/[^/]*\.(?:ya?ml|sh))")
@@ -85,8 +90,19 @@ def extension(path):
     return name.rsplit(".", 1)[1] if "." in name[1:] else ""
 
 
+def output(path):
+    """Whether a folder name says that this file was generated or belongs to a dependency."""
+    source = set()
+    for folder in path.split("/")[:-1]:
+        # Android writes its output to app/build.
+        if folder in OUTPUT and not source & SOURCE and not ("app" in source and folder in ("vendor", "target", "coverage")):
+            return True
+        source.add(folder.lower())
+    return False
+
+
 def readable(path):
-    if not normal(path):
+    if not normal(path) or output(path):
         return False
     *folders, name = path.lower().split("/")
     if any(folder in FOLDERS or PRIVATE.fullmatch(folder) and folder.startswith(".env") for folder in folders):

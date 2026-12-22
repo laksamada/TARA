@@ -106,6 +106,15 @@ PRIVATE = [
     ("rekening saya 123.456.000 belum masuk", "456"), ("saldo rekening 123.456.789 tidak muncul", "456"),
     ("cvv 123 hari ini ditolak", "123"), ("CVV: 123 kali ini ditolak", "123"), ("pin 456 jam 10 tadi ditolak", "456"), ("cvv kartu saya 123 hari Senin ditolak", "123"),
     ("cvc 123, ditolak terus", "123"), ("password 123 hari ini ditolak", "123"),
+    ("kode verifikasi: 771204 ditolak", "771204"), ("PIN ATM saya 123456", "123456"), ("OTP yang masuk 771204", "771204"), ("OTP yang dikirim adalah 771204", "771204"),
+    ("kode OTP 771 204", "771"), ("kode OTP 771 204", "204"), ("OTP: 771 204", "204"), ("pin 771 204", "204"), ("verification code 771204", "771204"), ("my code is 771204", "771204"),
+    ("password akun budi kopi99", "kopi99"), ("password lama kopi99 password baru teh88", "kopi99"), ("password lama kopi99 password baru teh88", "teh88"),
+    ("password yang saya pakai kopi99", "kopi99"), ("pwd kopi99 ditolak", "kopi99"), ("pass saya kopi99", "kopi99"), ("pasword saya kopi99", "kopi99"), ("paswod: kopi99", "kopi99"),
+    ("password 'kucinggarong' ditolak", "kucing"), ("kata kunci saya kopi99", "kopi99"), ("token saya ab12cd34ef56", "ab12"), ("api key saya ab12cd34ef56", "ab12"),
+    ("session=ab12cd34ef56ab78", "ab12"), ("password: 100%Rahasia", "Rahasia"), ("password baru saya: kucing", "kucing"),
+    ("pesanan 1234567890 081234567890 hilang", "0812"), ("pesanan nomor 081234567890", "0812"), ("transaksi rekening 1234567890", "12345"), ("pesanan 4111111111111111", "4111"),
+    ("nomor 1234567890 di pesanan", "12345"), ("isi file: DB_PASSWORD: str = 'kopi99x'", "kopi99"), ("isi file:\nENV DB_PASSWORD kopi99x", "kopi99"),
+    ("buka https://ani:kopi99@toko.id/undangan/melati?a=b gagal", "undangan"), ("buka https://toko.id/reset?token=ab12cd34;kode=melati gagal", "melati"),
     ("0812 - 3456 - 7890 tidak dapat kode", "3456"), ("0812 \u2013 3456 \u2013 7890 tidak dapat kode", "3456"), ("+62 812 - 3456 - 7890 tidak dapat kode", "3456"), ("+62 - 812 - 3456 - 7890 tidak dapat kode", "3456"),
 ]
 PLAIN = [
@@ -122,6 +131,13 @@ PLAIN = [
     "Unexpected token < in JSON at position 0", "jam 08.15-10.30 tidak bisa dibuka", "mode bypass: aktif",
     "saldo rekening 150.000.000 tidak muncul", "transfer 628.000.000 gagal", "harga 62.850.000 salah", "saring harga 0 - 85000000 hasilnya kosong", "stok kartu 150.000 tidak berubah",
     "nomor pesanan salah, total 123.456.789", "pin 120 detik kedaluwarsa", "cvv 3 digit ditolak", "pin 3 kali salah", "password 100 kali dicoba gagal",
+    "token listrik 50000 belum masuk", "pass masuk 404 muncul", "otp masuk 10.30 tapi gagal", "otp baru masuk 5 menit kemudian", "kata kunci iphone13 tidak ketemu",
+    "halaman sk-pengangkatan-pegawai error", "buka sk-dosen-tetap-tahun-2025 gagal", "SyntaxError: Unexpected token: string", "Unexpected token abc in JSON",
+    "Access denied for user 'root'@'localhost' (using password: YES)", "password: Expected string, received undefined", "Password: tombol mata tidak berfungsi",
+    "OTP: halaman putih", "PIN: kolom tidak muncul", "my password is rejected", "pin is locked", "OTP is delayed 5 minutes", "password baru minimal 8 karakter",
+    "pesanan nomor 2026122300012 hilang", "invoice 00012345678 kosong", "resi 0012345678901 tidak ada", "No. pesanan 1234567890 hilang", "ID transaksi 9876543210 gagal",
+    "Muncul tulisan password: salah! padahal sudah benar", "password: salah?", "password: kosong!", "password: wajib!", "password: gagal!!", "password: invalid!",
+    "password: 8-12 karakter", "password: 100%", "kata sandi: salah!", 'tulisan password "salah" muncul',
     "08 - 12 - 2026 14.30 gagal bayar", "01 / 08 / 2026 10.30 gagal bayar", "jam 08.15 - 10.30 120 orang gagal", "jam 08.00-17.00 150 pesanan hilang",
 ]
 
@@ -136,10 +152,18 @@ def test_evidence_stays_readable():
     assert [(text, mask(tidy(text))[0]) for text in PLAIN if mask(tidy(text)) != (text, [])] == []
 
 
+def test_a_masked_report_is_never_held_back():
+    """The scan before a model call must accept what masking let through, or one report blocks its whole problem."""
+    texts = [text for text, _ in PRIVATE] + PLAIN + CODE_WITH_SECRETS
+    assert [text for text in texts if any(secrets_in(mask(tidy(text))[0], code=code) for code in (True, False))] == []
+    assert [text for text in texts if mask(mask(tidy(text))[0]) != (mask(tidy(text))[0], [])] == []
+
+
 @pytest.mark.parametrize("part", ["0", "0 ", "08", "1.234.", "1.000-", "12-12-", "62 8", "1.1.1.", "Rp 1.000", "password ", "password:", "password nya",
                                   "password itu ", "0812 - ", "08 - ", "08.15 - ", "nomor 123.456.789 ", "rekening saya ", "cvv ", "pin 1", "cvv kartu", "<password>", "<password ",
                                   'name="password" ', "<a", "ENV PASSWORD ", "ENV A", "pass", '"a=b;', "a=;", "new PDO(a,", "new PDO('a','", "define('PASSWORD','", "(a)", "'", "-", "(", " ",
-                                  "base64:", "1234567890:", "Mid-server-", "a@", "A1", "eyJ", "a://"])
+                                  "password: string ", "password: a|", "password:\n ", "env('password',", "name: password\n", "a:b@", "redis://:", "identified with a ", "password akun a ", "otp nya",
+                                  "token saya ", "sk-", "sk-a-", "password||", "password=\"a ", "password=\"/a/", "password='a:1|", "pass saya ", "pesanan 1", "reset/", "base64:", "1234567890:", "Mid-server-", "a@", "A1", "eyJ", "a://"])
 def test_hostile_text_is_scanned_quickly(part):
     text = (part * 20000)[:20000]
     start = time.perf_counter()
@@ -163,6 +187,55 @@ def test_secrets_of_common_sites_are_found(text):
     assert secrets_in("<?php\n" + text) == [2]
 
 
+LETTERS = "aB3d"
+CODE_WITH_SECRETS = [
+    f"PASSWORD: str = '{LITERAL}'", "PASSWORD: str = 'rahasiasekali'", f"const dbPassword: string = '{LITERAL}'", f"private apiKey: string = '{LITERAL}'",
+    f"os.getenv('DB_PASSWORD', '{LITERAL}')", f"os.environ.get('SECRET_KEY', '{LITERAL}')", f'SECRET_KEY = config("SECRET_KEY", default="{LITERAL}")',
+    f"const jwtSecret = process.env.JWT_SECRET || '{LITERAL}'", "const jwtSecret = process.env.JWT_SECRET || 'supersecret'", f"process.env['JWT_SECRET'] ?? \"{LITERAL}\";",
+    f"'password' => env('DB_PASSWORD', '{LITERAL}'),", f"$p = getenv('DB_PASS') ?: '{LITERAL}';",
+    f"MYSQL_PASSWORD: ${{DB_PASSWORD:-{LITERAL}}}", f"spring.datasource.password=${{DB_PASSWORD:{LITERAL}}}", f"const p = user.password || '{LITERAL}'",
+    f"pymysql.connect('localhost','root','{LITERAL}')", f'MySQLdb.connect("localhost", "root", "{LITERAL}", "toko")', f'DriverManager.getConnection(url, "root", "{LITERAL}")',
+    f'sql.Open("mysql", "root:{LITERAL}@tcp(localhost:3306)/toko")', f"redis://:{LITERAL}@cache:6379", f"CREATE USER 'toko'@'%' IDENTIFIED BY '{LITERAL}';", f"create user 'toko' identified by '{LITERAL}';",
+    f"password = b'{LITERAL}'", f"password = r'{LITERAL}'", f"define('AUTH_KEY', 'x@ Y9|{LITERAL} ,z');", f'var apiKey string = "{LITERAL}"', f'char password[] = "{LITERAL}";',
+    "hf_" + LETTERS * 8, "gsk_" + LETTERS * 12, "whsec_" + LETTERS * 8, "shpat_" + "ab3d" * 8, "GOCSPX-" + LETTERS * 7, "dop_v1_" + "ab3d" * 16,
+    "https://discord.com/api/webhooks/123456789012345678/" + LETTERS * 17, "sk-proj-" + LETTERS * 8, "sk-or-v1-" + "ab3d" * 16, "sk-ant-api03-" + LETTERS * 8,
+    # Near misses of the harmless texts below.
+    'password = "passwordadmin"', 'password = "rahasiasandi"', 'password = "abcd efgh ijkl mnop"', '"api_key": "first second1"', 'credentials: "included99"',
+    'secret = "/x8Kp2mQz9aLwB4cD="', "adminPassword = 123456", "// password: kopi-susu99"]
+
+
+@pytest.mark.parametrize("text", CODE_WITH_SECRETS)
+def test_secrets_behind_a_type_or_a_lookup_are_found(text):
+    assert secrets_in("x = 1\n" + text) == [2]
+
+
+@pytest.mark.parametrize("text,line,code", [
+    (f"const dbPassword =\n    '{LITERAL}'", 2, True), (f'os.environ.get(\n  "DB_PASSWORD",\n  "{LITERAL}"\n)', 3, True), (f"password:\n  {LITERAL}", 2, False),
+    (f"- name: DB_PASSWORD\n  value: {LITERAL}", 2, False), (f'{{"name": "DB_PASSWORD", "value": "{LITERAL}"}}', 1, False),
+    ("password:\n  minLength: 8", None, False), ("- name: DB_PASSWORD\n  valueFrom:\n    secretKeyRef:\n      name: db", None, False),
+    ("REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0", None, False), ("password: Kata sandi", None, False)])
+def test_values_on_the_next_line_and_in_settings(text, line, code):
+    assert secrets_in(text, code=code) == ([line] if line else [])
+
+
+@pytest.mark.parametrize("text", [
+    "fetch(url, {credentials: 'include'})", 'credentials: "same-origin",', 'type C = { credentials?: "same-origin" | "include" | "omit" }',
+    'const [password, setPassword] = useState<string>("")', "const [secret, setSecret] = useState<string | null>(null)", "showPassword = !showPassword",
+    "if (password===confirmPassword) {", 'forgotPassword: "/lupa-sandi"', "resetPassword: '/api/v1/auth/reset-password/:token'", "const passwordRegex = /^.{8,}$/",
+    'PASSWORD_HINT = "Minimal 10 karakter. Pakai kalimat yang mudah diingat."', '"password": "Kata sandi"', "password: 'Kata sandi minimal {min} karakter'", 'password: "Password"',
+    "'password' => 'hashed',", "'password' => Hash::make($data['password']),", "'password' => \\Hash::make($p),", "'password' => 'Kata sandi salah.',", "'passwords' => 'users',",
+    "'password' => 'required|min:8|confirmed',", "'password_timeout' => 10800,", "config('auth.password_timeout', '10800')", "'password' => env('DB_PASSWORD', ''),",
+    "'passwords' => env('AUTH_PASSWORD_BROKER', 'users'),", "'table' => env('AUTH_PASSWORD_RESET_TOKEN_TABLE', 'password_reset_tokens'),",
+    '$sql = "UPDATE users SET password=:password WHERE id=:id";', ".password:hover{", ".password:focus-visible {", "input.password:not(.x) {", ".password::before{",
+    "errors.password || 'Wajib'", "errors.password || 'Wajib diisi!'", "t.password ?? 'Password'", "passwordLabel: string = 'Password'", "password: Optional[str] = None",
+    "define('AUTH_KEY', 'put your unique phrase here');", 'dsn = "root:%s@tcp(localhost)" % p', "// password: minimal 8 karakter",
+    '<input type="password" name="password" :password="x" />', 'autoComplete={register ? "new-password" : "current-password"}', '"password": "パスワード"',
+    '"pass": "List item has a <ul>, <ol> or role=\\"list\\" parent element"', "// https://user:pass@host/path", "# Load a library identified by 'name'.",
+    "MYSQL_PASSWORD: ${DB_PASSWORD}", "MYSQL_PASSWORD: ${DB_PASSWORD:-}", "MYSQL_PASSWORD: ${DB_PASSWORD:?wajib}"])
+def test_ordinary_login_code_is_not_withheld(text):
+    assert secrets_in(text) == []
+
+
 def test_a_connection_over_several_lines_is_found():
     assert secrets_in(f"$pdo = new PDO(\n  'mysql:host=localhost',\n  'toko',\n  '{LITERAL}'\n);") == [4]
 
@@ -182,10 +255,20 @@ def test_hidden_characters_are_removed():
     assert tidy("a\u200bb\u202e c\r\n\r\n\r\n\r\nd  e") == "ab c\n\nd e"
 
 
+@pytest.mark.parametrize("mark", "\u061c \u17b4 \u180b \u2065 \u206a \u2800 \ufe00 \ufff9 \x9b \U000e0165".split(" "))
+def test_every_invisible_character_is_removed(mark):
+    assert tidy(f"a{mark}b") == "ab" and tidy("❤\ufe0f") == "❤\ufe0f"
+
+
 def test_paths_lose_identifiers():
     assert clean_path("/users/budi@x.id/orders/8812?token=1#a") == "/users/:id/orders/:id"
     assert clean_path("/reset/9f8e7d6c5b4a39281716") == "/reset/:id"
     assert clean_path("/api/v1/checkout") == "/api/v1/checkout"
+    for path in ("/reset-password/x7Kp2mQz9aLw", "/undangan/x7Kp2mQz9aLwB4cD", "/magic/Zk8sQ1vN3xR7", "/Reset/token=x7Kp2mQz9", "/reset/a;token=abcd"):
+        assert clean_path(path) == "/" + path.split("/")[1] + "/:id"
+    for path in ("/assets/checkout-BxK2f9.js", "/assets/index-D4f8KzQ1.js", "/src/reset/Login2FA.tsx", "/app/OrderV2Controller.php", "/produk/iPhone15Pro", "/reset/berhasil",
+                 "/verify/email"):
+        assert clean_path(path) == path
     assert clean_path("") == "/"
 
 

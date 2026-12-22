@@ -160,6 +160,8 @@ def investigate(source, evidence, ask, step):
     snapshot = source.snapshot()
     listed = snapshot.files()
     checked = [f"{len(listed)} nama berkas di cabang {snapshot.branch}, versi {snapshot.commit[:10]}"]
+    if snapshot.output:
+        checked.append(f"{snapshot.output} berkas tidak dilihat karena foldernya biasanya berisi hasil build atau kode pihak lain")
 
     def done(verdict, summary, *, files=(), citations=(), skipped=(), **extra):
         return Result(summary, list(files), list(citations), checked + [f"{p} tidak dibaca karena {WITHHELD[why]}" for p, why in skipped],
@@ -169,6 +171,12 @@ def investigate(source, evidence, ask, step):
 
     step(STAGES[1])
     found = search.rank(snapshot, evidence.clues())
+    # One name or shortened line that looks like a key would stop the whole request.
+    named = [p for p in found.files if not secrets_in(p, code=False)]
+    if len(named) < len(found.files):
+        checked.append(f"{len(found.files) - len(named)} berkas tidak dilihat karena namanya mirip kata sandi atau kunci")
+    found.files = named
+    found.hits = [h for h in found.hits if h["path"] in named and not policy.secrets(h["path"], h["text"])]
     repository = {"branch": snapshot.branch, "files": len(listed)}
     data = {"evidence": evidence.data(), "repository": repository, "files": found.files[:LISTED], "hits": found.hits}
     room = _room("select", SELECT, Selection)

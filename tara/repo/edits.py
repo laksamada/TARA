@@ -15,7 +15,10 @@ FILES, LINES, EDITS = 5, 200, 40
 CONTEXT = 3
 HUNK = re.compile(r"@@ -(\d+),(\d+) \+(\d+),(\d+) @@")
 # A lone carriage return, U+0085, U+2028 and U+2029 end a line for some languages but not on the review page. The rest is blank.
-HIDDEN = re.compile(CONTROL.pattern + r"|\r(?!\n)|[\u0085\u2028\u2029\u00ad\u034f\u115f\u1160\u180e\u3164\uffa0]")
+HIDDEN = re.compile(CONTROL.pattern + r"|\r(?!\n)|[\u0085\u2028\u2029\u00ad\u034f\u115f\u1160\u3164\uffa0]"
+                    # The emoji mark belongs behind a symbol or digit. U+2139 is a symbol that counts as a letter.
+                    r"|(?<=[^\W\d_\u2139])\ufe0f|(?<=[\s\ufe0f])\ufe0f")
+WIDE = re.compile(r"(?<=\S)[^\S\n]{41,}(?=\S)")      # room to push code out of sight
 NO_NEWLINE = "\\ No newline at end of file\n"
 
 
@@ -99,6 +102,10 @@ def _edited(path, text, edits):
         if count(replace) - count(text[start:end]):
             raise EditError(f"{path}: replace contains invisible control characters.",
                             f"Perubahan di {path} berisi karakter yang tidak terlihat.")
+        line, rest = text.rfind("\n", 0, start) + 1, text[end:].split("\n", 1)[0]
+        if len(WIDE.findall(text[line:start] + replace + rest)) > len(WIDE.findall(text[line:end] + rest)):
+            raise EditError(f"{path}: replace contains a very long run of spaces inside a line.",
+                            f"Perubahan di {path} berisi deretan spasi yang bisa menyembunyikan kode.")
         parts += [text[at:start], replace]
         at = end
     result = "".join(parts) + text[at:]

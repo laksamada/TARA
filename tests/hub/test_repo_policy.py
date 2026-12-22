@@ -4,12 +4,15 @@ from tara.repo import policy
 
 READABLE = """src/app.js server/api/orders/[id].post.ts app/Http/Controllers/OrderController.php shop/views.py templates/a.html README.md
     package.json .github/workflows/ci.yml Dockerfile db/migrations/001_init.sql src/credentials.py src/secretSanta.ts lib/tokens.ts
-    with-space/dua.js src/secrets/rotate.py .docker/php/index.php src/vault_passthrough.py src/environment.ts src/env.js locale/id.json .eslintrc.json .gitignore src/builder/x.js""".split()
+    with-space/dua.js src/secrets/rotate.py .docker/php/index.php src/vault_passthrough.py src/environment.ts src/env.js locale/id.json .eslintrc.json .gitignore src/builder/x.js
+    app/Http/Controllers/Vendor/OrderController.php src/pages/vendor/index.tsx app/target/page.tsx src/features/build/BuildList.tsx app/coverage/page.tsx
+    resources/views/vendor/mail/x.blade.php""".split()
 HIDDEN = """.env .env.example .env.local .envrc config/.env.production prod.env env.local cert.pem a.KEY id_rsa id_ed25519.pub x.p12 .npmrc
     .netrc wp-config.php credentials credentials.json aws-credentials.yml client_secret_12.json secrets.prod.yaml config/secrets.yml
     service-account.json firebase-service_account-x.json terraform.tfstate prod.tfvars data/customers.csv dump.sql backup-2026.sql
     app.db app.sqlite3 x.zip x.tar.gz logo.png app.min.js main.bundle.js 2.chunk.css app.js.map node_modules/a/index.js dist/app.js
     packages/web/build/x.js vendor/autoload.php .next/server/app.js __pycache__/a.pyc .git/config sub/.git/hooks/pre-commit .ssh/config
+    app/build/outputs/x.js app/dist/x.js public/build/assets/app.js public/vendor/x.js static/vendor/a.js wwwroot/dist/x.js target/classes/x.xml vendor/src/x.php
     .aws/credentials error.log .env-prod .env_prod .flaskenv .vault_pass vault_pass.txt passwords.txt token.txt secrets/prod.yaml
     app/secrets/db_password .secrets/kunci.json .docker/config.json .config/gh/hosts.yml .m2/settings.xml .bash_history""".split()
 UNSAFE = ["", "/etc/passwd", "../x.js", "a/../x.js", "./x.js", "a//b.js", "a/", "a\\b.js", "C:/x.js", "a\nb.js", "a\0.js", "a\u202ejs.js",
@@ -22,7 +25,8 @@ FIXED = """.github/workflows/ci.yml .gitlab-ci.yml Jenkinsfile Dockerfile web/Do
     build.sbt Directory.Build.props pip.conf .gitea/workflows/ci.yml .forgejo/workflows/ci.yml .semaphore/semaphore.yml .cirrus.yml ci/build.yml
     Jenkinsfile.prod Procfile.dev deploy.sh scripts/deploy.sh docker-entrypoint.sh Containerfile Caddyfile nginx.conf .htaccess web.config
     ecosystem.config.js wrangler.toml firebase.json amplify.yml config/deploy.yml kustomization.yaml Chart.yaml cloudformation.yml lefthook.yml
-    crontab""".split()
+    crontab dev-requirements.txt test-requirements.txt toko.podspec Package.resolved importmap.json flake.nix Pulumi.yaml Pulumi.prod.yaml samconfig.toml serverless.ts
+    serverless.yml sst.config.ts supervisord.conf release.sh scripts/release.sh deploy.php deploy.py azure-pipelines-prod.yml .goreleaser.yml""".split()
 
 
 def test_readable_files():
@@ -33,7 +37,8 @@ def test_readable_files():
 def test_changeable_files():
     assert [p for p in FIXED + HIDDEN + UNSAFE if policy.changeable(p)] == []
     allowed = """src/app.js src/hooks/useCart.ts src/Notice.tsx license/check.py tsconfig.json locale/id.json README.md
-        src/requirements/list.ts ci/report.py src/deploy.ts src/entrypoint.js src/nginx.ts src/firebase.js src/chart.js""".split()
+        src/requirements/list.ts ci/report.py src/deploy.ts src/entrypoint.js src/nginx.ts src/firebase.js src/chart.js
+        src/serverless-functions.tsx docs/serverless.md src/release.ts src/deployment.py""".split()
     assert [p for p in allowed if not policy.changeable(p)] == []
 
 
@@ -55,6 +60,11 @@ def test_sensitive_files():
                        ("src/a.js", '<div role="button">'), ("src/map.js", "map.addPin(pin)"), ("src/a.js", "localStorage.getItem('theme')"),
                        ("src/a.css", "/* design tokens */")):
         assert not policy.sensitive(path, text), path
+
+
+def test_a_file_name_is_not_a_key():
+    for path in ("src/pages/sk-pengangkatan-pegawai.tsx", "assets/css/sk-spinner-wandering-cubes.css", "sk-pengangkatan-pegawai-2026.tsx", "docs/sk-dosen-tetap-tahun-2025.md"):
+        assert policy.secrets("x.js", path) == [], path
 
 
 def test_withheld_content():

@@ -42,7 +42,7 @@
       "tests": [
         "Tekan Bayar tanpa voucher. Pesanan diterima dan totalnya sama dengan jumlah harga barang.",
         "Pakai voucher HEMAT10, lalu tekan Bayar. Totalnya berkurang 10 persen.",
-        "Tulis kode voucher yang tidak dikenal, lalu tekan Bayar. Pesanan tetap diterima tanpa potongan."
+        "Pakai voucher HEMAT10, matikan lagi, lalu tekan Bayar. Pesanan diterima tanpa potongan."
       ]
     }
   }

@@ -36,6 +36,7 @@ class Snapshot:
         self.commit, self.branch, self.bulk = commit, branch, bulk
         self.blobs = {entry.path: entry.blob for entry in entries}
         self._files = {entry.path: entry for entry in sorted(entries, key=lambda e: e.path) if policy.readable(entry.path)}
+        self.output = sum(policy.output(entry.path) for entry in entries)      # left out because of a folder name
         self._fetch = fetch
 
     def files(self):

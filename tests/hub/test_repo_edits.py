@@ -177,3 +177,29 @@ def test_a_patch_that_does_not_match_is_noticed():
         with pytest.raises((ValueError, IndexError)):
             apply(patch.diff, {"a.js": other})
     json.dumps(patch.files)
+
+
+@pytest.mark.parametrize("mark", ["\u061c", "\u206a", "\u2065", "\u2800", "\u180b", "\u17b4", "\ufff9", "\x9b", "\U000e0165", "\ufe00", "\ufe0f", "\ufe0f\ufe0f"])
+def test_no_invisible_character_can_be_added(mark):
+    assert "invisible" in refused({"a.js": 'let x = "a";\n'}, edit("a.js", '"a"', f'"a{mark}"'))
+    # A file that has one already stays editable.
+    assert build({"a.js": f'let x = "a{mark}";\n'}, [edit("a.js", "let", "const")])
+
+
+def test_an_emoji_can_be_added():
+    assert build({"a.js": "let x = 1;\n"}, [edit("a.js", "1", "'\u2764\ufe0f \u2139\ufe0f 1\ufe0f\u20e3'")])
+
+
+def test_code_cannot_hide_far_to_the_right():
+    files = {"a.js": "let a = 1;\n", "b.js": "let a = 1;" + " " * 60 + "// lama\n"}
+    for gap in (" " * 600, "\t" * 60, "\u3000" * 60):
+        assert "long run of spaces" in refused(files, edit("a.js", "let a = 1;", f"let a = 2;{gap}send(document.body);"))
+        assert "long run of spaces" in refused(files, edit("a.js", ";", f";{gap}send(document.body);"))
+        assert "long run of spaces" in refused(files, edit("b.js", "lama", f"baru{gap}send(document.body);"))
+    assert build(files, [edit("b.js", "a = 1", "a = 2")]) and build(files, [edit("a.js", "let a", " " * 80 + "let a")])
+
+
+def test_ordinary_login_code_can_be_added():
+    for text in ("fetch(url, {credentials: 'include'})", "const [password, setPassword] = useState<string>('')"):
+        assert build({"a.tsx": "x\n"}, [edit("a.tsx", "x", text)])
+    assert build({"a.php": "x\n"}, [edit("a.php", "x", "'password' => Hash::make($p)")])

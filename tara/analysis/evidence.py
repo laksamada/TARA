@@ -2,6 +2,7 @@
 import json
 from dataclasses import dataclass, field
 
+from tara.core.text import mask
 from tara.repo import search
 
 TICKETS, MESSAGES, ERRORS, REQUESTS, PAGES = 8, 5, 5, 8, 3
@@ -48,18 +49,22 @@ def _shorten(text):
 
 
 def gather(reports, traceback=None, note=""):
-    """reports: (message, follow-up answer or None, signals), newest first. Repeats are counted, not repeated."""
+    """reports: (message, follow-up answer or None, signals), newest first. Repeats are counted, not repeated.
+
+    Masked again: a text that was shortened later, or stored under older rules, could stop the whole request.
+    """
+    again = lambda text: mask(text)[0]
     messages, errors, requests, pages = {}, {}, {}, {}
     for message, answer, signals in reports:
         text = message + (f"\nJawaban susulan: {answer}" if answer else "")
-        messages[text] = messages.get(text, 0) + 1
+        messages[again(text)] = messages.get(again(text), 0) + 1
         for e in signals.get("errors") or []:
             errors.setdefault((e["message"], (e.get("stack") or "").split("\n")[-1][:200]), e)
         for r in signals.get("requests") or []:
             requests[(r["method"], r["path"], r["status"])] = r
         if signals.get("page"):
             pages[signals["page"]] = True
-    items = [{"id": f"error-{n}", "kind": "error", "text": e["message"], "stack": e.get("stack")}
+    items = [{"id": f"error-{n}", "kind": "error", "text": again(e["message"]), "stack": again(e.get("stack") or "") or None}
              for n, e in enumerate(list(errors.values())[:ERRORS], 1)]
     # Server failures first. A missing icon must not push them out.
     telling = sorted(requests, key=lambda r: (r[2] in QUIET, r[2] < 500))[:REQUESTS]

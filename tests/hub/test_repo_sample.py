@@ -75,6 +75,8 @@ def test_the_repaired_shop_and_its_server_agree():
 def test_the_scripted_edit_is_the_repair():
     [entry] = json.loads(text("answers.json"))
     answer = entry["diagnosis"]
+    # The page has one switch for its only voucher, so nobody can type another code.
+    assert not any("kode voucher" in test for test in answer["tests"])
     assert entry["find"] in text("repo/src/checkout.js") and entry["find"] not in text("fixed/checkout.js")
     patch = edits.build({"src/checkout.js": text("repo/src/checkout.js")}, answer["edits"])
     assert patch.texts == {"src/checkout.js": text("fixed/checkout.js")} and patch.files[0]["sensitive"] is True

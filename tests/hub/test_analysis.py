@@ -8,7 +8,8 @@ from types import SimpleNamespace
 import pytest
 
 from tara.ai.base import LIMITS, ModelError, Reply
-from tara.ai.models import Models
+from tara.ai.models import Models, leaks
+from tara.ai.remote import OpenRouterTee
 from tara.analysis import run
 from tara.analysis.evidence import gather
 from tara.analysis.investigate import STAGES, cite, excerpt, investigate
@@ -365,6 +366,40 @@ def test_files_with_secrets_are_named_but_not_sent(tmp_path):
     desk.sql("UPDATE problems SET status='open'")
     desk.work(["src/config.js"])
     assert len(desk.models.calls) == 1 and "tidak bisa dikirim ke model" in desk.handoff()["summary"]
+
+
+class Sent(Fake):
+    """Checks every request like the real layer does, without sending it."""
+    def run(self, route, *, task, system, data, schema, **rest):
+        body = OpenRouterTee("k").prepare(task, system, data, schema, LIMITS[task])
+        if leaks(body):
+            raise ModelError("secret")
+        return super().run(route, task=task, system=system, data=data, schema=schema, **rest)
+
+
+def test_an_odd_file_name_does_not_stop_the_analysis(tmp_path):
+    odd = "src/pages/sk-proj-a1b2c3d4e5f6a7b8c9d0.tsx"
+    desk = Desk(tmp_path, {**FILES, "src/pages/sk-pengangkatan-pegawai.tsx": "export const x = 1;\n", odd: "export const y = 1;\n"})
+    assert desk.work(models=Sent([odd, "src/pay.js"], {**FIX, "verdict": "cause"}))["state"] == "done"
+    listed = desk.models.calls[0].data["files"]
+    assert "src/pages/sk-pengangkatan-pegawai.tsx" in listed and odd not in listed
+    assert desk.handoff()["files_read"] == ["src/pay.js"] and any(line.startswith("1 berkas") and "namanya" in line for line in desk.handoff()["checked"])
+
+
+def test_a_login_page_and_a_quoted_message_do_not_stop_the_analysis(tmp_path):
+    page = "export async function pay(order) {\n  await fetch('/api', {credentials: 'include'});\n  const fee = order.shipping.cost;\n}\n"
+    desk = Desk(tmp_path, {**FILES, "src/pay.js": page})
+    desk.report("TK-2", "Muncul tulisan password: salah! padahal sudah benar", SIGNALS, desk.problem)
+    desk.report("TK-3", "Isinya <password>kopi99rahasia</password>", SIGNALS, desk.problem)      # stored before such text was masked
+    desk.work(models=Sent(["src/pay.js"], {**FIX, "citations": [{**CITED, "line": 3}]}))
+    assert desk.proposal()["state"] == "ready" and "kopi99rahasia" not in json.dumps([c.data for c in desk.models.calls])
+
+
+def test_folders_that_are_left_out_are_counted(tmp_path):
+    desk = Desk(tmp_path, {**FILES, "app/Http/Controllers/Vendor/PayController.php": "<?php // cost\n", "vendor/a/b.php": "<?php\n", "public/build/app.js": "x\n"})
+    desk.work(["app/Http/Controllers/Vendor/PayController.php", "src/pay.js"], {**FIX, "verdict": "cause"})
+    assert "app/Http/Controllers/Vendor/PayController.php" in desk.handoff()["files_read"]
+    assert any(line.startswith("2 berkas tidak dilihat karena foldernya") for line in desk.handoff()["checked"])
 
 
 def test_a_database_dump_and_settings_are_not_sent(tmp_path):
