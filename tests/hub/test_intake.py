@@ -6,6 +6,7 @@ import re
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from fastapi import FastAPI
@@ -417,7 +418,28 @@ def test_bad_identity_stores_an_unverified_report(hub, bad):
     assert hub.post("pk_a/mine", {"token": hub.token(), "identity": bad}).status_code == 401
 
 
+def test_a_token_too_deep_to_parse_is_a_bad_identity(hub, monkeypatch):
+    """Python gives up on deep JSON at a depth that differs between systems."""
+    from tara.core import web
+    hub.sql("UPDATE projects SET identity_secret=?", SECRET)
+    token, real, deep = hub.token(), json.loads, base64.urlsafe_b64encode(b"[" * 3000).decode() + ".e30.AA"
+
+    def loads(text, *args, **kwargs):
+        if bytes(text[:9] if isinstance(text, bytes) else b"") == b"[" * 9:
+            raise RecursionError()
+        return real(text, *args, **kwargs)
+    monkeypatch.setattr(web, "json", SimpleNamespace(loads=loads, dumps=json.dumps))
+    hub.sent(identity=deep, name="Budi")
+    assert hub.one("SELECT reporter_sub,reporter_name FROM tickets") == {"reporter_sub": None, "reporter_name": "Budi"}
+    assert hub.post("pk_a/mine", {"token": token, "identity": deep}).status_code == 401
+
+
 def test_identity_without_a_secret_is_never_trusted(hub):
+    known = lambda: boot(hub.web.get("/frame/pk_a", headers={"Referer": SHOP + "/"}))["identity"]
+    assert known() is False
+    hub.sql("UPDATE projects SET identity_secret=? WHERE site_key='pk_a'", SECRET)
+    assert known() is True
+    hub.sql("UPDATE projects SET identity_secret=NULL")
     hub.sent(identity=jwt())
     assert hub.one("SELECT reporter_sub FROM tickets")["reporter_sub"] is None
     assert hub.post("pk_a/mine", {"token": hub.token(), "identity": jwt()}).status_code == 401
@@ -518,7 +540,7 @@ def test_skipped_question(hub):
     receipt, _ = ask(hub, "when")
     done = hub.post("receipts/answer", {"receipt": receipt, "answer": ""}).json()
     assert done["question"] is None and done["replies"] == [] and hub.jobs()[-1]["state"] == "queued"
-    assert hub.one("SELECT asked,question_answer FROM tickets") == {"asked": 1, "question_answer": None}
+    assert hub.one("SELECT asked,question_answer FROM tickets") == {"asked": 1, "question_answer": ""}
 
 
 def released(hub):

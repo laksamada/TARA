@@ -121,7 +121,8 @@ def frame(ctx, key, site_key, request):
                       "Sementara itu, hubungi petugasnya langsung.", origin=origin)
     return shell("Laporkan masalah", {
         "mode": "frame", "key": site["site_key"], "site": site["name"], "origin": origin,
-        "capture": bool(site["capture_errors"]), "token": sign_frame(key, site["site_key"], origin, ctx.clock()),
+        "capture": bool(site["capture_errors"]), "identity": bool(site["identity_secret"]),
+        "token": sign_frame(key, site["site_key"], origin, ctx.clock()),
     }, ancestors=" ".join(allowed))
 
 

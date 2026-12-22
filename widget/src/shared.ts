@@ -2,6 +2,8 @@ import type { Ticket } from "./types";
 
 export type Boot = {
   mode: "frame" | "hosted" | "receipt" | "closed"; key: string; site: string; token: string; origin: string; capture: boolean;
+  /** False when the site has no secret, so the server ignores every token. */
+  identity?: boolean;
 };
 export const app = document.getElementById("app")!;
 export const boot = JSON.parse(app.dataset.boot!) as Boot;
@@ -63,7 +65,8 @@ export type Kept = { receipt: string; id: string; key: string; at: string; sub?:
 const shelf = stored<Kept[]>("localStorage", "tara:receipts", []);
 export const receipts = {
   all: () => { const list = shelf.get(); return Array.isArray(list) ? list.filter(item => item?.receipt && item.id) : []; },
-  add(item: Kept) { shelf.set([item, ...receipts.all().filter(old => old.id !== item.id)].slice(0, 20)); },
+  /** False when this browser keeps nothing. */
+  add(item: Kept) { return shelf.set([item, ...receipts.all().filter(old => old.id !== item.id)].slice(0, 20)); },
   drop(match: (item: Kept) => boolean) { shelf.set(receipts.all().filter(item => !match(item))); },
 };
 

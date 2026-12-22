@@ -315,6 +315,14 @@ def check_plain(browser, tara):
         visit.frame.get_by_label("Apa yang masih salah?").fill("Tetap sama")
         visit.frame.get_by_role("button", name="Kirim", exact=True).click()
         expect(visit.frame.locator(".status")).to_contain_text("Perlu perbaikan")
+        # News that changes no status text is said in words, once.
+        news = visit.frame.locator("[role=status].unseen")
+        reply.fill("Di Safari juga")
+        visit.frame.get_by_role("button", name="Kirim keterangan").click()
+        expect(news).to_have_text("Keteranganmu terkirim.")
+        with tara.db.write() as db:
+            flow.event(db, time.time(), "o", "reply", "Terima kasih, kami cek lagi", ticket=row["id"], actor="Rina", author="team", public=True)
+        expect(news).to_have_text("Ada balasan baru dari petugas.", timeout=20000)
         with tara.db.write() as db:
             flow.release(db, time.time(), db.execute("SELECT * FROM problems").fetchone(), "Dewi")
         visit.frame.get_by_role("button", name="Ya, sudah").click(timeout=20000)
@@ -604,6 +612,280 @@ def check_open_panel(browser, tara):
             visit.close()
 
 
+def evaluate_ts(source, expression, *, folder=HERE):
+    """Bundle one TypeScript file and return a JSON value made from its exports `m`."""
+    program = (f"import{{build}}from'esbuild';const r=await build({{entryPoints:[{json.dumps(str(source))}],bundle:true,write:false,format:'esm'}});"
+               "const m=await import('data:text/javascript;base64,'+Buffer.from(r.outputFiles[0].contents).toString('base64'));"
+               f"console.log(JSON.stringify({expression}))")
+    out = subprocess.run(["node", "--input-type=module", "-e", program], cwd=folder, capture_output=True, encoding="utf8", check=True).stdout
+    return json.loads(out)
+
+
+def check_noisy_page(browser, tara):
+    """Failures that repeat in the background neither push out the telling one nor disturb the reader."""
+    with site({"/": html(FORM + tag(tara, "noisy"))}) as origin:
+        tara.project("noisy", origin)
+        visit = Visit(browser, expected=["status of (500|404|503)", "rusak", "Failed to fetch", "ERR_"])
+        page = visit.open(origin)
+        page.evaluate("""async () => {
+            await fetch('/api/s500/bayar', {method: 'POST'});
+            for (let i = 0; i < 12; i++) await fetch('/api/s404/notifications');
+            for (const name of 'abcdefghijkl') await fetch('/api/s404/' + name);
+            for (let i = 0; i < 3; i++) await fetch('http://localhost:1/collect').catch(() => {});
+            setTimeout(() => { throw new TypeError('rusak'); });
+            await new Promise(done => setTimeout(done, 100)); }""")
+        visit.button.click()
+        more = visit.frame.locator("form > details")
+        more.locator("> summary").press("Enter")
+        stack = more.get_by_text("Lokasi di kode")
+        stack.press("Enter")
+        expect(more.locator("pre")).to_be_visible()
+        calm = "() => document.activeElement.textContent === 'Lokasi di kode' && document.activeElement.parentElement.open"
+        assert visit.raw_frame().evaluate(calm)
+        # A repeat changes nothing in the list. A new failure adds a line and leaves the reader where they are.
+        page.evaluate("fetch('/api/s404/l')")
+        page.wait_for_timeout(700)
+        assert visit.raw_frame().evaluate(calm), "A repeated failure closed the details"
+        page.evaluate("fetch('/api/s503/baru')")
+        expect(more).to_contain_text("/api/s503/baru")
+        assert visit.raw_frame().evaluate(calm), "A new failure closed the details"
+        visit.frame.get_by_label("Apa yang terjadi?").fill("Tombol bayar gagal")
+        visit.frame.get_by_role("button", name="Kirim laporan").click()
+        expect(visit.frame.get_by_role("heading", name="Laporanmu sudah masuk")).to_be_visible()
+        found = [(r["method"], r["path"], r["status"]) for r in tara.last()[1]["requests"]]
+        assert found[0] == ("POST", "/api/s500/bayar", 500) and len(found) == len(set(found)) == 10, found
+        assert tara.one("SELECT signature FROM signals ORDER BY rowid DESC LIMIT 1")["signature"] == "POST /api/s500/bayar 500"
+        visit.close()
+
+
+def check_page_load(browser, tara):
+    """The two optional codes from the installation page, as people paste them."""
+    source = ROOT / "hub/src/snippets.ts"
+    later = lambda origin, key: evaluate_ts(source, "m.afterLoad(" + json.dumps(
+        [["src", origin + "/widget/v1.js"], ["data-site", "pk_" + key], ["crossorigin", ""], ["async", ""]]) + ")")
+    early = evaluate_ts(source, "m.EARLY")
+    crash = """<script>
+      fetch('/api/s500/keranjang'); fetch('/api/s200/baik'); fetch('http://localhost:1/hilang'); fetch('/api/s502/lambat');
+      const stop = new AbortController(); fetch('/lambat', {signal: stop.signal}).catch(() => {}); stop.abort();
+      document.querySelector('#tidak-ada').onclick = null;</script>"""
+    # A server that accepts the connection and never answers.
+    with socket.create_server(("127.0.0.1", 0)) as silent:
+        dead = f"http://127.0.0.1:{silent.getsockname()[1]}"
+        plain = f'<script async crossorigin src="{dead}/widget/v1.js" data-site="pk_x"></script>'
+        note = "<script>addEventListener('load', () => { window.loaded = true; })</script>"
+        with site({"/": html(FORM + later(dead, "x"), note), "/plain": html(FORM + plain, note)}) as origin:
+            for path, loaded in (("/", True), ("/plain", False)):
+                visit = Visit(browser)
+                visit.page.goto(origin + path, wait_until="commit")
+                visit.page.wait_for_timeout(2500)
+                assert visit.page.evaluate("!!window.loaded") is loaded, path
+                visit.context.close()
+    pages = {"/": html(FORM + crash + tag(tara, "early"), early), "/late": html(FORM + crash + later(tara.origin, "early"), early)}
+    with site(pages) as origin:
+        tara.project("early", origin)
+        for path in pages:
+            visit = Visit(browser, expected=["50[02]", "ERR_", "Failed to fetch", "Cannot set properties"])
+            page = visit.page
+            slow = []
+            page.route("**/api/s502/lambat", lambda route: slow.append(route))
+            visit.open(origin + path)
+            slow[0].fulfill(status=502)  # It began before Tara started and fails after that.
+            unhandled = page.evaluate("""async () => { let count = 0; addEventListener('unhandledrejection', () => count++);
+                fetch('http://localhost:1/nanti'); await fetch('/api/s500/sesudah');
+                await new Promise(done => setTimeout(done, 2600)); return count; }""")
+            assert unhandled == 1, unhandled
+            visit.button.click()
+            visit.frame.get_by_label("Apa yang terjadi?").fill("Tombol bayar diam saja")
+            visit.frame.get_by_role("button", name="Kirim laporan").click()
+            expect(visit.frame.get_by_role("heading", name="Laporanmu sudah masuk")).to_be_visible()
+            signals = tara.last()[1]
+            assert sorted((r["path"], r["status"]) for r in signals["requests"]) == [
+                ("/api/s500/keranjang", 500), ("/api/s500/sesudah", 500), ("/api/s502/lambat", 502), ("/hilang", 0), ("/nanti", 0)], signals["requests"]
+            messages = [e["message"] for e in signals["errors"]]
+            assert any("Cannot set properties of null" in m for m in messages) and len(messages) == 2, messages
+            assert "taraFetch" not in json.dumps(signals) and tara.one(
+                "SELECT signature FROM signals ORDER BY rowid DESC LIMIT 1")["signature"] == "GET /api/s500/keranjang 500"
+            visit.close()
+
+
+def check_beside_the_page(browser, tara):
+    """The panel next to things that the page opens, closes and removes."""
+    body = """<div id="cart">Keranjang</div><dialog id="pay-box"><button id="report">Laporkan</button></dialog>"""
+    with site({"/": html(FORM + body + tag(tara, "beside"))}) as origin:
+        tara.project("beside", origin)
+        visit = Visit(browser)
+        page = visit.open(origin)
+        page.evaluate("""() => { const hide = e => { if (e.key === 'Escape') document.querySelector('#cart').hidden = true; };
+            for (const name of ['keyup', 'keydown']) document.addEventListener(name, hide);
+            document.querySelector('#report').onclick = () => Tara.open(); }""")
+        cart = page.locator("#cart")
+        field = visit.frame.get_by_label("Apa yang terjadi?")
+        # Escape closes one thing at a time, also when it is held down. The next Escape belongs to the page.
+        for start in (field, page.locator("tara-widget header button")):
+            visit.button.click()
+            expect(field).to_be_focused()
+            start.focus()
+            page.keyboard.down("Escape")
+            expect(visit.panel).to_be_hidden()
+            page.wait_for_timeout(100)
+            page.keyboard.down("Escape")
+            page.keyboard.up("Escape")
+            expect(cart).to_be_visible()
+        page.keyboard.press("Escape")
+        expect(cart).to_be_hidden()
+
+        page.evaluate("document.querySelector('#pay-box').showModal()")
+        page.click("#report")
+        expect(field).to_be_focused()
+        page.keyboard.type("Pembayaran berhenti")
+        expect(field).to_have_value("Pembayaran berhenti")
+        visit.shot("over-modal")
+        page.keyboard.press("Escape")
+        expect(visit.panel).to_be_hidden()
+        expect(page.locator("#report")).to_be_focused()
+        page.evaluate("document.querySelector('#pay-box').close()")
+
+        # A framework may render the whole document again. A page that keeps removing the button wins.
+        gone = "async () => { document.querySelector('tara-widget').remove(); await new Promise(done => setTimeout(done, 50)); return document.querySelectorAll('tara-widget').length; }"
+        assert [page.evaluate(gone) for _ in range(6)] == [1, 1, 1, 1, 1, 0]
+        page.evaluate("Tara.remove()")
+        visit.open(origin)
+        page.evaluate("Tara.remove()")
+        page.wait_for_timeout(50)
+        assert page.locator("tara-widget").count() == 0
+        visit.close()
+
+
+def check_ignored_identity(browser, tara):
+    """A token that the server does not accept names nobody, so the form must not say that it does."""
+    for key, secret in (("noid", None), ("otherid", "o" * 40)):
+        with site({"/": html(FORM + tag(tara, key))}) as origin:
+            tara.project(key, origin, secret=secret)
+            visit = Visit(browser, expected=["401"])
+            page = visit.open(origin)
+            page.evaluate("t => Tara.identify(async () => t)", jwt("pk_" + key, "ani", "Ani"))
+            visit.button.click()
+            name = visit.frame.get_by_label("Nama (boleh kosong)")
+            page.wait_for_timeout(500)
+            expect(name).to_be_visible()
+            visit.frame.get_by_text("Yang ikut dikirim").click()
+            expect(visit.frame.locator("form dl")).not_to_contain_text("Akun")
+            name.fill("Ani")
+            visit.frame.get_by_label("Apa yang terjadi?").fill("Tidak bisa bayar")
+            visit.frame.get_by_role("button", name="Kirim laporan").click()
+            expect(visit.frame.get_by_role("heading", name="Laporanmu sudah masuk")).to_be_visible()
+            row = tara.last()[0]
+            assert (row["reporter_sub"], row["reporter_name"]) == (None, "Ani"), dict(row)
+            visit.close()
+
+
+def check_account_changes(browser, tara):
+    """The app changes the account by itself, or needs time to say who is here."""
+    ani, budi = jwt("pk_change", "ani", "Ani"), jwt("pk_change", "budi", "Budi")
+    ask = """delay => { window.asked = 0; Tara.identify(async () => { asked++; await new Promise(done => setTimeout(done, delay)); return window.who ?? null; }); }"""
+    label = "Apa yang terjadi?"
+    with site({"/": html(FORM + tag(tara, "change"))}) as origin:
+        tara.project("change", origin, secret=IDENTITY)
+        visit = Visit(browser)
+        page = visit.open(origin)
+        field, contact, main = visit.frame.get_by_label(label), visit.frame.get_by_label("Kontak (boleh kosong)"), visit.frame.locator("main")
+        name = visit.frame.get_by_label("Nama (boleh kosong)")
+
+        def again(who, delay=0):
+            page.keyboard.press("Escape")
+            expect(visit.panel).to_be_hidden()
+            page.evaluate("who => { window.who = who; }", who)
+            if delay:
+                page.evaluate(ask, delay)
+                page.wait_for_timeout(delay + 200)
+            visit.button.click()
+
+        page.evaluate("who => { window.who = who; }", ani)
+        page.evaluate(ask, 0)
+        visit.button.click()
+        expect(name).to_be_hidden()
+        field.fill("Gaji saya salah")
+        contact.fill("ani@kantor.example")
+        page.wait_for_timeout(200)
+        visit.frame.get_by_role("button", name="Kirim laporan").click()
+        expect(visit.frame.get_by_role("heading", name="Laporanmu sudah masuk")).to_be_visible()
+
+        # The same person comes back to the receipt. For the next one it is out of sight before the page answers.
+        again(ani, 700)
+        expect(main).to_be_hidden()
+        expect(visit.frame.get_by_role("heading", name="Laporanmu sudah masuk")).to_be_visible()
+        again(budi)
+        page.wait_for_timeout(150)
+        expect(main).to_be_hidden()
+        expect(field).to_be_focused()
+        expect(main).not_to_contain_text("Gaji saya")
+        expect(contact).to_have_value("")
+        # What Budi writes while the page is still being asked is his, and it arrives.
+        again(ani)
+        expect(visit.frame.get_by_text("Gaji saya salah")).to_be_visible()
+        again(budi)
+        field.fill("Tulisan Budi")
+        page.wait_for_timeout(900)
+        expect(field).to_have_value("Tulisan Budi")
+        expect(main).not_to_contain_text("Gaji saya")
+        visit.frame.get_by_role("button", name="Kirim laporan").click()
+        expect(visit.frame.get_by_role("heading", name="Laporanmu sudah masuk")).to_be_visible(timeout=9000)
+        row = tara.last()[0]
+        assert (row["message"], row["reporter_sub"]) == ("Tulisan Budi", "budi")
+
+        # Unsent words and the cursor survive closing the panel, for the same person and when the page cannot say.
+        visit.frame.get_by_role("button", name="Tulis laporan lain").click()
+        page.wait_for_timeout(1000)
+        field.fill("Draf Budi")
+        contact.fill("budi@kantor.example")
+        again(budi)
+        expect(field).to_have_value("Draf Budi")
+        expect(contact).to_have_value("budi@kantor.example")
+        page.evaluate("Tara.identify(() => { throw new Error('x'); })")
+        again(budi)
+        page.wait_for_timeout(300)
+        expect(field).to_have_value("Draf Budi")
+        page.evaluate("Tara.logout()")
+        expect(field).to_have_value("")
+        visit.close()
+
+        # After a page load, a stored draft waits for its owner.
+        visit = Visit(browser)
+        page = visit.open(origin)
+        field, contact = visit.frame.get_by_label(label), visit.frame.get_by_label("Kontak (boleh kosong)")
+        name = visit.frame.get_by_label("Nama (boleh kosong)")
+        load = lambda: (page.reload(), page.wait_for_function("!!window.Tara"))
+        identify = "([who, delay]) => Tara.identify(() => new Promise(done => setTimeout(done, delay, who)))"
+        page.evaluate(identify, [ani, 0])
+        visit.button.click()
+        expect(name).to_be_hidden()
+        field.fill("Draf Ani")
+        contact.fill("ani@kantor.example")
+        # The panel opens before the app has said anything. Her words come back as soon as it does.
+        load()
+        visit.button.click()
+        expect(field).to_be_focused()
+        page.wait_for_timeout(300)
+        expect(field).to_have_value("")
+        page.evaluate(identify, [ani, 0])
+        expect(field).to_have_value("Draf Ani")
+        expect(contact).to_have_value("ani@kantor.example")
+        expect(field).to_be_focused()
+        # Budi never sees them, and keeps what he wrote before the app named him.
+        load()
+        page.evaluate(identify, [budi, 1200])
+        visit.button.click()
+        expect(field).to_be_focused()
+        expect(field).to_have_value("")
+        expect(contact).to_have_value("")
+        field.fill("Tulisan Budi")
+        expect(name).to_be_hidden()
+        expect(field).to_have_value("Tulisan Budi")
+        expect(field).to_be_focused()
+        assert "Ani" not in visit.raw_frame().evaluate("JSON.stringify(sessionStorage)")
+        visit.close()
+
+
 def check_odd_details(browser, tara):
     """Unusual technical details must neither block a report nor look like a fault of the page."""
     page_text = html(FORM + tag(tara, "odd")).replace("Bayar pesanan</title>", "a" * 199 + "\U0001f600 judul</title>")
@@ -824,6 +1106,8 @@ def check_hosted(browser, tara):
     visit.page.get_by_label("Apa yang terjadi?").fill("Tanpa penyimpanan")
     visit.page.get_by_role("button", name="Kirim laporan").click()
     expect(visit.page.get_by_role("heading", name="Laporanmu sudah masuk")).to_be_visible()
+    expect(visit.page.locator("main")).to_contain_text("Untuk melihat jawabannya, simpan tautan laporan ini.")
+    expect(visit.page.locator("main")).not_to_contain_text("di peramban yang sama")
     visit.close()
 
 
@@ -871,12 +1155,13 @@ def check_sample(browser, tara):
 def check_path_rules():
     """The browser and the server must agree on what identifies a person or a record."""
     paths = ["/", "", "/bayar", "/users/budi@x.id/orders/8812?a=1#b", "/a%40b", "/api/v1/x", "/v-12", "/reset/9f8e7d6c5b4a39281716",
-             "/deadbeef", "/deadbee1", "/ord-1a2b", "/ab_x9y", "/index-BxK2f9.js", "/" + "x" * 25, "/a//b/", "/2024/12", "/x1234y", "/" + "ab/" * 200]
-    program = ("import{build}from'esbuild';const r=await build({entryPoints:['src/clean.ts'],bundle:true,write:false,format:'esm'});"
-               "const m=await import('data:text/javascript;base64,'+Buffer.from(r.outputFiles[0].contents).toString('base64'));"
-               f"console.log(JSON.stringify({json.dumps(paths)}.map(m.cleanPath)))")
-    out = subprocess.run(["node", "--input-type=module", "-e", program], cwd=HERE, capture_output=True, text=True, check=True).stdout
-    assert json.loads(out) == [clean_path(p) for p in paths]
+             "/deadbeef", "/deadbee1", "/ord-1a2b", "/ab_x9y", "/index-BxK2f9.js", "/" + "x" * 25, "/a//b/", "/2024/12", "/x1234y", "/" + "ab/" * 200,
+             "/reset-password/x7Kp2mQz9aLw", "/undangan/x7Kp2mQz9aLwB4cD", "/Magic/Zk8sQ1vN3xR7", "/reset/token=x7Kp2mQz9", "/reset;token=abcd",
+             "/token/pendek", "/token/a1b2", "/verify/Login2FA.tsx", "/assets/checkout-BxK2f9.js", "/index-D4f8KzQ1.js", "/src/OrderV2Controller.php",
+             "/produk/iPhone15Pro", "/reset-password/berhasil"]
+    assert clean_path("/undangan/x7Kp2mQz9aLwB4cD") == "/undangan/:id" and clean_path("/index-D4f8KzQ1.js") == "/index-D4f8KzQ1.js"
+    found = evaluate_ts(HERE / "src/clean.ts", f"{json.dumps(paths)}.map(m.cleanPath)")
+    assert found == [clean_path(p) for p in paths], [pair for pair in zip(paths, found, map(clean_path, paths)) if pair[1] != pair[2]]
 
 
 def main():
@@ -893,7 +1178,8 @@ def main():
             except Exception:
                 if channel is None:
                     raise
-        for check in (check_plain, check_single_page_app, check_shared_computer, check_open_panel, check_odd_details, check_strict_csp, check_hostile_host, check_refused_and_offline,
+        for check in (check_plain, check_single_page_app, check_shared_computer, check_account_changes, check_ignored_identity, check_open_panel, check_noisy_page, check_page_load,
+                      check_beside_the_page, check_odd_details, check_strict_csp, check_hostile_host, check_refused_and_offline,
                       check_phone, check_hosted, check_sample):
             if not only or check.__name__.removeprefix("check_") in only:
                 began = time.time()

@@ -58,7 +58,7 @@ function start() {
   // Keys pressed in this panel must not trigger shortcuts, or close dialogs, on the page behind it.
   dialog.addEventListener("keydown", event => {
     event.stopPropagation();
-    if (event.key === "Escape" && !event.defaultPrevented) { event.preventDefault(); close(); }
+    if (event.key === "Escape" && !event.defaultPrevented) { event.preventDefault(); escape(); }
   });
   dialog.addEventListener("close", () => {
     // This event arrives late. The panel may be open again by now.
@@ -88,7 +88,8 @@ function start() {
     if (ready) frame?.contentWindow?.postMessage({ source: "tara", v: 1, type, ...data }, origin);
   }
 
-  const greet = () => send("init", { signals: signals(), check, page_origin: location.origin });
+  /** `asking` announces that the page is being asked who is here now. */
+  const greet = (asking = false) => send("init", { signals: signals(), check, asking, page_origin: location.origin });
 
   /** What fails while the panel is open belongs in this report too. */
   function noticed() {
@@ -130,22 +131,52 @@ function start() {
   function mount() {
     if (!host.isConnected) document.documentElement.append(host);
   }
+  // A framework that renders the whole document again removes what it does not know. A page that insists wins.
+  let repairs = 0;
+  const watch = new MutationObserver(() => {
+    if (host.isConnected) return;
+    mount();
+    if (++repairs === 5) watch.disconnect();
+  });
+
+  /** Everything outside a modal dialog is inert, so the panel has to become one as well. */
+  function behindModal() {
+    try { return !!document.querySelector("dialog:modal"); } catch { /* This browser does not know :modal. */ }
+    return false;
+  }
 
   function open() {
     mount();
     if (dialog.open) return;
     back = document.activeElement as HTMLElement | null;
-    if (matchMedia("(max-width: 600px)").matches) dialog.showModal();
+    if (matchMedia("(max-width: 600px)").matches || behindModal()) dialog.showModal();
     else dialog.show();
     button.hidden = true;
     // The form key lasts two hours. The frame keeps unsent text when it is opened again.
     if (!frame || !frame.isConnected || Date.now() - born > STALE) load();
-    else if (ready) { greet(); frame.focus(); }
-    else load();
+    else if (ready) {
+      // An app without page loads may have changed the account since the last time.
+      greet(!!getToken);
+      if (getToken) void identity();
+      frame.focus();
+    } else load();
   }
 
   function close() {
     if (dialog.open) dialog.close();
+  }
+
+  /** The page has the focus again before the key comes up, and must not act on that Escape. */
+  function escape() {
+    if (!dialog.open) return;
+    close();
+    const over = new AbortController();
+    const swallow = (event: KeyboardEvent) => {
+      const same = event.key === "Escape" && (event.type === "keyup" || event.repeat);
+      if (same) { event.preventDefault(); event.stopImmediatePropagation(); }
+      if (!same || event.type === "keyup") over.abort();
+    };
+    for (const name of ["keyup", "keydown"] as const) addEventListener(name, swallow, { capture: true, signal: over.signal });
   }
 
   function onMessage(event: MessageEvent) {
@@ -161,7 +192,7 @@ function start() {
       // A person who already went on typing in the page keeps the cursor.
       if (dialog.open && (shadow.activeElement || document.activeElement === document.body)) frame.focus();
     } else if (data.type === "need-identity") void identity();
-    else if (data.type === "close") close();
+    else if (data.type === "close") escape();
     else if (data.type === "resize" && data.height > 0) frame.style.height = Math.min(data.height, 4000) + "px";
     // These failures now belong to a report. The next one should only carry what happens later.
     else if (data.type === "sent") { recorder?.forget(asked); check = undefined; }
@@ -180,6 +211,7 @@ function start() {
     },
     remove() {
       recorder?.stop();
+      watch.disconnect();
       removeEventListener("message", onMessage);
       clearTimeout(timer);
       host.remove();
@@ -193,6 +225,7 @@ function start() {
   const begin = () => {
     if (page[MARK] !== true) return;
     mount();
+    watch.observe(document.documentElement, { childList: true });
     if (check) open();
     dispatchEvent(new Event("tara:ready"));
   };

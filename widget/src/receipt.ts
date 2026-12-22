@@ -17,15 +17,16 @@ function region(className = "") {
     /** Rebuild only when the data changed, so focus and half-written text survive a refresh. */
     show(key: unknown, build: () => (Node | null)[]) {
       const next = JSON.stringify(key);
-      if (next === last) return;
+      if (next === last) return false;
       last = next;
       node.replaceChildren(...build().filter((part): part is Node => part !== null));
       node.hidden = !node.childNodes.length;
+      return true;
     },
   };
 }
 
-export function showReceipt(receipt: string, first: Ticket, options: { fresh?: boolean; back?: [string, () => void] } = {}) {
+export function showReceipt(receipt: string, first: Ticket, options: { fresh?: boolean; kept?: boolean; back?: [string, () => void] } = {}) {
   const mine = ++watching;
   let ticket = first;
   const link = `${location.origin}/t/#${receipt}`;
@@ -33,6 +34,11 @@ export function showReceipt(receipt: string, first: Ticket, options: { fresh?: b
   status.node.setAttribute("role", "status");
   const alert = h("p", { className: "error" });
   alert.setAttribute("role", "alert");
+  // The conversation itself is not announced, because it would be read out as a whole.
+  const news = h("p", { className: "unseen" });
+  news.setAttribute("role", "status");
+  const announce = (text: string) => news.replaceChildren(h("span", null, text));
+  const replied = (state: Ticket) => state.replies.filter(reply => reply.from === "team").length;
   const stale = h("p", { className: "hint", hidden: true }, "Status belum bisa diperbarui. Kami coba lagi sebentar lagi.");
 
   async function act(path: string, body: object) {
@@ -88,9 +94,10 @@ export function showReceipt(receipt: string, first: Ticket, options: { fresh?: b
   }
 
   function update(next: Ticket) {
+    const more = replied(next) > replied(ticket);
     ticket = next;
     stale.hidden = true;
-    status.show([next.label, next.answer], () => [
+    const told = status.show([next.label, next.answer], () => [
       h("p", { className: "label" }, next.test ? "Laporan uji" : next.label),
       h("p", { className: "answer" }, next.test ? "Laporan uji sudah masuk. Lihat hasilnya di Tara." : next.answer)]);
     question.show(next.question, () => (next.question ? ask(next.question) : []));
@@ -99,6 +106,7 @@ export function showReceipt(receipt: string, first: Ticket, options: { fresh?: b
     thread.show(next.replies, () => (next.replies.length ? [h("h2", null, "Percakapan"), h("ol", null, ...next.replies.map(reply =>
       h("li", { className: reply.from }, h("p", { className: "from" }, reply.from === "you" ? "Kamu" : "Petugas", ", ",
         h("time", { dateTime: reply.at }, when(reply.at))), h("p", { className: "words" }, reply.body))))] : []));
+    if (more && !told) announce("Ada balasan baru dari petugas.");
   }
 
   async function refresh() {
@@ -141,7 +149,7 @@ export function showReceipt(receipt: string, first: Ticket, options: { fresh?: b
   reply.addEventListener("submit", event => {
     event.preventDefault();
     if (!body.value.trim()) return body.focus();
-    void busy(send, async () => { if (await act("reply", { body: body.value })) body.value = ""; });
+    void busy(send, async () => { if (await act("reply", { body: body.value })) { body.value = ""; announce("Keteranganmu terkirim."); } });
   });
 
   const title = h("h1", { tabIndex: -1 }, options.fresh ? "Laporanmu sudah masuk" : "Laporanmu");
@@ -152,12 +160,13 @@ export function showReceipt(receipt: string, first: Ticket, options: { fresh?: b
     title,
     h("p", { className: "number" }, "Nomor laporan ", h("strong", null, first.id), `. Untuk ${first.site}, dikirim ${when(first.created_at)}`),
     options.fresh ? h("p", null, "Kamu boleh menutup halaman ini." + (first.test ? ""
-      : " Untuk melihat jawabannya, buka lagi formulir ini di peramban yang sama atau simpan tautan laporan.")) : "",
+      : options.kept ? " Untuk melihat jawabannya, buka lagi formulir ini di peramban yang sama atau simpan tautan laporan."
+      : " Untuk melihat jawabannya, simpan tautan laporan ini.")) : "",
     status.node, stale, alert, question.node, confirm.node, thread.node, reply,
     h("section", { className: "yours" }, h("h2", null, "Yang kamu tulis"), h("p", { className: "words" }, first.message),
       masked.length > 0 && h("p", { className: "hint" },
         `Kami menyamarkan ${new Intl.ListFormat("id").format(masked)} sebelum menyimpannya.`)),
-    h("div", { className: "row foot" }, copy, again ?? ""), copied);
+    h("div", { className: "row foot" }, copy, again ?? ""), copied, news);
   if (boot.mode === "receipt") document.title = "Laporanmu di " + first.site;
   update(ticket);
   title.focus();
