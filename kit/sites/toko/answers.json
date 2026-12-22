@@ -1,0 +1,30 @@
+[
+  {
+    "id": "toko-melati-ongkir",
+    "find": "return min(price for _, price in couriers)",
+    "select": ["toko/shipping.py", "toko/orders.py", "server.py"],
+    "diagnosis": {
+      "verdict": "fix",
+      "summary": "Pesanan Rp200.000 ke atas gagal karena toko/shipping.py mencari ongkir termurah dari daftar kurir yang kosong.",
+      "reason": "Untuk belanja yang bebas ongkir, shipping_cost() memakai daftar kurir kosong. min() tidak bisa memilih dari daftar kosong dan memunculkan ValueError, jadi POST /api/orders dijawab dengan status 500. Dengan nilai awal 0, pesanan bebas ongkir mendapat ongkir Rp0. Pesanan di bawah Rp200.000 tetap memakai kurir termurah.",
+      "confidence": "high",
+      "citations": [
+        {"path": "toko/shipping.py", "line": 12, "snippet": "couriers = [] if subtotal >= FREE_FROM else COURIERS[city]", "signal": "request-1"},
+        {"path": "toko/shipping.py", "line": 13, "snippet": "return min(price for _, price in couriers)", "signal": "request-1"},
+        {"path": "toko/orders.py", "line": 33, "snippet": "shipping = shipping_cost(subtotal, city)", "signal": "request-1"}
+      ],
+      "edits": [
+        {
+          "path": "toko/shipping.py",
+          "find": "return min(price for _, price in couriers)",
+          "replace": "return min((price for _, price in couriers), default=0)"
+        }
+      ],
+      "tests": [
+        "Bayar dua Kopi Toraja dan satu gelas ke Palu. Pesanan diterima dengan ongkir gratis dan total Rp201.000.",
+        "Bayar satu Kopi Toraja ke Palu. Ongkirnya tetap Rp12.000.",
+        "Bayar keranjang kosong. Halaman tetap meminta minimal satu barang."
+      ]
+    }
+  }
+]

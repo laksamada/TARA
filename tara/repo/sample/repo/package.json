@@ -1,0 +1,13 @@
+{
+  "name": "toko-contoh",
+  "version": "2.3.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

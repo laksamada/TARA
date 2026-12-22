@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pengajuan cuti, Kantor Sejahtera</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header><p>Kantor Sejahtera</p></header>
+<main>
+<h1>Pengajuan cuti</h1>
+<form id="form" novalidate>
+<p><label for="name">Nama</label><select id="name"></select></p>
+<p><label for="day">Tanggal cuti</label><input id="day" type="date"></p>
+<p><label for="reason">Alasan</label><textarea id="reason" rows="3"></textarea></p>
+<button>Kirim pengajuan</button>
+<p id="result" role="status"></p>
+</form>
+<h2>Pengajuan terakhir</h2>
+<ul id="saved"></ul>
+</main>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

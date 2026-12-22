@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Keranjang, Toko Melati</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header><p>Toko Melati</p></header>
+<main>
+<h1>Keranjang</h1>
+<p>Toko ini contoh, jadi tidak ada uang yang dipakai. Belanja Rp200.000 ke atas bebas ongkir.</p>
+<form id="cart" novalidate>
+<ul id="items"></ul>
+<p class="row"><label for="city">Kirim ke</label><select id="city"></select></p>
+<p class="row total"><span>Jumlah barang</span><strong id="sum"></strong></p>
+<button>Bayar</button>
+<p id="result" role="status"></p>
+</form>
+</main>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

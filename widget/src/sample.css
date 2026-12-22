@@ -1,0 +1,18 @@
+:root { color-scheme: light; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: #2f2a24; background: #fbf8f3; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { max-width: 520px; margin: 0 auto; padding: clamp(24px, 8vh, 72px) 20px 96px; }
+.about { margin: 0 0 32px; padding-bottom: 20px; border-bottom: 1px solid #ddd3c4; color: #5d5347; }
+h1 { margin: 0 0 8px; font: 600 28px/1.25 Georgia, "Times New Roman", serif; }
+ul { margin: 0; padding: 0; list-style: none; }
+li, .sum { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; font-variant-numeric: tabular-nums; }
+li { border-bottom: 1px solid #ece4d8; }
+small { display: block; font-size: 14px; color: #6b6053; }
+.sum { margin: 0; }
+.voucher { display: flex; gap: 10px; align-items: center; min-height: 44px; margin-bottom: 16px; }
+.voucher input { width: 20px; height: 20px; margin: 0; accent-color: #7a3b1d; }
+.voucher label { padding: 10px 0; }
+button { width: 100%; min-height: 48px; font: inherit; font-weight: 600; color: #fff; background: #7a3b1d; border: 0; border-radius: 4px; cursor: pointer; }
+button:hover { background: #5f2c14; }
+:focus-visible { outline: 3px solid #7a3b1d; outline-offset: 2px; }
+.result { min-height: 24px; margin: 16px 0 0; font-weight: 600; }
