@@ -132,7 +132,7 @@ def test_limits_and_missing_git(settings, root, monkeypatch):
     with pytest.raises(RepoError, match="terlalu besar"):
         source.git("ls-tree", "-r", "HEAD", limit=10)
     with pytest.raises(RepoError):
-        source.git("cat-file", "--batch-check", "--batch-all-objects", "--unordered", seconds=0.0001)
+        source.git("-c", "alias.slow=!sleep 2", "slow", seconds=0.5)     # Succeeds unless the timer stops it.
     with pytest.raises(RepoError, match="terlalu besar"):
         Snapshot("c", "main", [Entry("a", 1, "b")] * 100_001, None, 1)
     monkeypatch.setattr(sources.shutil, "which", lambda name: None)
