@@ -40,6 +40,7 @@ class Http(Chat):
     """Sends the scanned bytes unchanged to one address."""
     url = ""
     key = ""
+    hints = {}      # What a status means for the operator, when the number alone does not say it.
 
     def __init__(self, transport=None):
         self.transport = transport
@@ -56,7 +57,7 @@ class Http(Chat):
                                          trust_env=False, transport=self.transport) as client:
                 async with client.stream("POST", self.url + "/chat/completions", content=body, headers=headers) as reply:
                     if reply.status_code != 200:
-                        raise ModelError("unavailable", f"HTTP {reply.status_code}")
+                        raise ModelError("unavailable", self.hints.get(reply.status_code, f"HTTP {reply.status_code}"))
                     async for part in reply.aiter_bytes():
                         content += part
                         if len(content) > REPLY_BYTES:
@@ -73,28 +74,30 @@ def _policy(provider, prompt, completion):
 
 
 class OpenRouter(Http):
-    name, processor = "openrouter", "Relace melalui OpenRouter"
-    url, model, price = OPENROUTER, FLASH, (0.10, 0.80)
-    answers, providers = frozenset({FLASH, FLASH_DATED}), frozenset({"Relace"})
-    endpoint = "relace/prime"
+    """Triage and code. An account set to "ZDR only" accepted this endpoint in December 2026."""
+    name, processor = "openrouter", "Modal melalui OpenRouter"
+    url, model, price = OPENROUTER, FLASH, (0.25, 1.00)
+    answers, providers = frozenset({FLASH, FLASH_DATED}), frozenset({"Modal"})
+    endpoint = "modal"
+    effort = "medium"       # With "high" this endpoint sometimes thinks until the token limit and never answers.
+    hints = {404: "HTTP 404, no allowed endpoint. Check openrouter.ai/settings/privacy"}
 
     def __init__(self, key, transport=None):
         super().__init__(transport)
         self.key = key
 
     def options(self, task, limits):
-        return {"temperature": 0, "reasoning": {"enabled": False}, "provider": _policy(self.endpoint, *self.price)}
+        how = {"temperature": 0, "reasoning": {"enabled": False}} if task == "triage" else {
+            "reasoning": {"effort": self.effort, "exclude": True}}
+        return {**how, "provider": _policy(self.endpoint, *self.price)}
 
 
 class OpenRouterTee(OpenRouter):
+    """Code only. OpenRouter refused this endpoint in December 2026 while the account was set to "ZDR only"."""
     name, processor = "openrouter-tee", "Enklave Tinfoil melalui OpenRouter"
     model, price = FLASH + ":tee", (0.60, 1.45)
     answers, providers = frozenset({FLASH + ":tee", FLASH_DATED + ":tee"}), frozenset({"Tinfoil"})
-    endpoint = "tinfoil"
-
-    def options(self, task, limits):
-        # This endpoint does not list temperature, and require_parameters would then refuse the call.
-        return {"reasoning": {"effort": "high", "exclude": True}, "provider": _policy(self.endpoint, *self.price)}
+    endpoint, effort = "tinfoil", "high"
 
 
 class Local(Http):

@@ -190,6 +190,7 @@ def test_broken_text_is_refused_before_sending(hub):
 def test_routes_follow_the_settings(tmp_path):
     models = Hub(tmp_path / "a", triage_route="openrouter", cloud_route="tinfoil", openrouter_key="a", tinfoil_key="b").models
     assert (models.triage().name, models.code("cloud").name, models.code("local").name) == ("openrouter", "tinfoil", "local")
+    assert Hub(tmp_path / "c", cloud_route="openrouter", openrouter_key="a").models.code("cloud").processor == "Modal melalui OpenRouter"
     off = Hub(tmp_path / "b").models
     for choose in (off.triage, lambda: off.code("cloud"), lambda: off.code("off"), lambda: models.code("off")):
         with pytest.raises(ModelError) as caught:
@@ -201,6 +202,17 @@ def test_extra_scripted_answers_need_the_kit(tmp_path, monkeypatch):
     monkeypatch.setenv("TARA_SCRIPTS", str(tmp_path / "x"))
     assert len(Hub(tmp_path / "a", cloud_route="scripted").models.code("cloud").files) == 1
     assert len(Hub(tmp_path / "b", cloud_route="scripted", kit=True).models.code("cloud").files) == 2
+
+
+def test_the_log_says_why_a_call_failed(hub, caplog):
+    refused(hub, Fake(ModelError("unavailable", "HTTP 404, no allowed endpoint")), "unavailable")
+    assert "failed (unavailable: HTTP 404, no allowed endpoint)" in caplog.text
+
+
+@pytest.mark.parametrize("name", ["triage_route", "cloud_route"])
+def test_an_openrouter_route_needs_its_key(tmp_path, name):
+    with pytest.raises(ValueError, match="OPENROUTER_API_KEY"):
+        Hub(tmp_path, **{name: "openrouter"})
 
 
 def test_nothing_private_is_logged(hub, caplog):

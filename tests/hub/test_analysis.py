@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from tara.ai.base import LIMITS, ModelError, Reply
+from tara.ai.base import CUT, LIMITS, ModelError, Reply
 from tara.ai.models import Models, leaks
 from tara.ai.remote import OpenRouterTee
 from tara.analysis import run
@@ -179,6 +179,13 @@ def test_other_verdicts_become_a_handoff(desk, verdict, lead):
     assert lead in note["summary"] and FIX["summary"] in note["summary"] and note["files_read"] == ["src/pay.js"]
     assert note["citations"][0]["line"] == 2 and note["at"].endswith("Z") and any("cabang main" in c for c in note["checked"])
     assert len(desk.models.calls) == 2 and desk.one("SELECT action FROM audit")[0] == "analysis.handoff"
+
+
+def test_a_model_that_never_concludes_leaves_what_it_read(desk):
+    job = desk.work(["src/pay.js"], ModelError("invalid", CUT))
+    note = desk.handoff()
+    assert (job["error"], desk.state(), desk.proposal()) == (None, "open", None) and len(desk.models.calls) == 2
+    assert "sebelum sampai pada kesimpulan" in note["summary"] and note["files_read"] == ["src/pay.js"] and note["citations"] == []
 
 
 def test_a_later_proposal_replaces_the_handoff(desk):

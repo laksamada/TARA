@@ -10,7 +10,7 @@ from dotenv import dotenv_values
 
 ROOT = Path(__file__).resolve().parents[2]
 TRIAGE_ROUTES = {"off", "scripted", "openrouter", "local"}
-CLOUD_ROUTES = {"off", "scripted", "tinfoil", "openrouter-tee"}
+CLOUD_ROUTES = {"off", "scripted", "openrouter", "openrouter-tee", "tinfoil"}
 
 
 def origin_of(value):
@@ -89,9 +89,7 @@ class Settings:
             raise ValueError("Unknown model route")
         if "scripted" in (self.triage_route, self.cloud_route) and not local:
             raise ValueError("Scripted answers are for local tests only")
-        if self.triage_route == "openrouter" and not self.openrouter_key:
-            raise ValueError("Set OPENROUTER_API_KEY on the server")
-        if self.cloud_route == "openrouter-tee" and not self.openrouter_key:
+        if {self.triage_route, self.cloud_route} & {"openrouter", "openrouter-tee"} and not self.openrouter_key:
             raise ValueError("Set OPENROUTER_API_KEY on the server")
         if self.cloud_route == "tinfoil" and not self.tinfoil_key:
             raise ValueError("Set TINFOIL_API_KEY on the server")

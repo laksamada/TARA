@@ -4,7 +4,7 @@ import type { ProblemDetail, Project, Role, Session, TicketDetail, TicketRow } f
 import { ago, build, nextProposal, type Problem, type State, type Ticket } from "./data.ts"
 
 type Options = { empty: boolean; fail: string; delay: number; cloud: string; local: boolean; folders: boolean; crowd: number; stopped: boolean; kit: boolean; signup: boolean; triage: string; freshAuth: boolean; diff: string }
-const normal: Options = { empty: false, fail: "", delay: 0, cloud: "openrouter-tee", local: false, folders: true, crowd: 0, stopped: false, kit: true, signup: true, triage: "scripted", freshAuth: false, diff: "" }
+const normal: Options = { empty: false, fail: "", delay: 0, cloud: "openrouter", local: false, folders: true, crowd: 0, stopped: false, kit: true, signup: true, triage: "scripted", freshAuth: false, diff: "" }
 const STAGES = ["Membaca daftar berkas", "Mencari bagian terkait", "Memeriksa kode", "Menyusun usulan", "Memvalidasi usulan"]
 
 // Only what the mock touches, so the project needs no Node type package.

@@ -7,7 +7,7 @@ import types
 import httpx
 import pytest
 
-from tara.ai.base import LIMITS, Limits, ModelError, strict_schema
+from tara.ai.base import CUT, LIMITS, Limits, ModelError, strict_schema
 from tara.ai.remote import FLASH, Local, OpenRouter, OpenRouterTee, Tinfoil
 from tara.ai.scripted import Scripted
 from tara.ai.triage import Triage
@@ -31,17 +31,26 @@ def remote(kind, reply, seen=None, status=200):
 
 def test_triage_request_pins_provider_privacy_and_price():
     seen = []
-    reply = ask(remote(OpenRouter, answer({"word": "ya"}, FLASH, provider="Relace",
+    reply = ask(remote(OpenRouter, answer({"word": "ya"}, FLASH, provider="Modal",
                                           usage={"prompt_tokens": 9, "completion_tokens": 2, "cost": 0.00001}), seen))
     body = json.loads(seen[0].content)
     assert str(seen[0].url) == "https://openrouter.ai/api/v1/chat/completions"
     assert body["model"] == "deepseek/deepseek-v4.1-flash-1214"
-    assert body["provider"] == {"only": ["relace/prime"], "allow_fallbacks": False, "require_parameters": True,
+    assert body["provider"] == {"only": ["modal"], "allow_fallbacks": False, "require_parameters": True,
                                 "data_collection": "deny", "zdr": True,
-                                "max_price": {"prompt": 0.10, "completion": 0.80, "request": 0}}
+                                "max_price": {"prompt": 0.25, "completion": 1.00, "request": 0}}
     assert (body["temperature"], body["reasoning"], body["max_tokens"]) == (0, {"enabled": False}, 700)
     assert body["response_format"]["json_schema"]["strict"] is True
-    assert (reply.value.word, reply.billed, reply.processor) == ("ya", 0.00001, "Relace melalui OpenRouter")
+    assert (reply.value.word, reply.billed, reply.processor) == ("ya", 0.00001, "Modal melalui OpenRouter")
+
+
+def test_code_request_on_the_same_provider_thinks_first():
+    seen = []
+    ask(remote(OpenRouter, answer({"word": "ya"}, FLASH, provider="Modal"), seen), "diagnosis")
+    body = json.loads(seen[0].content)
+    assert (body["model"], body["provider"]["only"]) == (FLASH, ["modal"])
+    assert (body["provider"]["zdr"], body["provider"]["data_collection"], body["provider"]["allow_fallbacks"]) == (True, "deny", False)
+    assert body["reasoning"] == {"effort": "medium", "exclude": True} and "temperature" not in body
 
 
 def test_code_request_uses_the_enclave_without_temperature():
@@ -71,6 +80,7 @@ def test_schema_is_strict_at_every_level():
     (answer({"word": "ya"}, "other/model"), "invalid"),
     (answer({"word": "ya"}, FLASH + ":tee"), "invalid"),
     (answer({"word": "ya"}, FLASH, provider="Somebody"), "invalid"),
+    (answer({"word": "ya"}, FLASH, provider="Relace"), "invalid"),
     (answer({"word": "ya", "more": 1}, FLASH), "invalid"),
     (answer({"word": 5}, FLASH), "invalid"),
     (answer('{"word":"y', FLASH), "invalid"),
@@ -90,11 +100,27 @@ def test_unusable_replies_become_one_error(reply, code):
     assert caught.value.code == code
 
 
+def test_an_answer_cut_off_at_the_limit_is_recognisable():
+    reply = answer(None, FLASH)
+    reply["choices"][0]["finish_reason"] = "length"
+    with pytest.raises(ModelError) as caught:
+        ask(remote(OpenRouter, reply), "diagnosis")
+    assert (caught.value.code, caught.value.detail) == ("invalid", CUT)
+
+
 @pytest.mark.parametrize("status", [302, 400, 402, 429, 500, 503])
 def test_http_failures_and_redirects_are_unavailable(status):
     with pytest.raises(ModelError) as caught:
         ask(remote(OpenRouter, {}, status=status))
     assert (caught.value.code, caught.value.detail) == ("unavailable", f"HTTP {status}")
+
+
+@pytest.mark.parametrize("kind", [OpenRouter, OpenRouterTee])
+def test_a_provider_refused_by_the_account_points_to_the_setting(kind):
+    with pytest.raises(ModelError) as caught:
+        ask(remote(kind, {"error": {"message": "isi yang tidak boleh ikut"}}, status=404), "diagnosis")
+    assert caught.value.code == "unavailable" and "openrouter.ai/settings/privacy" in caught.value.detail
+    assert "isi yang" not in caught.value.detail
 
 
 @pytest.mark.parametrize("kind,sent", [(httpx.ConnectError, False), (httpx.ConnectTimeout, False), (httpx.ReadTimeout, True), (httpx.ReadError, True)])
