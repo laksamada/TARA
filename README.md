@@ -115,7 +115,7 @@ Tara reads environment variables. A local start without Docker also reads `.env`
 | `TARA_DATA_DIR` | Data folder. `/data` in the image, `var/hub` otherwise |
 | `TARA_CLIENT_IP_HEADER` | The header in which your proxy puts the visitor's address, for example `X-Real-IP`. Set it only if the proxy replaces a value sent by the visitor. While it is empty, all visitors behind a proxy share one limit, and wrong passwords from one of them can block sign-in for everyone |
 | `TARA_TRIAGE_ROUTE` | Who sorts reports: `off` (default), `openrouter` or `local` |
-| `TARA_CLOUD_ROUTE` | Who analyses code for sites with `cloud` access: `off` (default), `openrouter-tee` or `tinfoil`. For `tinfoil`, also pass `--build-arg TARA_CLOUD_ROUTE=tinfoil` to the build |
+| `TARA_CLOUD_ROUTE` | Who analyses code for sites with `cloud` access: `off` (default), `openrouter`, `openrouter-tee` or `tinfoil`. For `tinfoil`, also pass `--build-arg TARA_CLOUD_ROUTE=tinfoil` to the build |
 | `OPENROUTER_API_KEY`, `TINFOIL_API_KEY` | Keys for those routes |
 | `TARA_BUDGET_USD` | Ceiling for all model calls per UTC day. Default 2.50 |
 | `TARA_OPEN_SIGNUP` | `true` lets anyone create an organisation. Default `false` |
@@ -124,7 +124,9 @@ Tara reads environment variables. A local start without Docker also reads `.env`
 
 Some wrong values, such as an address without `https://` or an unknown route, stop the start. Others do not, so compare the log line `Tara is ready` with what you set.
 
-If you use OpenRouter, open its privacy settings and choose **ZDR only** for Google models and for all other models. Tara asks for zero data retention with every request, but OpenRouter's default for self-serve accounts still allows endpoints that keep prompts to investigate abuse.
+The `openrouter` route uses DeepSeek V4.1 Flash at Modal for reports and for code. Open OpenRouter's privacy settings and choose **ZDR only** for all other models. Tara asks for zero data retention with every request, but OpenRouter's default for self-serve accounts still allows endpoints that keep prompts to investigate abuse.
+
+`openrouter-tee` runs the same model in a Tinfoil enclave. In December 2026 OpenRouter refused that endpoint while the account was set to **ZDR only**, with "Provider ZDR not verified". When a provider is refused, the server log shows `HTTP 404, no allowed endpoint`.
 
 ### GitHub App
 
@@ -234,14 +236,15 @@ These open a real browser and need built front ends. The first and third use an 
 
 ### Results with a real model
 
-Both runs used DeepSeek V4.1 Flash on 23 December 2026 and cost US$0.19 together.
+All runs used DeepSeek V4.1 Flash on 23 December 2026. The two routes gave these results:
 
 | Run | Result |
 | --- | --- |
-| [Blind test of code proposals](eval/blind/20261223.json): 12 faults and 4 reports that need no code change, in Python, Node, TypeScript and Go | 11 of 12 faults repaired, checked with hidden tests and each repository's own tests. No change proposed for the other 4. A search took 5 to 24 seconds |
-| [Sorting 60 invented reports](eval/hub/results/20261222-230702-openrouter.json) | 60 of 60 as expected |
+| `openrouter-tee`: [Blind test of code proposals](eval/blind/20261223.json): 12 faults and 4 reports that need no code change, in Python, Node, TypeScript and Go | 11 of 12 faults repaired, checked with hidden tests and each repository's own tests. No change proposed for the other 4. A search took 5 to 24 seconds |
+| `openrouter`: [the same 16 cases again](eval/blind/20261223-modal.json), three rounds, no longer blind | 11 of 12 faults repaired in each round. One wrong change with confidence "high" in 48 searches. A search took 4 to 61 seconds, or up to two minutes when the model reached its limit without an answer |
+| `openrouter`: [sorting 60 invented reports](eval/hub/results/20261223-013748-openrouter.json) | 60 of 60 as expected |
 
-The pass line of the blind test was fixed before the cases were opened, and every case ran once. The one miss replaced a crash with a clear error message instead of repairing the cause, with confidence "medium". The repositories are fictional and small, 72 to 91 files. The 60 reports were known while Tara was being built. Expect lower numbers on your own code, and test every proposal.
+The pass line of the blind test was fixed before the cases were opened, and every case ran once. The one miss in the blind test replaced a crash with a clear error message instead of repairing the cause, with confidence "medium". The repositories are fictional and small, 72 to 91 files. The 60 reports were known while Tara was being built. Expect lower numbers on your own code, and test every proposal.
 
 ## Where things are
 
