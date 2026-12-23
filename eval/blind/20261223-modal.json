@@ -4,7 +4,7 @@
  "processor": "Modal melalui OpenRouter",
  "model": "deepseek/deepseek-v4.1-flash-1214",
  "cases_sha256": "1cce1b5993b5281f0183546ab33a0fb2c657acfb966236b91c40f65c68858305",
- "limits": "Not a blind test. These are the cases of 20261223.json, opened before this run, and the reasoning effort was chosen with them. In the last round one network drop on the test computer ended four searches (a2, b4, c4, d2) at the same second. They were run again and are marked repeated.",
+ "limits": "Not a blind test. These are the cases of 20261223.json, opened before this run, and the reasoning effort was chosen with them. In the last round one network drop on the test computer ended four searches (a2, b4, c4, d2) at the same second. They were run again and are marked repeated. token_limit marks a search in which one call ended at the token limit without an answer.",
  "rounds": [
   {
    "name": "high, 16 cases",
@@ -95,8 +95,9 @@
      "file": false,
      "repair": null,
      "own_tests": null,
-     "seconds": 63.7,
-     "cost_usd": 0.0045
+     "seconds": 192.5,
+     "cost_usd": 0.0133,
+     "token_limit": true
     },
     {
      "case": "b4",
@@ -155,8 +156,9 @@
      "file": null,
      "repair": null,
      "own_tests": null,
-     "seconds": 4.3,
-     "cost_usd": 0.0008
+     "seconds": 89.3,
+     "cost_usd": 0.0095,
+     "token_limit": true
     },
     {
      "case": "d1",
@@ -357,8 +359,9 @@
      "file": null,
      "repair": null,
      "own_tests": null,
-     "seconds": 3.7,
-     "cost_usd": 0.0008
+     "seconds": 108.6,
+     "cost_usd": 0.0096,
+     "token_limit": true
     },
     {
      "case": "d1",
@@ -559,8 +562,9 @@
      "file": null,
      "repair": null,
      "own_tests": null,
-     "seconds": 3.9,
-     "cost_usd": 0.0007
+     "seconds": 104.4,
+     "cost_usd": 0.0094,
+     "token_limit": true
     },
     {
      "case": "d1",
@@ -763,8 +767,9 @@
      "file": null,
      "repair": null,
      "own_tests": null,
-     "seconds": 4.4,
-     "cost_usd": 0.0008,
+     "seconds": 112.3,
+     "cost_usd": 0.0095,
+     "token_limit": true,
      "repeated": true
     },
     {

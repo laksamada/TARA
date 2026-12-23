@@ -124,9 +124,9 @@ Tara reads environment variables. A local start without Docker also reads `.env`
 
 Some wrong values, such as an address without `https://` or an unknown route, stop the start. Others do not, so compare the log line `Tara is ready` with what you set.
 
-The `openrouter` route uses DeepSeek V4.1 Flash at Modal for reports and for code. Open OpenRouter's privacy settings and choose **ZDR only** for all other models. Tara asks for zero data retention with every request, but OpenRouter's default for self-serve accounts still allows endpoints that keep prompts to investigate abuse.
+The `openrouter` route uses DeepSeek V4.1 Flash at Modal for reports and for code. Open OpenRouter's privacy settings and choose **ZDR only** for "all other models", the group that includes DeepSeek. Tara asks for zero data retention with every request, but OpenRouter's default for self-serve accounts still allows endpoints that keep prompts to investigate abuse.
 
-`openrouter-tee` runs the same model in a Tinfoil enclave. In December 2026 OpenRouter refused that endpoint while the account was set to **ZDR only**, with "Provider ZDR not verified". When a provider is refused, the server log shows `HTTP 404, no allowed endpoint`.
+`openrouter-tee` sends code through OpenRouter to the same model in a Tinfoil enclave. Tara does not check that enclave itself. Only `tinfoil` does. In December 2026 OpenRouter refused that endpoint while the account was set to **ZDR only**, with "Provider ZDR not verified". When a provider is refused, the server log shows `HTTP 404, no allowed endpoint`.
 
 ### GitHub App
 
@@ -241,7 +241,7 @@ All runs used DeepSeek V4.1 Flash on 23 December 2026. The two routes gave these
 | Run | Result |
 | --- | --- |
 | `openrouter-tee`: [Blind test of code proposals](eval/blind/20261223.json): 12 faults and 4 reports that need no code change, in Python, Node, TypeScript and Go | 11 of 12 faults repaired, checked with hidden tests and each repository's own tests. No change proposed for the other 4. A search took 5 to 24 seconds |
-| `openrouter`: [the same 16 cases again](eval/blind/20261223-modal.json), three rounds, no longer blind | 11 of 12 faults repaired in each round. One wrong change with confidence "high" in 48 searches. A search took 4 to 61 seconds, or up to two minutes when the model reached its limit without an answer |
+| `openrouter`: [the same 16 cases again](eval/blind/20261223-modal.json), no longer blind | 11 of 12 faults repaired in each of three rounds with reasoning effort "medium". That effort was chosen with these cases, after a round with "high" repaired 9 of 12. One wrong change with confidence "high" in the 48 searches. No change proposed for the 4 reports without a code fault, but one of them always ran into the token limit. A search took 9 to 61 seconds, or up to two minutes at that limit |
 | `openrouter`: [sorting 60 invented reports](eval/hub/results/20261223-013748-openrouter.json) | 60 of 60 as expected |
 
 The pass line of the blind test was fixed before the cases were opened, and every case ran once. The one miss in the blind test replaced a crash with a clear error message instead of repairing the cause, with confidence "medium". The repositories are fictional and small, 72 to 91 files. The 60 reports were known while Tara was being built. Expect lower numbers on your own code, and test every proposal.
