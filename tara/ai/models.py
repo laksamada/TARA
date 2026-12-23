@@ -119,7 +119,7 @@ class Models:
             db.execute("""UPDATE calls SET status=?,billed=?,prompt_tokens=?,completion_tokens=?,elapsed=? WHERE id=?""",
                        (failure.code if failure else "ok", cost, prompt, completion, elapsed, call))
         if failure:
-            LOG.warning("Model call %s through %s failed (%s)", task, route.name, failure.code)
+            LOG.warning("Model call %s through %s failed (%s: %s)", task, route.name, failure.code, failure.detail)
             raise failure from None
         return replace(reply, elapsed=elapsed, billed=cost)
 

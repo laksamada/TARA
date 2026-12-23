@@ -61,14 +61,15 @@ def catalogue(route, price=("0.00000002", "0.0000001"), posts=None, **entry):
     def handle(request):
         if request.method == "POST":
             posts.append(json.loads(request.content))
-            reply = choice("code") if route == "openrouter" else GOOD_FINDING
+            triage = posts[-1]["response_format"]["json_schema"]["name"] == "Triage"
+            reply = choice("code") if triage else GOOD_FINDING
             return httpx.Response(200, json=answer(reply, kind.model, usage={"cost": 0.00002, "completion_tokens": 40}))
         assert "authorization" not in request.headers
         return httpx.Response(200, json={"data": {"endpoints": [listed]}})
     return httpx.MockTransport(handle)
 
 
-@pytest.mark.parametrize("route,limit", [("openrouter", "US$0.10"), ("openrouter-tee", "US$1.45")])
+@pytest.mark.parametrize("route,limit", [("openrouter", "US$1.00"), ("openrouter-tee", "US$1.45")])
 def test_paid_routes_send_nothing_without_the_flag(tmp_path, route, limit):
     posts = []
     code, text = run([route], tmp_path / "data", catalogue(route, posts=posts), openrouter_key="k")
@@ -76,15 +77,15 @@ def test_paid_routes_send_nothing_without_the_flag(tmp_path, route, limit):
     assert not (tmp_path / "data").exists()
 
 
-@pytest.mark.parametrize("route", ["openrouter", "openrouter-tee"])
-def test_paid_flag_makes_one_recorded_call(tmp_path, route):
+@pytest.mark.parametrize("route,calls", [("openrouter", 2), ("openrouter-tee", 1)])
+def test_paid_flag_makes_one_recorded_call_per_task(tmp_path, route, calls):
     posts = []
     code, text = run([route, "--paid"], tmp_path, catalogue(route, posts=posts), openrouter_key="k")
-    assert code == 0 and len(posts) == 1 and "US$0.000020" in text
+    assert code == 0 and len(posts) == calls and text.count("US$0.000020") == calls
     code, text = run([route, "--paid"], tmp_path, catalogue(route, posts=posts), openrouter_key="k", budget=0)
-    assert code == 1 and "budget" in text and len(posts) == 1
+    assert code == 1 and "budget" in text and len(posts) == calls
     code, text = run([route, "--paid"], tmp_path, catalogue(route, posts=posts))
-    assert code == 1 and "key" in text and len(posts) == 1
+    assert code == 1 and "key" in text and len(posts) == calls
 
 
 @pytest.mark.parametrize("change,words", [({"tag": "other"}, "not listed"), ({"price": ("0.000001", "0.0000001")}, "above the limit"),

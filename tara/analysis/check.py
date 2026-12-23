@@ -25,7 +25,7 @@ from tara.repo.sources import Local
 from .evidence import gather
 from .investigate import investigate
 
-ROUTES = ("scripted", "local", "tinfoil", "openrouter-tee")
+ROUTES = ("scripted", "local", "openrouter", "openrouter-tee", "tinfoil")
 
 
 class Loose(BaseModel):

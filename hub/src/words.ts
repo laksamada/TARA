@@ -53,6 +53,7 @@ export const CONFIDENCE = { low: "rendah", medium: "sedang", high: "tinggi" }
 export function processor(route: string) {
   const known: Record<string, string> = {
     scripted: "Tidak ada. Jawaban contoh dibuat di server ini",
+    openrouter: "Modal melalui OpenRouter",
     tinfoil: "Tinfoil (enclave terverifikasi)",
     "openrouter-tee": "OpenRouter saat pengiriman, lalu enclave Tinfoil (tidak diperiksa langsung oleh Tara)",
   }
@@ -64,7 +65,7 @@ export function reader(route: string) {
     off: "Tidak ada model yang membaca laporan. Laporan baru diperiksa langsung oleh timmu.",
     scripted: "Mode uji. Jawabannya sudah disiapkan di server ini, dan laporan tidak dikirim ke mana pun.",
     local: "Laporan baru diperiksa otomatis oleh model di komputer atau jaringan server ini, bukan oleh perusahaan lain.",
-    openrouter: "Laporan baru yang sudah disamarkan diperiksa otomatis oleh Relace melalui OpenRouter, di luar server ini. "
+    openrouter: "Laporan baru yang sudah disamarkan diperiksa otomatis oleh Modal melalui OpenRouter, di luar server ini. "
       + "Yang dikirim: isi laporan dan jawaban susulannya, alamat halaman, pesan error, permintaan yang gagal, catatan jawaban situs ini, dan judul masalah yang masih terbuka.",
   }
   return known[route] ?? "Laporan baru diperiksa otomatis oleh " + route + "."

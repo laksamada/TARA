@@ -190,6 +190,7 @@ def test_broken_text_is_refused_before_sending(hub):
 def test_routes_follow_the_settings(tmp_path):
     models = Hub(tmp_path / "a", triage_route="openrouter", cloud_route="tinfoil", openrouter_key="a", tinfoil_key="b").models
     assert (models.triage().name, models.code("cloud").name, models.code("local").name) == ("openrouter", "tinfoil", "local")
+    assert Hub(tmp_path / "c", cloud_route="openrouter", openrouter_key="a").models.code("cloud").processor == "Modal melalui OpenRouter"
     off = Hub(tmp_path / "b").models
     for choose in (off.triage, lambda: off.code("cloud"), lambda: off.code("off"), lambda: models.code("off")):
         with pytest.raises(ModelError) as caught:

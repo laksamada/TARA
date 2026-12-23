@@ -43,7 +43,7 @@ def test_a_scripted_run_gives_an_applicable_diff(desk):
     assert desk()[0] == 2 and "Earlier results are kept" in desk.lines[-1]
 
 
-@pytest.mark.parametrize("route", ["tinfoil", "openrouter-tee"])
+@pytest.mark.parametrize("route", ["openrouter", "openrouter-tee", "tinfoil"])
 def test_paid_routes_are_refused_before_anything_is_read(desk, route, monkeypatch):
     monkeypatch.setattr(check, "Local", None)
     monkeypatch.setattr(check, "Database", None)
