@@ -3,7 +3,7 @@ import { UserPlusIcon } from "@phosphor-icons/react"
 import { api, type Member, type ProjectSummary, type Role } from "./api"
 import { useData } from "./data"
 import { Button, can, Dialog, ErrorText, Failed, Loading, Notice, Old, Snippet, Tag, toast, useAction, useAuth } from "./ui"
-import { initials, moment, ROLE, ROLE_CAN } from "./words"
+import { moment, ROLE, ROLE_CAN } from "./words"
 
 type Open = { kind: "invite" } | { kind: "edit" | "reset" | "remove"; member: Member }
 
@@ -29,7 +29,6 @@ export function TeamPage({ projects }: { projects: ProjectSummary[] }) {
         <ul className="people">
           {data.members.map(member => (
             <li key={member.id}>
-              <span className="monogram" aria-hidden="true">{initials(member.name)}</span>
               <div><strong>{member.name}</strong>{member.you && <Tag>Kamu</Tag>}<span>{member.email}</span></div>
               <div><strong>{ROLE[member.role]}</strong><span>{scope(member.projects)}</span></div>
               {owner && !member.you && (

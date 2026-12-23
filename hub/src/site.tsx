@@ -38,7 +38,7 @@ export function SitePage({ id, section, query, projects }: { id: string; section
   const refresh = async () => { await Promise.all([project.refresh(), projects.refresh()]) }
   const update = (next: Project) => { put("project/" + id, next); void projects.refresh() }
   return (
-    <div className="page site">
+    <div className="page">
       <header className="page-head">
         <h1>{data.name} {data.sample && <Tag>Contoh</Tag>}</h1>
         <p className="site-sub"><span className={"site-state " + state.look}>{state.name}</span>{data.origins[0] && <span>{host(data.origins[0])}</span>}<a href={link("tiket", { situs: id })}>Buka tiketnya</a></p>

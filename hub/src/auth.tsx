@@ -2,7 +2,6 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react"
 import { api, type Session } from "./api"
 import { useData } from "./data"
 import { go, link, useRoute } from "./route"
-import { Brand } from "./shell"
 import { Button, ErrorText, Field, Loading, Notice, useAction } from "./ui"
 import { Tara } from "./Tara"
 import { moment, ROLE, ROLE_CAN } from "./words"
@@ -15,15 +14,10 @@ function Door({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="door">
       <main id="isi" tabIndex={-1}>
-        <p className="brand"><Brand /></p>
+        <Tara mood="wave" size={104} />
         <h1>{title}</h1>
         {children}
       </main>
-      <aside aria-label="Tentang Tara">
-        <Tara mood="wave" size={280} />
-        <p className="lead">Semua laporan masalah, dari semua situsmu.</p>
-        <p>Kamu tahu apa yang rusak, siapa yang menangani, dan kapan benar-benar beres.</p>
-      </aside>
     </div>
   )
 }

@@ -94,5 +94,3 @@ export const dollars = (value: number) =>
   "US$" + value.toLocaleString("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 export const place = (item: Citation) => item.path + ":" + item.line
 export const host = (origin: string) => origin.replace(/^https?:\/\//, "")
-export const initials = (name: string) =>
-  name.split(/\s+/).filter(Boolean).slice(0, 2).map(word => [...word][0]).join("").toUpperCase() || "?"

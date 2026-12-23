@@ -929,7 +929,7 @@ def check_strict_csp(browser, tara):
         page = visit.open(origin)
         box = visit.button.bounding_box()
         assert box["x"] < 40 and box["height"] >= 44 and visit.button.inner_text() == "Ada kendala?"
-        assert visit.button.evaluate("b => getComputedStyle(b).backgroundColor") == "rgb(33, 78, 215)"
+        assert visit.button.evaluate("b => getComputedStyle(b).backgroundColor") == "rgb(23, 24, 26)"
         visit.button.click()
         expect(visit.frame.get_by_label("Apa yang terjadi?")).to_be_focused()
         visit.shot("form-dark")
