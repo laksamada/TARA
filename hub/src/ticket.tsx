@@ -349,7 +349,7 @@ function Conversation({ ticket, changed }: { ticket: TicketDetail; changed: () =
     if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) { event.preventDefault(); event.currentTarget.form?.requestSubmit() }
   }
   return (
-    <section aria-labelledby="riwayat" className="conversation">
+    <section aria-labelledby="riwayat">
       <h3 id="riwayat">Riwayat dan balasan</h3>
       {ticket.timeline.length ? <Timeline events={ticket.timeline} /> : <p className="muted">Belum ada balasan.</p>}
       <form onSubmit={submit} className={"composer " + kind}>

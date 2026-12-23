@@ -255,22 +255,15 @@ export function Toasts() {
 
 /* Status */
 
-/** Four stops: reported, handled, released, confirmed. The label always says the same thing in words. */
-export function Track({ done, tone }: { done: number | null; tone: Tone }) {
-  return (
-    <span className={`track ${tone}`} data-ended={done === null || undefined} aria-hidden="true">
-      {done === null ? <i className="on" /> : [1, 2, 3, 4].map(stop => <i key={stop} className={stop <= done ? "on" : ""} />)}
-    </span>
-  )
+export function Status({ state }: { state: { label: string; tone: Tone } }) {
+  return <span className={`status ${state.tone}`}>{state.label}</span>
 }
-export function Status({ state }: { state: { label: string; tone: Tone; done: number | null } }) {
-  return <span className={`status ${state.tone}`}><Track done={state.done} tone={state.tone} />{state.label}</span>
-}
+/** Four stops: reported, handled, released, confirmed. */
 const STOPS = ["Dilaporkan", "Ditangani", "Dirilis", "Dipastikan"]
-export function Path({ state }: { state: { label: string; tone: Tone; done: number | null } }) {
+export function Path({ state }: { state: { done: number | null } }) {
   if (state.done === null) return null
   return (
-    <ol className={`path ${state.tone}`}>
+    <ol className="path">
       {STOPS.map((stop, index) => {
         const passed = index < state.done!
         return (

@@ -63,7 +63,7 @@ export function ProposalReview(props: Props) {
 
       {ready && (
         <div className="decision">
-          <p><FlaskIcon weight="fill" aria-hidden="true" /><span><strong>Belum diuji.</strong> Tara tidak menjalankan kode situsmu.</span></p>
+          <p><FlaskIcon weight="fill" aria-hidden="true" /><span><strong>Belum diuji.</strong><span className="more-words"> Tara tidak menjalankan kode situsmu.</span></span></p>
           <div className="actions">
             <Button type="button" kind="plain" onClick={() => setDialog("reject")}>Kembalikan dengan alasan</Button>
             <Button type="button" onClick={() => setDialog("approve")}>Setujui</Button>
