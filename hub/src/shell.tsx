@@ -29,10 +29,10 @@ export function Shell({ children, ...props }: Props & { children: ReactNode }) {
       <nav className="tabbar" aria-label="Navigasi utama">
         <Brand kit={session.kit} />
         <a href={link("")} aria-current={page === "" ? "page" : undefined}><HouseIcon aria-hidden="true" />Ringkasan</a>
-        <a href={link("tiket")} aria-current={page === "tiket" ? "page" : undefined}>
+        <a href={link("tiket")} aria-current={page === "tiket" ? "page" : page === "masalah" ? "true" : undefined}>
           <TrayIcon aria-hidden="true" />Tiket{unread > 0 && <Count value={unread} />}
         </a>
-        <button type="button" onClick={() => setMenu(true)} aria-haspopup="dialog"><ListIcon aria-hidden="true" />Menu</button>
+        <button type="button" onClick={() => setMenu(true)} aria-haspopup="dialog" aria-current={["", "tiket", "masalah"].includes(page) ? undefined : "true"}><ListIcon aria-hidden="true" />Menu</button>
       </nav>
       {children}
       {menu && (
@@ -59,7 +59,7 @@ function Rail({ page, site, projects, unread }: Props) {
       <Brand kit={session.kit} />
       <nav aria-label="Navigasi">
         {item(link(""), "Ringkasan", page === "")}
-        {item(link("tiket"), "Tiket", page === "tiket" && !site, unread > 0 && <Count value={unread} />)}
+        {item(link("tiket"), "Tiket", page === "masalah" || page === "tiket" && !site, unread > 0 && <Count value={unread} />)}
       </nav>
       <nav aria-label="Situs" className="sites">
         <h2>Situs</h2>
@@ -77,7 +77,7 @@ function Rail({ page, site, projects, unread }: Props) {
           </div>
         ))}
         {projects.loading && <span className="rail-loading" aria-hidden="true" />}
-        {owner && <a className="add" href={link("situs/baru")} aria-current={page === "situs" && site === "baru" ? "page" : undefined}><span className="name">Tambah situs</span></a>}
+        {owner && <a href={link("situs/baru")} aria-current={page === "situs" && site === "baru" ? "page" : undefined}><span className="name"><span aria-hidden="true">+ </span>Tambah situs</span></a>}
       </nav>
       <nav aria-label="Organisasi" className="foot">
         {session.kit && session.role !== "it" && item(link("uji"), "Panel uji", page === "uji")}

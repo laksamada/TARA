@@ -105,6 +105,7 @@
 }
 @media (max-width: 720px) {
   .decision { bottom: calc(56px + env(safe-area-inset-bottom)); }
+  .decision > p .more-words { display: none; }
   .decision .actions { flex: 1 1 100%; flex-wrap: nowrap; }
   .decision .button { flex: 1 1 auto; padding-inline: 10px; }
   .analysing { grid-template-columns: minmax(0, 1fr); gap: 8px; }

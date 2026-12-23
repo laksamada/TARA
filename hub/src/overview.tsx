@@ -14,8 +14,9 @@ export function Overview({ projects }: { projects: Loaded<ProjectSummary[]> }) {
   const [all, setAll] = useState(false)
   useEffect(() => { void tickets.refresh() }, [projects.data?.reduce((sum, project) => sum + project.unread, 0)])
 
-  if (projects.error && !projects.data) return <div className="page"><h1>Ringkasan</h1><Failed error={projects.error} retry={() => void projects.refresh()} /></div>
-  if (!projects.data) return <div className="page"><h1>Ringkasan</h1><Loading rows={6} label="Memuat situs" /></div>
+  const head = <header className="page-head"><h1>Yang perlu kamu tangani</h1><Old error={projects.data && (projects.error ?? tickets.error)} /></header>
+  if (projects.error && !projects.data) return <div className="page">{head}<Failed error={projects.error} retry={() => void projects.refresh()} /></div>
+  if (!projects.data) return <div className="page">{head}<Loading rows={6} label="Memuat situs" /></div>
 
   const sites = projects.data
   const waiting = sites.filter(project => project.status === "waiting" && !project.sample)
@@ -26,11 +27,8 @@ export function Overview({ projects }: { projects: Loaded<ProjectSummary[]> }) {
   const nothing = tickets.data && (!code || proposals) && !open.length && !waiting.length && !covered.size
 
   return (
-    <div className="page overview">
-      <header className="page-head">
-        <h1>Yang perlu kamu tangani</h1>
-        <Old error={projects.error ?? tickets.error} />
-      </header>
+    <div className="page">
+      {head}
 
       {!tickets.data && !tickets.error && <Loading rows={4} label="Memuat tiket" />}
       {nothing && (
@@ -49,7 +47,7 @@ export function Overview({ projects }: { projects: Loaded<ProjectSummary[]> }) {
         <Group title="Usulan perbaikan, menunggu keputusan">
           {proposals.map(proposal => (
             <Task key={proposal.id} href={link("masalah/" + proposal.problem_id)} title={proposal.title} verb="Tinjau usulan"
-              state="Belum diuji" site={proposal.project.name} at={proposal.created_at} />
+              state={<Status state={{ label: "Belum diuji", tone: "wait" }} />} site={proposal.project.name} at={proposal.created_at} />
           ))}
         </Group>
       )}

@@ -23,7 +23,6 @@
 .site-row[data-here] .gear { display: flex; }
 .site-row[data-here] a[aria-current] { background: none; }
 .site-row a:focus-visible, .rail nav a:focus-visible { outline-offset: -2px; }
-.rail nav .add, .menu nav .add { color: var(--muted); }
 .rail-loading { height: 90px; margin: 4px 10px; border-radius: var(--radius); background: var(--sunken); }
 .foot { margin-top: auto; padding-top: 16px; }
 .tabbar { display: none; }

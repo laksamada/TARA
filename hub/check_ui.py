@@ -223,6 +223,17 @@ def inbox(browser, url):
     note.press("Control+Enter")
     expect(page.locator(".timeline .internal")).to_contain_text("lantai 2")
 
+    # Below 1000 px the header sticks above the list. A row that gets the focus must stay in view.
+    for width in (820, 360):
+        page = hub.open("tiket?status=semua")
+        page.set_viewport_size({"width": width, "height": 780})
+        for key in "j" * 14 + "k" * 7:
+            page.keyboard.press(key)
+        top, edge = page.evaluate("""() => [document.activeElement.getBoundingClientRect().top,
+            document.querySelector('.list > header').getBoundingClientRect().bottom]""")
+        assert top >= edge, (width, top, edge)
+    page.set_viewport_size({"width": 1280, "height": 900})
+
     # Older pages stay when the first page refreshes.
     page = hub.open("tiket?status=semua")
     expect(page.locator(".rows > li")).to_have_count(50)
