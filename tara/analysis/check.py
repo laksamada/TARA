@@ -25,7 +25,7 @@ from tara.repo.sources import Local
 from .evidence import gather
 from .investigate import investigate
 
-ROUTES = ("scripted", "local", "tinfoil", "openrouter-tee")
+ROUTES = ("scripted", "local", "openrouter", "openrouter-tee", "tinfoil")
 
 
 class Loose(BaseModel):
@@ -98,7 +98,12 @@ def main(argv=None, *, settings=None, out=print, models=None):
     calls = []
 
     def ask(task, system, data, schema):
-        reply = models.run(route, project_id=None, task=task, system=system, data=data, schema=schema)
+        try:
+            reply = models.run(route, project_id=None, task=task, system=system, data=data, schema=schema)
+        except ModelError as error:
+            if error.elapsed is not None:
+                calls.append({"task": task, "error": f"{error.code}: {error.detail}", "seconds": round(error.elapsed, 1), "cost_usd": error.billed})
+            raise
         calls.append({"task": task, "model": reply.model, "seconds": round(reply.elapsed, 1), "prompt_tokens": reply.prompt_tokens,
                       "completion_tokens": reply.completion_tokens, "cost_usd": reply.billed, "answer": reply.value.model_dump()})
         return reply

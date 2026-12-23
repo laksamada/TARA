@@ -8,6 +8,9 @@ from pydantic import BaseModel, ValidationError
 from tara.core.db import pack
 
 
+CUT = "answer cut off at the token limit"
+
+
 class ModelError(Exception):
     """One of the fixed codes. detail is for operators and never holds a prompt, an answer or a secret.
 
@@ -20,6 +23,7 @@ class ModelError(Exception):
             raise ValueError("Unknown model error")
         super().__init__(code)
         self.code, self.detail, self.sent = code, detail, sent
+        self.elapsed = self.billed = None       # Set once a call was made. billed stays None when the cost is unknown.
 
 
 @dataclass(frozen=True)
@@ -120,6 +124,8 @@ class Chat:
             raise ModelError("invalid", "unexpected provider")
         try:
             (choice,) = raw["choices"]
+            if choice["finish_reason"] == "length":
+                raise ModelError("invalid", CUT)
             if choice["finish_reason"] != "stop":
                 raise ModelError("invalid", "incomplete answer")
             value = schema.model_validate_json(choice["message"]["content"], strict=True, extra="forbid")

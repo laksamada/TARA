@@ -4,6 +4,7 @@ import sys
 
 import pytest
 
+from tara.ai.base import CUT
 from tara.ai.models import ModelError, Models
 from tara.analysis import check
 from tara.core.settings import ROOT, Settings
@@ -43,7 +44,7 @@ def test_a_scripted_run_gives_an_applicable_diff(desk):
     assert desk()[0] == 2 and "Earlier results are kept" in desk.lines[-1]
 
 
-@pytest.mark.parametrize("route", ["tinfoil", "openrouter-tee"])
+@pytest.mark.parametrize("route", ["openrouter", "openrouter-tee", "tinfoil"])
 def test_paid_routes_are_refused_before_anything_is_read(desk, route, monkeypatch):
     monkeypatch.setattr(check, "Local", None)
     monkeypatch.setattr(check, "Database", None)
@@ -71,6 +72,24 @@ def test_the_message_is_masked_and_paid_calls_survive_a_failure(desk):
             return super().run(route, **given)
     code, record = desk(models=Half(Settings(desk.path / "data"), None))
     assert code == 1 and record["result"] == {"outcome": "failed", "error": "ModelError: unavailable"} and len(record["calls"]) == 1
+
+
+def test_a_call_cut_off_at_the_limit_is_recorded_with_its_cost(desk, monkeypatch):
+    models = Models(Settings(desk.path / "data", cloud_route="scripted"), None)
+    route = models.route("scripted")
+    monkeypatch.setattr(models, "route", lambda name: route)
+    send = route.send
+
+    def cut(body, limits):
+        raw = send(body, limits)
+        if json.loads(body)["response_format"]["json_schema"]["name"] == "Diagnosis":
+            raw["choices"][0]["finish_reason"], raw["usage"] = "length", {"cost": 0.0087}
+        return raw
+    monkeypatch.setattr(route, "send", cut)
+    code, record = desk(models=models)
+    assert code == 0 and record["result"]["verdict"] == "not_found"
+    assert [c["task"] for c in record["calls"]] == ["select", "diagnosis"]
+    assert record["calls"][1]["cost_usd"] == 0.0087 and record["calls"][1]["error"] == "invalid: " + CUT
 
 
 def test_open_sign_up_does_not_reach_this_command(desk, monkeypatch):

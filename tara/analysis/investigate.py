@@ -3,7 +3,7 @@ import json
 import re
 from dataclasses import dataclass, field
 
-from tara.ai.base import LIMITS
+from tara.ai.base import CUT, LIMITS
 from tara.ai.models import ModelError
 from tara.core.db import pack
 from tara.core.text import secrets_in, tidy
@@ -149,6 +149,8 @@ LEADS = {
     "cause": "Penyebabnya mungkin sudah terlihat, tetapi Tara tidak punya perubahan yang bisa diusulkan.",
     "expected": "Menurut pemeriksaan ini, kodenya memang dibuat berjalan seperti yang dilaporkan.",
     "not_found": "Penyebabnya belum ditemukan di berkas yang dibaca.",
+    "cut": "Model kehabisan jatah sebelum sampai pada kesimpulan, jadi penyebabnya belum ditemukan. Ini bisa terjadi kalau "
+           "penyebabnya bukan di kode, misalnya data yang salah diisi. Tambahkan petunjuk, lalu cari lagi.",
     "uncited": "Ada dugaan penyebab, tetapi tidak ada baris kode yang bisa dicocokkan dengan bukti laporan. Perubahannya tidak ditampilkan.",
     "refused": "Ada dugaan penyebab, tetapi perubahan yang disusun tidak lolos pemeriksaan. Perubahannya tidak ditampilkan.",
 }
@@ -204,10 +206,15 @@ def investigate(source, evidence, ask, step):
                     skipped=skipped, reply=reply)
     data |= {"files": files, "not_supplied": [{"path": p, "reason": why} for p, why in skipped]}
 
-    step(STAGES[3])
-    reply = ask("diagnosis", DIAGNOSE, data, Diagnosis)
-    step(STAGES[4])
     names = [f["path"] + (" (sebagian)" if "parts" in f else "") for f in files]
+    step(STAGES[3])
+    try:
+        reply = ask("diagnosis", DIAGNOSE, data, Diagnosis)
+    except ModelError as error:
+        if error.detail != CUT:
+            raise
+        return done("not_found", LEADS["cut"], files=names, skipped=skipped, reply=reply)
+    step(STAGES[4])
 
     def judge(answer):
         """Return a Result, or raise EditError when the edits themselves are wrong."""

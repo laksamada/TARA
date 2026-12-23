@@ -75,7 +75,7 @@ function proposal(id: string, problem: string, diff: string, rest: Partial<Propo
   return {
     id, problem_id: problem, state: "ready", confidence: "medium", base_commit: "9f3c1a7be2d44f0a8b1c5e6d7f8091a2b3c4d5e6",
     branch: "main", diff, diff_hash: "h-" + id, files: [], citations: [], tests: [], files_read: [], summary: "", reason: "",
-    model: "qwen4-coder", processor: "OpenRouter dan Tinfoil", scripted: false, created_at: ago(26), decided: null, ...rest,
+    model: "qwen4-coder", processor: "Modal melalui OpenRouter", scripted: false, created_at: ago(26), decided: null, ...rest,
   }
 }
 export const nextProposal = (problem: string) => proposal("PR-" + problem.slice(3, 9) + "NEW", problem, DIFF, ONGKIR)
