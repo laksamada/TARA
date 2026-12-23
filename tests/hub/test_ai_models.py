@@ -204,6 +204,17 @@ def test_extra_scripted_answers_need_the_kit(tmp_path, monkeypatch):
     assert len(Hub(tmp_path / "b", cloud_route="scripted", kit=True).models.code("cloud").files) == 2
 
 
+def test_the_log_says_why_a_call_failed(hub, caplog):
+    refused(hub, Fake(ModelError("unavailable", "HTTP 404, no allowed endpoint")), "unavailable")
+    assert "failed (unavailable: HTTP 404, no allowed endpoint)" in caplog.text
+
+
+@pytest.mark.parametrize("name", ["triage_route", "cloud_route"])
+def test_an_openrouter_route_needs_its_key(tmp_path, name):
+    with pytest.raises(ValueError, match="OPENROUTER_API_KEY"):
+        Hub(tmp_path, **{name: "openrouter"})
+
+
 def test_nothing_private_is_logged(hub, caplog):
     caplog.set_level(logging.DEBUG)
     refused(hub, Fake(answer('{"word":"jawaban-rahasia"', "fake")), "invalid", data={"message": "laporan-rahasia"})

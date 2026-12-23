@@ -23,6 +23,7 @@ class ModelError(Exception):
             raise ValueError("Unknown model error")
         super().__init__(code)
         self.code, self.detail, self.sent = code, detail, sent
+        self.elapsed = self.billed = None       # Set once a call was made. billed stays None when the cost is unknown.
 
 
 @dataclass(frozen=True)
