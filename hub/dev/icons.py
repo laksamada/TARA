@@ -7,9 +7,9 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[2]
 os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", str(ROOT / ".local/browsers"))
 PUBLIC = ROOT / "hub/public"
-MARK = (PUBLIC / "mark.svg").read_text(encoding="utf8").replace("#214ed7", "#ffffff")
+MARK = (PUBLIC / "mark.svg").read_text(encoding="utf8").replace("#2b52cf", "#ffffff")
 PAGE = """<style>body{{margin:0}}div{{width:100vw;height:100vh;display:grid;place-items:center;
-background:#214ed7;border-radius:{radius}}}svg{{width:{mark}%;height:{mark}%}}</style><div>{svg}</div>"""
+background:#2b52cf;border-radius:{radius}}}svg{{width:{mark}%;height:{mark}%}}</style><div>{svg}</div>"""
 
 
 def run():

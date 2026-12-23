@@ -1,9 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react"
-import { CaretRightIcon, GitDiffIcon, PlugsIcon, PlusIcon, TrayIcon } from "@phosphor-icons/react"
-import { api, type ProjectSummary, type TicketRow } from "./api"
+import { api, type ProjectSummary } from "./api"
 import { useData, type Loaded } from "./data"
 import { link } from "./route"
-import { can, Empty, Failed, Loading, Old, Tag, useAuth, When } from "./ui"
+import { can, Empty, Failed, Loading, Old, Status, Tag, useAuth, When } from "./ui"
 import { ago, host, number, siteState, ticketState } from "./words"
 
 export function Overview({ projects }: { projects: Loaded<ProjectSummary[]> }) {
@@ -37,7 +36,7 @@ export function Overview({ projects }: { projects: Loaded<ProjectSummary[]> }) {
       {nothing && (
         <Empty mood="idle" title={sites.some(project => !project.sample) ? "Tidak ada yang menunggumu" : "Pasang Tara di situs pertamamu"}
           action={!sites.some(project => !project.sample) && owner &&
-            <a className="button main" href={link("situs/baru")}><PlusIcon aria-hidden="true" />Tambah situs</a>}>
+            <a className="button main" href={link("situs/baru")}>Tambah situs</a>}>
           {sites.some(project => !project.sample)
             ? "Laporan baru akan muncul di sini begitu masuk."
             : owner ? "Cukup satu baris kode. Laporan dari situsmu akan muncul di sini."
@@ -45,30 +44,42 @@ export function Overview({ projects }: { projects: Loaded<ProjectSummary[]> }) {
         </Empty>
       )}
 
-      <ul className="todo">
-        {proposals?.map(proposal => (
-          <Task key={proposal.id} href={link("masalah/" + proposal.problem_id)} icon={<GitDiffIcon aria-hidden="true" />}
-            title={proposal.title} verb="Tinjau usulan">
-            {proposal.project.name}. Usulan perbaikan dibuat {ago(proposal.created_at)}, belum diuji
-          </Task>
-        ))}
-        {shown.map(ticket => <TicketTask key={ticket.id} ticket={ticket} code={code} />)}
-        {waiting.map(project => (
-          <Task key={project.id} href={link("situs/" + project.id + "/pasang")} icon={<PlugsIcon aria-hidden="true" />}
-            title={project.name + " belum terpasang"} verb="Lanjutkan pemasangan">
-            Tara belum terlihat di {project.origins[0] ? host(project.origins[0]) : "situs ini"}.
-          </Task>
-        ))}
-      </ul>
-      {/* The list holds one page. With more behind it, a number would be wrong. */}
-      {tickets.data?.next ? <a className="button quiet" href={link("tiket")}>Lihat semua tiket</a> : open.length > shown.length && (
-        <button type="button" className="button quiet" onClick={() => setAll(true)}>Tampilkan {number(open.length - shown.length)} tiket lagi</button>
+      <div className="todo">
+      {proposals && proposals.length > 0 && (
+        <Group title="Usulan perbaikan, menunggu keputusan">
+          {proposals.map(proposal => (
+            <Task key={proposal.id} href={link("masalah/" + proposal.problem_id)} title={proposal.title} verb="Tinjau usulan"
+              state="Belum diuji" site={proposal.project.name} at={proposal.created_at} />
+          ))}
+        </Group>
       )}
+      {shown.length > 0 && (
+        <Group title="Laporan" more={
+          // The list holds one page. With more behind it, a number would be wrong.
+          tickets.data?.next ? <a className="button quiet" href={link("tiket")}>Lihat semua tiket</a> : open.length > shown.length && (
+            <button type="button" className="button quiet" onClick={() => setAll(true)}>Tampilkan {number(open.length - shown.length)} tiket lagi</button>
+          )}>
+          {shown.map(ticket => (
+            <Task key={ticket.id} href={link("tiket/" + ticket.id)} title={ticket.message} unread={ticket.unread}
+              verb={ticket.status === "it" ? "Tangani" : !code ? "Buka tiket" : ticket.status === "code" ? "Cari penyebab" : "Lanjutkan"}
+              state={<Status state={ticketState(ticket)} />} site={ticket.project.name} at={ticket.created_at} />
+          ))}
+        </Group>
+      )}
+      {waiting.length > 0 && (
+        <Group title="Pemasangan yang belum selesai">
+          {waiting.map(project => (
+            <Task key={project.id} href={link("situs/" + project.id + "/pasang")} title={project.name} verb="Lanjutkan pemasangan"
+              state={`Tara belum terlihat di ${project.origins[0] ? host(project.origins[0]) : "situs ini"}`} />
+          ))}
+        </Group>
+      )}
+      </div>
 
       <section aria-labelledby="situs-judul" className="site-list">
         <header className="section-head">
           <h2 id="situs-judul">Semua situs</h2>
-          {owner && sites.length > 0 && <a className="button plain" href={link("situs/baru")}><PlusIcon aria-hidden="true" />Tambah situs</a>}
+          {owner && sites.length > 0 && <a className="button plain" href={link("situs/baru")}>Tambah situs</a>}
         </header>
         {sites.length > 0 ? <Sites sites={sites} code={code} />
           : <p className="muted">Belum ada situs yang bisa kamu lihat.</p>}
@@ -77,25 +88,23 @@ export function Overview({ projects }: { projects: Loaded<ProjectSummary[]> }) {
   )
 }
 
-function Task({ href, icon, title, verb, children }: { href: string; icon: ReactNode; title: string; verb: string; children: ReactNode }) {
-  return (
-    <li>
-      <a href={href}>
-        <span className="task-icon">{icon}</span>
-        <span className="task-text"><strong>{title}</strong><span>{children}</span></span>
-        <span className="task-verb">{verb}<CaretRightIcon aria-hidden="true" /></span>
-      </a>
-    </li>
-  )
+function Group({ title, more, children }: { title: string; more?: ReactNode; children: ReactNode }) {
+  return <section className="group"><h2>{title}</h2><ul>{children}</ul>{more}</section>
 }
 
-function TicketTask({ ticket, code }: { ticket: TicketRow; code: boolean }) {
+function Task({ href, title, verb, state, site, at, unread }: {
+  href: string; title: string; verb: string; state: ReactNode; site?: string; at?: string; unread?: boolean
+}) {
   return (
-    <Task href={link("tiket/" + ticket.id)} icon={<TrayIcon aria-hidden="true" weight={ticket.unread ? "fill" : "regular"} />}
-      title={ticket.message} verb={ticket.status === "it" ? "Tangani" : !code ? "Buka tiket" : ticket.status === "code" ? "Cari penyebab" : "Lanjutkan"}>
-      {ticket.project.name}. {ticketState(ticket).label}, <When at={ticket.created_at}>{ago(ticket.created_at)}</When>
-      {ticket.unread && ". Belum dibaca"}
-    </Task>
+    <li>
+      <a href={href} className={unread ? "unread" : undefined}>
+        <span className="visually-hidden">{verb}: {unread && "Belum dibaca. "}</span>
+        <span className="task-title">{unread && <i className="dot" aria-hidden="true" />}{title}</span>
+        <span className="task-state">{state}</span>
+        {site && <span className="task-site">{site}</span>}
+        {at && <When at={at}>{ago(at)}</When>}
+      </a>
+    </li>
   )
 }
 
